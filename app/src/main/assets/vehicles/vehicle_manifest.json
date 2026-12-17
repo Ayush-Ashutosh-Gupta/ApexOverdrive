@@ -8,25 +8,70 @@
       "name": "Apex Firestorm",
       "category": "CAR",
       "style": "SUPERCAR",
-      "baseModelAsset": "vehicles/cars/supercar_apex_lod0.glb",
-      "lod1ModelAsset": "vehicles/cars/supercar_apex_lod1.glb",
+      "baseModelAsset": "vehicles/cars/supercar_firestorm_lod0.glb",
+      "lod1ModelAsset": "vehicles/cars/supercar_firestorm_lod1.glb",
       "variantId": "firestorm_crimson",
       "liveryTextureAsset": "vehicles/materials/livery_supercar_firestorm_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "Floor", "Diffuser"],
-        "bodyPaint": ["BodyPaint", "BodyShell", "Hood", "Roof"],
-        "secondaryTrim": ["SecondaryTrim", "CarbonTrim", "Mirrors", "Spoiler"],
-        "accentTrim": ["AccentTrim", "AeroStripe", "Calipers"],
-        "glass": ["Glass", "Windshield", "Canopy"],
-        "headlights": ["Headlights", "Headlamp_L", "Headlamp_R"],
-        "brakeLights": ["BrakeLights", "Taillights", "BrakeBar"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis",
+          "Floor",
+          "Diffuser"
+        ],
+        "bodyPaint": [
+          "BodyPaint",
+          "BodyShell",
+          "Hood",
+          "Roof"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim",
+          "CarbonTrim",
+          "Mirrors",
+          "Spoiler"
+        ],
+        "accentTrim": [
+          "AccentTrim",
+          "AeroStripe",
+          "Calipers"
+        ],
+        "glass": [
+          "Glass",
+          "Windshield",
+          "Canopy"
+        ],
+        "headlights": [
+          "Headlights",
+          "Headlamp_L",
+          "Headlamp_R"
+        ],
+        "brakeLights": [
+          "BrakeLights",
+          "Taillights",
+          "BrakeBar"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -39,20 +84,55 @@
       "variantId": "volt_electric_cyan",
       "liveryTextureAsset": "vehicles/materials/livery_hypercar_volt_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "Diffuser", "AeroUndertray"],
-        "bodyPaint": ["BodyPaint", "BodyShell"],
-        "secondaryTrim": ["SecondaryTrim", "CarbonWing"],
-        "accentTrim": ["AccentTrim", "NeonStrip"],
-        "glass": ["Glass", "Canopy"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis",
+          "Diffuser",
+          "AeroUndertray"
+        ],
+        "bodyPaint": [
+          "BodyPaint",
+          "BodyShell"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim",
+          "CarbonWing"
+        ],
+        "accentTrim": [
+          "AccentTrim",
+          "NeonStrip"
+        ],
+        "glass": [
+          "Glass",
+          "Canopy"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -65,20 +145,49 @@
       "variantId": "phantom_obsidian",
       "liveryTextureAsset": "vehicles/materials/livery_coupe_phantom_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -86,25 +195,56 @@
       "name": "Sunburst RS",
       "category": "CAR",
       "style": "SPEEDSTER",
-      "baseModelAsset": "vehicles/cars/speedster_rs_lod0.glb",
-      "lod1ModelAsset": "vehicles/cars/speedster_rs_lod1.glb",
+      "baseModelAsset": "vehicles/cars/speedster_sunburst_lod0.glb",
+      "lod1ModelAsset": "vehicles/cars/speedster_sunburst_lod1.glb",
       "variantId": "sunburst_amber",
       "liveryTextureAsset": "vehicles/materials/livery_speedster_sunburst_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "RollHoops"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass", "Windshield"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis",
+          "RollHoops"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass",
+          "Windshield"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -112,25 +252,54 @@
       "name": "Viper Stryker",
       "category": "CAR",
       "style": "SUPERCAR",
-      "baseModelAsset": "vehicles/cars/supercar_apex_lod0.glb",
-      "lod1ModelAsset": "vehicles/cars/supercar_apex_lod1.glb",
+      "baseModelAsset": "vehicles/cars/supercar_viper_lod0.glb",
+      "lod1ModelAsset": "vehicles/cars/supercar_viper_lod1.glb",
       "variantId": "viper_venom_green",
       "liveryTextureAsset": "vehicles/materials/livery_supercar_viper_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -138,25 +307,54 @@
       "name": "Cobalt Bullet",
       "category": "CAR",
       "style": "COUPE",
-      "baseModelAsset": "vehicles/cars/coupe_phantom_lod0.glb",
-      "lod1ModelAsset": "vehicles/cars/coupe_phantom_lod1.glb",
+      "baseModelAsset": "vehicles/cars/coupe_cobalt_lod0.glb",
+      "lod1ModelAsset": "vehicles/cars/coupe_cobalt_lod1.glb",
       "variantId": "cobalt_sapphire",
       "liveryTextureAsset": "vehicles/materials/livery_coupe_cobalt_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -169,20 +367,50 @@
       "variantId": "inferno_orange",
       "liveryTextureAsset": "vehicles/materials/livery_muscle_inferno_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "Supercharger"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis",
+          "Supercharger"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -190,25 +418,54 @@
       "name": "Polaris Whiteout",
       "category": "CAR",
       "style": "HYPERCAR",
-      "baseModelAsset": "vehicles/cars/hypercar_volt_lod0.glb",
-      "lod1ModelAsset": "vehicles/cars/hypercar_volt_lod1.glb",
+      "baseModelAsset": "vehicles/cars/hypercar_polaris_lod0.glb",
+      "lod1ModelAsset": "vehicles/cars/hypercar_polaris_lod1.glb",
       "variantId": "polaris_pearl_white",
       "liveryTextureAsset": "vehicles/materials/livery_hypercar_polaris_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -216,25 +473,54 @@
       "name": "Midnight Ronin",
       "category": "CAR",
       "style": "SUPERCAR",
-      "baseModelAsset": "vehicles/cars/supercar_apex_lod0.glb",
-      "lod1ModelAsset": "vehicles/cars/supercar_apex_lod1.glb",
+      "baseModelAsset": "vehicles/cars/supercar_ronin_lod0.glb",
+      "lod1ModelAsset": "vehicles/cars/supercar_ronin_lod1.glb",
       "variantId": "ronin_violet",
       "liveryTextureAsset": "vehicles/materials/livery_supercar_ronin_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -242,25 +528,54 @@
       "name": "Retro Horizon",
       "category": "CAR",
       "style": "SPEEDSTER",
-      "baseModelAsset": "vehicles/cars/speedster_rs_lod0.glb",
-      "lod1ModelAsset": "vehicles/cars/speedster_rs_lod1.glb",
+      "baseModelAsset": "vehicles/cars/speedster_retro_lod0.glb",
+      "lod1ModelAsset": "vehicles/cars/speedster_retro_lod1.glb",
       "variantId": "retro_synth_magenta",
       "liveryTextureAsset": "vehicles/materials/livery_speedster_retro_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Glass"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelFL": ["Wheel_FL"],
-        "wheelFR": ["Wheel_FR"],
-        "wheelRL": ["Wheel_RL"],
-        "wheelRR": ["Wheel_RR"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Glass"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelFL": [
+          "Wheel_FL"
+        ],
+        "wheelFR": [
+          "Wheel_FR"
+        ],
+        "wheelRL": [
+          "Wheel_RL"
+        ],
+        "wheelRR": [
+          "Wheel_RR"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -273,20 +588,61 @@
       "variantId": "ninja_lime",
       "liveryTextureAsset": "vehicles/materials/livery_superbike_ninja_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "Frame", "Swingarm"],
-        "bodyPaint": ["BodyPaint", "Fairing", "FuelTank"],
-        "secondaryTrim": ["SecondaryTrim", "EngineBlock"],
-        "accentTrim": ["AccentTrim", "RimStripes"],
-        "glass": ["Windscreen", "Glass"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root", "Rider_Torso", "Rider_Head"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_R", "Exhaust_L"]
+        "chassis": [
+          "Chassis",
+          "Frame",
+          "Swingarm"
+        ],
+        "bodyPaint": [
+          "BodyPaint",
+          "Fairing",
+          "FuelTank"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim",
+          "EngineBlock"
+        ],
+        "accentTrim": [
+          "AccentTrim",
+          "RimStripes"
+        ],
+        "glass": [
+          "Windscreen",
+          "Glass"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root",
+          "Rider_Torso",
+          "Rider_Head"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_R",
+          "Exhaust_L"
+        ]
       }
     },
     {
@@ -294,25 +650,57 @@
       "name": "Hayabusa Storm",
       "category": "BIKE",
       "style": "SUPERBIKE",
-      "baseModelAsset": "vehicles/bikes/superbike_ninja_lod0.glb",
-      "lod1ModelAsset": "vehicles/bikes/superbike_ninja_lod1.glb",
+      "baseModelAsset": "vehicles/bikes/superbike_hayabusa_lod0.glb",
+      "lod1ModelAsset": "vehicles/bikes/superbike_hayabusa_lod1.glb",
       "variantId": "hayabusa_scarlet",
       "liveryTextureAsset": "vehicles/materials/livery_superbike_hayabusa_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_R", "Exhaust_L"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_R",
+          "Exhaust_L"
+        ]
       }
     },
     {
@@ -325,20 +713,53 @@
       "variantId": "lightcycle_cyan",
       "liveryTextureAsset": "vehicles/materials/livery_lightcycle_pulse_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "LightArch"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim", "NeonRibbons"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis",
+          "LightArch"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim",
+          "NeonRibbons"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -351,20 +772,53 @@
       "variantId": "motogp_rosso",
       "liveryTextureAsset": "vehicles/materials/livery_motogp_ducati_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "AeroWinglets"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_R", "Exhaust_L"]
+        "chassis": [
+          "Chassis",
+          "AeroWinglets"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_R",
+          "Exhaust_L"
+        ]
       }
     },
     {
@@ -377,20 +831,53 @@
       "variantId": "chopper_chrome_pearl",
       "liveryTextureAsset": "vehicles/materials/livery_chopper_ghost_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "ChromeEngine"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis",
+          "ChromeEngine"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -403,20 +890,52 @@
       "variantId": "streetfighter_matte_amber",
       "liveryTextureAsset": "vehicles/materials/livery_streetfighter_raven_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis", "TrellisFrame"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_R"]
+        "chassis": [
+          "Chassis",
+          "TrellisFrame"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -424,25 +943,56 @@
       "name": "Solar Flare",
       "category": "BIKE",
       "style": "MOTOGP",
-      "baseModelAsset": "vehicles/bikes/motogp_redline_lod0.glb",
-      "lod1ModelAsset": "vehicles/bikes/motogp_redline_lod1.glb",
+      "baseModelAsset": "vehicles/bikes/motogp_solar_lod0.glb",
+      "lod1ModelAsset": "vehicles/bikes/motogp_solar_lod1.glb",
       "variantId": "motogp_solar_gold",
       "liveryTextureAsset": "vehicles/materials/livery_motogp_solar_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -450,25 +1000,56 @@
       "name": "Cyberpunk 2099",
       "category": "BIKE",
       "style": "LIGHTCYCLE",
-      "baseModelAsset": "vehicles/bikes/lightcycle_pulse_lod0.glb",
-      "lod1ModelAsset": "vehicles/bikes/lightcycle_pulse_lod1.glb",
+      "baseModelAsset": "vehicles/bikes/lightcycle_2099_lod0.glb",
+      "lod1ModelAsset": "vehicles/bikes/lightcycle_2099_lod1.glb",
       "variantId": "lightcycle_neo_magenta",
       "liveryTextureAsset": "vehicles/materials/livery_lightcycle_2099_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_L", "Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_L",
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -476,25 +1057,56 @@
       "name": "Valkyrie Blue",
       "category": "BIKE",
       "style": "SUPERBIKE",
-      "baseModelAsset": "vehicles/bikes/superbike_ninja_lod0.glb",
-      "lod1ModelAsset": "vehicles/bikes/superbike_ninja_lod1.glb",
+      "baseModelAsset": "vehicles/bikes/superbike_valkyrie_lod0.glb",
+      "lod1ModelAsset": "vehicles/bikes/superbike_valkyrie_lod1.glb",
       "variantId": "superbike_valkyrie",
       "liveryTextureAsset": "vehicles/materials/livery_superbike_valkyrie_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_R"
+        ]
       }
     },
     {
@@ -502,25 +1114,56 @@
       "name": "Tsunami Wave",
       "category": "BIKE",
       "style": "STREETFIGHTER",
-      "baseModelAsset": "vehicles/bikes/streetfighter_raven_lod0.glb",
-      "lod1ModelAsset": "vehicles/bikes/streetfighter_raven_lod1.glb",
+      "baseModelAsset": "vehicles/bikes/streetfighter_tsunami_lod0.glb",
+      "lod1ModelAsset": "vehicles/bikes/streetfighter_tsunami_lod1.glb",
       "variantId": "streetfighter_tsunami",
       "liveryTextureAsset": "vehicles/materials/livery_streetfighter_tsunami_1k.webp",
       "useCatalogColors": true,
-      "transformCorrection": { "scale": 1.0, "yawOffsetDeg": 0.0, "heightOffset": 0.0 },
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
       "nodeBindings": {
-        "chassis": ["Chassis"],
-        "bodyPaint": ["BodyPaint"],
-        "secondaryTrim": ["SecondaryTrim"],
-        "accentTrim": ["AccentTrim"],
-        "glass": ["Windscreen"],
-        "frontFork": ["FrontFork", "FrontAssembly", "Handlebars"],
-        "rider": ["Rider", "Rider_Root"],
-        "headlights": ["Headlights"],
-        "brakeLights": ["BrakeLights"],
-        "wheelF": ["Wheel_F"],
-        "wheelR": ["Wheel_R"],
-        "exhausts": ["Exhaust_R"]
+        "chassis": [
+          "Chassis"
+        ],
+        "bodyPaint": [
+          "BodyPaint"
+        ],
+        "secondaryTrim": [
+          "SecondaryTrim"
+        ],
+        "accentTrim": [
+          "AccentTrim"
+        ],
+        "glass": [
+          "Windscreen"
+        ],
+        "frontFork": [
+          "FrontFork",
+          "FrontAssembly",
+          "Handlebars"
+        ],
+        "rider": [
+          "Rider",
+          "Rider_Root"
+        ],
+        "headlights": [
+          "Headlights"
+        ],
+        "brakeLights": [
+          "BrakeLights"
+        ],
+        "wheelF": [
+          "Wheel_F"
+        ],
+        "wheelR": [
+          "Wheel_R"
+        ],
+        "exhausts": [
+          "Exhaust_R"
+        ]
       }
     }
   ]

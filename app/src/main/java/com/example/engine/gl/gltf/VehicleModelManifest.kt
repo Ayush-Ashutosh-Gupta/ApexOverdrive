@@ -70,8 +70,8 @@ class VehicleManifest(
             name = vehicle.name,
             category = vehicle.type.name,
             style = vehicle.style.name,
-            baseModelAsset = "vehicles/${if (vehicle.type.name == "CAR") "cars" else "bikes"}/${vehicle.id}_lod0.glb",
-            lod1ModelAsset = "vehicles/${if (vehicle.type.name == "CAR") "cars" else "bikes"}/${vehicle.id}_lod1.glb",
+            baseModelAsset = "vehicles/${stemFor(vehicle.id, vehicle.style.name, vehicle.type.name == "CAR")}_lod0.glb",
+            lod1ModelAsset = "vehicles/${stemFor(vehicle.id, vehicle.style.name, vehicle.type.name == "CAR")}_lod1.glb",
             variantId = vehicle.id,
             liveryTextureAsset = null,
             useCatalogColors = true,
@@ -106,6 +106,34 @@ class VehicleManifest(
 
     companion object {
         private const val TAG = "ApexVehicleManifest"
+    private val variantStemById: Map<String, String> = mapOf(
+        "car_01" to "cars/supercar_firestorm",
+        "car_02" to "cars/hypercar_volt",
+        "car_03" to "cars/coupe_phantom",
+        "car_04" to "cars/speedster_sunburst",
+        "car_05" to "cars/supercar_viper",
+        "car_06" to "cars/coupe_cobalt",
+        "car_07" to "cars/muscle_inferno",
+        "car_08" to "cars/hypercar_polaris",
+        "car_09" to "cars/supercar_ronin",
+        "car_10" to "cars/speedster_retro",
+        "bike_01" to "bikes/superbike_ninja",
+        "bike_02" to "bikes/superbike_hayabusa",
+        "bike_03" to "bikes/lightcycle_pulse",
+        "bike_04" to "bikes/motogp_redline",
+        "bike_05" to "bikes/chopper_cruiser",
+        "bike_06" to "bikes/streetfighter_raven",
+        "bike_07" to "bikes/motogp_solar",
+        "bike_08" to "bikes/lightcycle_2099",
+        "bike_09" to "bikes/superbike_valkyrie",
+        "bike_10" to "bikes/streetfighter_tsunami"
+    )
+
+    private fun stemFor(vehicleId: String, style: String, isCar: Boolean): String {
+        val folder = if (isCar) "cars" else "bikes"
+        return variantStemById[vehicleId] ?: "$folder/${style.lowercase()}"
+    }
+
         const val MANIFEST_ASSET_PATH = "vehicles/vehicle_manifest.json"
 
         @Volatile
@@ -188,14 +216,14 @@ class VehicleManifest(
         fun buildDefaultCatalogManifest(): VehicleManifest {
             val map = LinkedHashMap<String, VehicleManifestEntry>(VehicleCatalog.allVehicles.size)
             for (v in VehicleCatalog.allVehicles) {
-                val folder = if (v.type.name == "CAR") "cars" else "bikes"
+                val stem = stemFor(v.id, v.style.name, v.type.name == "CAR")
                 map[v.id] = VehicleManifestEntry(
                     vehicleId = v.id,
                     name = v.name,
                     category = v.type.name,
                     style = v.style.name,
-                    baseModelAsset = "vehicles/$folder/${v.style.name.lowercase()}_lod0.glb",
-                    lod1ModelAsset = "vehicles/$folder/${v.style.name.lowercase()}_lod1.glb",
+                    baseModelAsset = "vehicles/${stem}_lod0.glb",
+                    lod1ModelAsset = "vehicles/${stem}_lod1.glb",
                     variantId = v.id,
                     liveryTextureAsset = null,
                     useCatalogColors = true,

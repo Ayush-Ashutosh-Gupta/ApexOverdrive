@@ -810,6 +810,17 @@ fun SettingsDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                Text(
+                    text = "AAG Studios - AAG AI Maniac Builder",
+                    fontSize = 11.sp,
+                    color = SilverMist,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("txt_credit")
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(containerColor = ApexRed),
