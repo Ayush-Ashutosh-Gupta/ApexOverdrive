@@ -13,7 +13,6 @@ import com.example.model.VehicleType
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +28,7 @@ import kotlin.math.abs
 class VehicleGlbAssetPipelineTest {
 
     @Test
-    fun testManifestCoversAll20VehiclesAndAuditsMissingGlbFiles() {
+    fun testManifestCoversAll20VehiclesAndAllBundledGlbLodsExist() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val manifest = VehicleManifest.load(context)
 
@@ -46,10 +45,15 @@ class VehicleGlbAssetPipelineTest {
             assertTrue("${vehicle.id} should preserve catalog colors", entry.useCatalogColors)
         }
 
-        // Since binary .glb assets are not bundled yet, missing-asset audit must accurately flag all 20
+        // Every manifest LOD0/LOD1 GLB and livery texture is bundled; nothing falls back to procedural meshes.
         val missing = VehicleAssetLoader.auditMissingAssets(context)
-        assertEquals(20, missing.size)
-        assertTrue(missing.all { it.missingLod0Path.endsWith(".glb") && it.missingLod1Path.endsWith(".glb") })
+        assertTrue("Missing bundled vehicle assets: ${missing.map { it.vehicleId }}", missing.isEmpty())
+        for (vehicle in VehicleCatalog.allVehicles) {
+            val status = VehicleAssetLoader.inspectStatus(context, vehicle)
+            assertTrue("LOD0 GLB must exist for ${vehicle.id}", status.hasLod0File)
+            assertTrue("LOD1 GLB must exist for ${vehicle.id}", status.hasLod1File)
+            assertEquals("${vehicle.id} must load from bundled GLB", ModelSource.GLB_ASSET, status.source)
+        }
     }
 
     @Test
@@ -147,36 +151,47 @@ class VehicleGlbAssetPipelineTest {
     }
 
     @Test
-    fun testFallbackPipelineAcrossAll20VehiclesAndMemoryBounds() {
+    fun testBundledGlbPipelineAcrossAll20VehiclesAndMemoryBounds() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         var cumulativeCpuBytes = 0L
+        var totalLod0Tris = 0
 
         for (vehicle in VehicleCatalog.allVehicles) {
-            val status = VehicleAssetLoader.inspectStatus(context, vehicle)
-            assertFalse("Binary GLB is not bundled yet for ${vehicle.id}", status.hasLod0File)
-            assertEquals(ModelSource.TEMP_PROCEDURAL_FALLBACK, status.source)
-
             val model = VehicleAssetLoader.loadVehicle(context, vehicle, VehicleLod.LOD0)
-            assertEquals(ModelSource.TEMP_PROCEDURAL_FALLBACK, model.source)
+            assertEquals("${vehicle.id} LOD0 must use bundled GLB", ModelSource.GLB_ASSET, model.source)
             assertEquals(vehicle.id, model.vehicleId)
-            assertTrue("Fallback batches must not be empty", model.batches.isNotEmpty())
-            assertTrue(model.batches.any { it.bucket == GlbNodeBucket.BODY })
-            assertTrue(model.batches.any { it.bucket == GlbNodeBucket.BRAKE_LIGHTS })
+            assertEquals(vehicle.type, model.vehicleType)
+            assertTrue("GLB batches must not be empty for ${vehicle.id}", model.batches.isNotEmpty())
+            assertTrue("${vehicle.id} needs a painted body batch", model.batches.any { it.bucket == GlbNodeBucket.BODY })
+            assertTrue("${vehicle.id} needs brake lights", model.batches.any { it.bucket == GlbNodeBucket.BRAKE_LIGHTS })
 
             if (vehicle.type == VehicleType.CAR) {
-                assertEquals(4, model.wheelMounts.size)
+                assertEquals("${vehicle.id} car needs 4 wheel mounts", 4, model.wheelMounts.size)
             } else {
-                assertEquals(2, model.wheelMounts.size)
+                assertEquals("${vehicle.id} bike needs 2 wheel mounts", 2, model.wheelMounts.size)
             }
-            assertTrue(model.exhaustOffsets.isNotEmpty())
+            assertTrue("${vehicle.id} needs exhaust anchors", model.exhaustOffsets.isNotEmpty())
+
+            val lod0Tris = model.batches.sumOf { it.cpuMesh.indexCount / 3 }
+            totalLod0Tris += lod0Tris
             cumulativeCpuBytes += model.estimatedCpuBytes
+
+            val lod1 = VehicleAssetLoader.loadVehicle(context, vehicle, VehicleLod.LOD1)
+            assertEquals("${vehicle.id} LOD1 must use bundled GLB", ModelSource.GLB_ASSET, lod1.source)
+            val lod1Tris = lod1.batches.sumOf { it.cpuMesh.indexCount / 3 }
+            assertTrue(
+                "${vehicle.id} LOD1 ($lod1Tris tris) must be < 68% of LOD0 ($lod0Tris tris)",
+                lod1Tris < lod0Tris * 0.68f
+            )
+            cumulativeCpuBytes += lod1.estimatedCpuBytes
         }
 
-        // Strict mobile RAM headroom check: even loading all 20 fallback assets fits in a tiny fraction of 2 GB
+        // Memory headroom: all 20 hero + all 20 LOD1 CPU models must fit well under 16 MB.
         assertTrue(
             "Total CPU vehicle asset footprint ($cumulativeCpuBytes B) must remain well under 16 MB",
             cumulativeCpuBytes < 16L * 1024L * 1024L
         )
+        assertTrue("Unexpectedly low total LOD0 triangles: $totalLod0Tris", totalLod0Tris > 50_000)
     }
 
     /**

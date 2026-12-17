@@ -68,6 +68,14 @@ class BoatRacingModeTest {
             assertTrue("${boat.id} nozzle mesh non-empty", cpuModel.nozzleMesh.indexCount > 0)
             assertTrue("${boat.id} flame mesh non-empty", cpuModel.boostFlameMesh.indexCount > 0)
             assertTrue("${boat.id} vertex budget safe", cpuModel.hullMesh.vertexCount < 65000)
+            // Remastered monohulls must have a cheap LOD1 for rival boats.
+            if (boat.hullType != BoatHullType.HYDROPLANE) {
+                val lod1 = BoatMeshBuilder.buildCpuModel(boat, com.example.engine.gl.vehicle.VehicleLod.LOD1)
+                assertTrue(
+                    "${boat.id} LOD1 (${lod1.hullMesh.indexCount / 3} tris) must be under 68% of LOD0 (${cpuModel.hullMesh.indexCount / 3} tris)",
+                    lod1.hullMesh.indexCount < cpuModel.hullMesh.indexCount * 0.68f
+                )
+            }
         }
 
         val courses = BoatCourseCatalog.courses

@@ -143,8 +143,25 @@ class RacingGlRenderer(
         GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, skyVerts.size * 4, skyBuf, GLES20.GL_STATIC_DRAW)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
 
+        val glRendererName = try {
+            GLES20.glGetString(GLES20.GL_RENDERER)
+        } catch (_: Throwable) {
+            null
+        }
+        qualityManager?.configureInitialFromHardware(glRendererName)
+        // Roadside detail is baked once per race load to match the detected hardware tier.
+        val trackDetailLevel = when (qualityManager?.currentProfile ?: QualityProfile.BALANCED) {
+            QualityProfile.PERFORMANCE -> 0
+            QualityProfile.BALANCED -> 1
+            QualityProfile.QUALITY -> 2
+        }
+
         // Build & upload static 3D track chunks
-        val builtTrack = TrackMeshBuilder.buildTrackGeometry(trackSpline, chunkCount = 12)
+        val builtTrack = TrackMeshBuilder.buildTrackGeometry(
+            trackSpline,
+            chunkCount = 12,
+            detailLevel = trackDetailLevel
+        )
         val uploadedChunks = ArrayList<GpuChunk>(builtTrack.chunks.size)
         for (chunk in builtTrack.chunks) {
             uploadedChunks.add(
@@ -172,12 +189,6 @@ class RacingGlRenderer(
             vehicleCache.getOrLoad(ghostVehicle, VehicleLod.LOD1)
         }
 
-        val glRendererName = try {
-            GLES20.glGetString(GLES20.GL_RENDERER)
-        } catch (_: Throwable) {
-            null
-        }
-        qualityManager?.configureInitialFromHardware(glRendererName)
         diagnostics?.qualityProfileLabel = (qualityManager?.currentProfile ?: QualityProfile.BALANCED).name
 
         val initialFrame = tripleBuffer.acquireReadSlot()
@@ -198,7 +209,7 @@ class RacingGlRenderer(
             TAG,
             "GL Surface initialized ($glRendererName): ${gpuChunks.size} track chunks, " +
                 "${vehicleCache.loadedVehicleCount()} vehicle LODs (est ${vehicleCache.estimatedVramBytes() / 1024} KB), " +
-                "quality=${qualityManager?.currentProfile ?: QualityProfile.BALANCED}"
+                "quality=${qualityManager?.currentProfile ?: QualityProfile.BALANCED}, trackDetail=$trackDetailLevel"
         )
     }
 

@@ -272,6 +272,95 @@ object AircraftMeshBuilder {
         emissive.addBox(halfSpan, tipLightY, tipLightZ, navSize, navSize, navSize * 1.3f, 1.0f, 0.15f, 0.15f, matEmissive)
         emissive.addBox(-halfSpan, tipLightY, tipLightZ, navSize, navSize, navSize * 1.3f, 0.15f, 1.0f, 0.35f, matEmissive)
 
+        // Winglets / tip fences on swept-wing and transport airframes (low-cost high-detail silhouette cue)
+        val hasWinglets = when (aircraft.style) {
+            AircraftAirframeStyle.SWEPT_BIZJET,
+            AircraftAirframeStyle.LONG_RANGE_BIZJET,
+            AircraftAirframeStyle.REGIONAL_AIRLINER,
+            AircraftAirframeStyle.WIDEBODY_TWINJET,
+            AircraftAirframeStyle.QUAD_JET_AIRLINER,
+            AircraftAirframeStyle.REGIONAL_TURBOPROP,
+            AircraftAirframeStyle.HIGH_WING_CARGO_LIFTER,
+            AircraftAirframeStyle.TWIN_TAIL_JET_TRAINER,
+            AircraftAirframeStyle.FORWARD_SWEPT_PROTOTYPE -> true
+            else -> false
+        }
+        if (hasWinglets) {
+            val wingletH = (aircraft.wingspanM * 0.046f).coerceIn(0.30f, 2.35f)
+            val wingletChord = (tipChord * 0.72f).coerceIn(0.24f, 2.6f)
+            for (sign in intArrayOf(-1, 1)) {
+                addVerticalFin(
+                    body,
+                    sign * halfSpan, tipLightY, tipLightZ + wingletChord * 0.15f,
+                    wingletH, wingletChord, sign * 0.20f,
+                    ar, ag, ab, matPaint
+                )
+            }
+        }
+
+        // Airliner cabin window strip and cargo door panel
+        if (aircraft.category == AircraftCategory.PASSENGER_CARGO) {
+            val winMat = matGlass * 0.85f
+            val windowCount = if (aircraft.lengthM > 30f) 10 else 7
+            for (i in 0 until windowCount) {
+                val wz = halfLen * (0.44f - i * (0.80f / (windowCount - 1)))
+                for (sign in floatArrayOf(-1f, 1f)) {
+                    body.addBox(
+                        sign * fuseRad * 0.985f, fuseRad * 0.28f, wz,
+                        0.032f, fuseRad * 0.058f, halfLen * 0.018f,
+                        0.070f, 0.105f, 0.155f, winMat
+                    )
+                }
+            }
+            if (aircraft.style == AircraftAirframeStyle.HIGH_WING_CARGO_LIFTER) {
+                for (sign in floatArrayOf(-1f, 1f)) {
+                    body.addBox(
+                        sign * fuseRad * 0.975f, -fuseRad * 0.08f, -halfLen * 0.02f,
+                        0.04f, fuseRad * 0.22f, halfLen * 0.13f,
+                        0.80f, 0.83f, 0.88f, matMetal
+                    )
+                }
+            }
+        }
+
+        // Side intake trunks for fighter/trainer/demo jets that do not use podded nacelles
+        val usesPoddedEngines = aircraft.style == AircraftAirframeStyle.SWEPT_BIZJET ||
+            aircraft.style == AircraftAirframeStyle.LONG_RANGE_BIZJET ||
+            aircraft.category == AircraftCategory.PASSENGER_CARGO
+        if (aircraft.category == AircraftCategory.NON_COMBAT_JET && !usesPoddedEngines) {
+            for (sign in floatArrayOf(-1f, 1f)) {
+                val ix = sign * fuseRad * 0.68f
+                body.addBox(
+                    ix, -fuseRad * 0.08f, halfLen * 0.20f,
+                    fuseRad * 0.24f, fuseRad * 0.22f, halfLen * 0.18f,
+                    sr * 0.9f, sg * 0.9f, sb * 0.9f, matMetal
+                )
+                body.addBox(
+                    ix, -fuseRad * 0.08f, halfLen * 0.385f,
+                    fuseRad * 0.25f, fuseRad * 0.23f, halfLen * 0.018f,
+                    0.06f, 0.07f, 0.09f, matMetal
+                )
+                body.addBox(
+                    ix, -fuseRad * 0.08f, halfLen * 0.405f,
+                    fuseRad * 0.20f, fuseRad * 0.18f, halfLen * 0.012f,
+                    0.015f, 0.018f, 0.025f, matGlass
+                )
+            }
+        }
+
+        // Dorsal VHF antenna, belly transponder fin and pitot probes (always cheap, add crisp scale detail)
+        body.addBox(0f, fuseRad * 0.98f + fuseRad * 0.14f, -halfLen * 0.28f, 0.05f, fuseRad * 0.16f, halfLen * 0.030f, sr, sg, sb, matPaint)
+        body.addBox(0f, -fuseRad * 0.96f - fuseRad * 0.08f, halfLen * 0.08f, 0.04f, fuseRad * 0.10f, halfLen * 0.028f, sr, sg, sb, matMetal)
+        if (aircraft.category != AircraftCategory.PASSENGER_CARGO) {
+            for (sign in floatArrayOf(-1f, 1f)) {
+                body.addBox(
+                    sign * fuseRad * 0.36f, -fuseRad * 0.06f, noseZ - halfLen * 0.055f,
+                    0.028f, 0.028f, halfLen * 0.055f,
+                    0.72f, 0.75f, 0.80f, matMetal
+                )
+            }
+        }
+
         // 3. Empennage (Vertical & Horizontal Tail)
         val tailH = (aircraft.lengthM * 0.16f).coerceIn(1.05f, 8.8f)
         val tailSpan = (halfSpan * 0.38f).coerceIn(1.25f, 10.5f)

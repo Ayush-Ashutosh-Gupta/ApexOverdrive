@@ -141,10 +141,11 @@ class BoatGlRenderer(
         starBuoyGpu = uploadMesh(worldData.starboardBuoyMesh)
         activeGateGpu = uploadMesh(worldData.activeGateMesh)
 
-        // Upload player + catalog hulls (only 4 compact boat hulls total)
+        // Upload one hero hull for the player plus compact LOD1 silhouettes for every rival.
         boatGpuCache.clear()
+        boatGpuCache["${playerBoat.id}:0"] = BoatMeshBuilder.uploadToGpu(playerBoat, com.example.engine.gl.vehicle.VehicleLod.LOD0)
         for (b in BoatCatalog.boats) {
-            boatGpuCache[b.id] = BoatMeshBuilder.uploadToGpu(b)
+            boatGpuCache["${b.id}:1"] = BoatMeshBuilder.uploadToGpu(b, com.example.engine.gl.vehicle.VehicleLod.LOD1)
         }
 
         lastFrameNanos = System.nanoTime()
@@ -335,10 +336,10 @@ class BoatGlRenderer(
         }
 
         // 4. Player Boat & 3 AI Rival Boats
-        drawBoatPose(localSnapshot.player, playerBoat.id, isBoosting = localSnapshot.isBoostActive, wp = wp)
+        drawBoatPose(localSnapshot.player, playerBoat.id, isBoosting = localSnapshot.isBoostActive, wp = wp, isPlayer = true)
         for (i in 0 until localSnapshot.rivalCount) {
             val rp = localSnapshot.rivals[i]
-            drawBoatPose(rp, rp.boatId, isBoosting = false, wp = wp)
+            drawBoatPose(rp, rp.boatId, isBoosting = false, wp = wp, isPlayer = false)
         }
 
         // 5. Wake trails, bow spray, nitro mist & splashdown bursts
@@ -369,9 +370,12 @@ class BoatGlRenderer(
         pose: BoatPoseSnapshot,
         boatId: String,
         isBoosting: Boolean,
-        wp: WorldProgram
+        wp: WorldProgram,
+        isPlayer: Boolean
     ) {
-        val model = boatGpuCache[boatId] ?: boatGpuCache[playerBoat.id] ?: return
+        val model = boatGpuCache["$boatId:${if (isPlayer) 0 else 1}"]
+            ?: boatGpuCache["${playerBoat.id}:0"]
+            ?: return
         Matrix.setIdentityM(modelMatrix, 0)
         Matrix.translateM(modelMatrix, 0, pose.x, pose.y, pose.z)
         Matrix.rotateM(modelMatrix, 0, pose.headingDeg, 0f, 1f, 0f)

@@ -3,6 +3,7 @@ package com.example
 import android.opengl.Matrix
 import com.example.engine.PhysicsEngine
 import com.example.engine.RacingGameWorld
+import com.example.engine.gl.BuiltTrackGeometry
 import com.example.engine.gl.ChaseCamera3D
 import com.example.engine.gl.FrustumCuller
 import com.example.engine.gl.ParticlePool3D
@@ -238,6 +239,24 @@ class Engine3DAndBenchmarkTest {
         )
         assertTrue("Kerb flag should engage near track edge", dryPhysics.isOnKerb)
         assertTrue("Suspension offset should react on kerb rumble", abs(dryPhysics.suspensionOffset) > 0f)
+    }
+
+    @Test
+    fun testTrackRoadsideDetailLevelsReduceGeometryForLowEndDevices() {
+        for (track in listOf(TrackCatalog.tracks[0], TrackCatalog.tracks[4])) {
+            val world = RacingGameWorld(track, VehicleCatalog.cars[0])
+            val low = TrackMeshBuilder.buildTrackGeometry(world.trackSpline, chunkCount = 12, detailLevel = 0)
+            val mid = TrackMeshBuilder.buildTrackGeometry(world.trackSpline, chunkCount = 12, detailLevel = 1)
+            val high = TrackMeshBuilder.buildTrackGeometry(world.trackSpline, chunkCount = 12, detailLevel = 2)
+            fun envVerts(b: BuiltTrackGeometry) = b.chunks.sumOf { it.environmentMesh.vertexCount }
+            val lowV = envVerts(low)
+            val midV = envVerts(mid)
+            val highV = envVerts(high)
+            assertTrue("${track.id}: mid detail ($midV) must exceed low detail ($lowV)", midV > lowV)
+            assertTrue("${track.id}: high detail ($highV) must exceed mid detail ($midV)", highV > midV)
+            assertTrue("${track.id}: low detail ($lowV) must be < 85% of high detail ($highV)", lowV < highV * 0.85f)
+            assertTrue("${track.id}: high-detail chunks must stay under 65k env vertices", high.chunks.all { it.environmentMesh.vertexCount < 65000 })
+        }
     }
 
     @Test

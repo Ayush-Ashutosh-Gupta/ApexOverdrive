@@ -63,7 +63,12 @@ object TrackMeshBuilder {
 
     private fun Color.rgb(): Triple<Float, Float, Float> = Triple(red, green, blue)
 
-    fun buildTrackGeometry(spline: TrackSpline3D, chunkCount: Int = 12): BuiltTrackGeometry {
+    fun buildTrackGeometry(
+        spline: TrackSpline3D,
+        chunkCount: Int = 12,
+        detailLevel: Int = 2
+    ): BuiltTrackGeometry {
+        val detail = detailLevel.coerceIn(0, 2)
         val n = spline.sampleCount
         val track = spline.track
         val stepPerChunk = (n + chunkCount - 1) / chunkCount
@@ -370,7 +375,7 @@ object TrackMeshBuilder {
                 }
 
                 emitSceneryPropsForSample(
-                    envMb, s, track.scenery, track.isNight,
+                    envMb, s, track.scenery, track.isNight, detail,
                     px0, py0, pz0,
                     rx0, ry0, rz0,
                     ux0, uy0, uz0,
@@ -789,11 +794,133 @@ object TrackMeshBuilder {
         )
     }
 
+    /**
+     * Trackside dressing layer tuned by quality profile:
+     *  - every profile: sparse low-cost marker posts;
+     *  - BALANCED: adds ad hoardings and reflective corner boards;
+     *  - QUALITY: adds tyre stacks, marshal posts with flags and pit-wall banners.
+     */
+    private fun emitRoadsideDressing(
+        mb: MeshBuilder,
+        s: Int,
+        detailLevel: Int,
+        px: Float, py: Float, pz: Float,
+        rx: Float, ry: Float, rz: Float,
+        ux: Float, uy: Float, uz: Float,
+        fx: Float, fy: Float, fz: Float,
+        outerOffset: Float,
+        hcR: Float, hcG: Float, hcB: Float
+    ) {
+        val uvSteel = TILE_STEEL
+        val uvSolid = TILE_SOLID
+        val uvBanner = TILE_FINISH
+        // Marker bollards: cheap silhouette cues even on the lowest profile
+        val markerStep = if (detailLevel == 0) 18 else 12
+        if (s % markerStep == 0) {
+            val side = if ((s / markerStep) % 2 == 0) 1f else -1f
+            val dist = outerOffset + 0.42f
+            val bx = px + rx * (side * dist) + ux * 0.55f
+            val by = py + ry * (side * dist) + uy * 0.55f
+            val bz = pz + rz * (side * dist) + uz * 0.55f
+            mb.addOrientedBox(
+                bx, by, bz,
+                rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                0.10f, 0.55f, 0.13f,
+                0.92f, 0.94f, 0.98f, if (detailLevel == 0) 0.35f else 0.55f,
+                uvSolid[0], uvSolid[1], uvSolid[2], uvSolid[3]
+            )
+            mb.addOrientedBox(
+                bx, by + 0.50f, bz,
+                rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                0.115f, 0.10f, 0.14f,
+                1f, 0.32f, 0.14f, 1.35f,
+                uvSolid[0], uvSolid[1], uvSolid[2], uvSolid[3]
+            )
+        }
+        // Advertising hoardings along the barrier on balanced and quality profiles
+        val adStep = if (detailLevel == 2) 8 else 12
+        if (detailLevel >= 1 && s % adStep == 0) {
+            val side = if ((s / adStep) % 2 == 0) -1f else 1f
+            val dist = outerOffset + 0.34f
+            val bx = px + rx * (side * dist) + ux * 1.05f
+            val by = py + ry * (side * dist) + uy * 1.05f
+            val bz = pz + rz * (side * dist) + uz * 1.05f
+            val pulse = ((s / adStep) % 3) * 0.25f
+            mb.addOrientedBox(
+                bx, by, bz,
+                rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                0.09f, 0.60f, 2.40f,
+                hcR * 0.65f + 0.25f, hcG * 0.65f + 0.20f + pulse * 0.2f, hcB * 0.65f + 0.30f, 0.55f,
+                uvBanner[0], uvBanner[1], uvBanner[2], uvBanner[3]
+            )
+            for (fSign in floatArrayOf(-1f, 1f)) {
+                mb.addOrientedBox(
+                    bx + fx * (fSign * 2.0f),
+                    by, bz,
+                    rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                    0.11f, 0.72f, 0.08f,
+                    0.25f, 0.27f, 0.31f, 0.3f,
+                    uvSteel[0], uvSteel[1], uvSteel[2], uvSteel[3]
+                )
+            }
+        }
+        if (detailLevel < 2) return
+        // Tyre stacks and cable reels tucked behind the barrier on high quality
+        if (s % 10 == 2) {
+            val side = if ((s / 10) % 2 == 0) 1f else -1f
+            val dist = outerOffset + 1.55f
+            val bx = px + rx * (side * dist) + ux * 0.25f
+            val by = py + ry * (side * dist) + uy * 0.25f
+            val bz = pz + rz * (side * dist) + uz * 0.25f
+            for (k in 0..2) {
+                mb.addOrientedBox(
+                    bx, by + 0.18f + k * 0.34f, bz,
+                    rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                    0.46f, 0.16f, 0.46f,
+                    0.055f, 0.058f, 0.066f, 0.25f,
+                    uvSolid[0], uvSolid[1], uvSolid[2], uvSolid[3]
+                )
+                if (k == 2) {
+                    mb.addOrientedBox(
+                        bx, by + 0.18f + k * 0.34f, bz,
+                        rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                        0.30f, 0.17f, 0.30f,
+                        hcR, hcG, hcB, 1.15f,
+                        uvSolid[0], uvSolid[1], uvSolid[2], uvSolid[3]
+                    )
+                }
+            }
+        }
+        // Marshal post with flag every 24 samples
+        if (s % 24 == 6) {
+            val side = if ((s / 24) % 2 == 0) -1f else 1f
+            val dist = outerOffset + 2.4f
+            val bx = px + rx * (side * dist) + ux * 1.4f
+            val by = py + ry * (side * dist) + uy * 1.4f
+            val bz = pz + rz * (side * dist) + uz * 1.4f
+            mb.addOrientedBox(
+                bx, by + 1.4f, bz,
+                rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                0.08f, 1.4f, 0.08f,
+                0.85f, 0.87f, 0.92f, 0.55f,
+                uvSteel[0], uvSteel[1], uvSteel[2], uvSteel[3]
+            )
+            mb.addOrientedBox(
+                bx + fx * 0.55f, by + 2.35f, bz,
+                rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                0.05f, 0.38f, 0.55f,
+                1.0f, 0.78f, 0.10f, 1.10f,
+                uvSolid[0], uvSolid[1], uvSolid[2], uvSolid[3]
+            )
+        }
+    }
+
     private fun emitSceneryPropsForSample(
         mb: MeshBuilder,
         s: Int,
         scenery: SceneryType,
         isNight: Boolean,
+        detailLevel: Int,
         px: Float, py: Float, pz: Float,
         rx: Float, ry: Float, rz: Float,
         ux: Float, uy: Float, uz: Float,
@@ -808,7 +935,8 @@ object TrackMeshBuilder {
         if (inTunnel) return
 
         // Grandstands on designated start/pit straight sectors
-        if (hasGrandstand && s % 6 == 0) {
+        val grandstandStep = when (detailLevel) { 0 -> 18; 1 -> 10; else -> 6 }
+        if (hasGrandstand && s % grandstandStep == 0) {
             val uvGs = TILE_GRANDSTAND
             val side = if ((s / 6) % 2 == 0) -1f else 1f
             val dist = outerOffset + 6.5f
@@ -830,11 +958,51 @@ object TrackMeshBuilder {
                 0.92f, 0.12f, 0.16f, 0.4f,
                 TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
             )
+            if (detailLevel >= 1) {
+                // Tiered seating steps give the stand a readable raked silhouette
+                val tiers = if (detailLevel == 2) 3 else 2
+                for (tier in 0 until tiers) {
+                    val tx = px + rx * (side * (dist - 1.7f - tier * 1.1f)) + ux * (4.6f + tier * 1.25f)
+                    val ty = py + ry * (side * (dist - 1.7f - tier * 1.1f)) + uy * (4.6f + tier * 1.25f)
+                    val tz = pz + rz * (side * (dist - 1.7f - tier * 1.1f)) + uz * (4.6f + tier * 1.25f)
+                    mb.addOrientedBox(
+                        tx, ty, tz,
+                        rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                        0.55f, 0.16f, 9.2f,
+                        0.70f + tier * 0.05f, 0.72f + tier * 0.05f, 0.76f + tier * 0.05f, 0.15f,
+                        TILE_GRANDSTAND[0], TILE_GRANDSTAND[1], TILE_GRANDSTAND[2], TILE_GRANDSTAND[3]
+                    )
+                }
+            }
+            if (detailLevel == 2) {
+                // Cantilever canopy roof, fascia beam and two accent flag poles
+                val roofDist = dist - 3.4f
+                val rxw = px + rx * (side * roofDist) + ux * 9.35f
+                val ryw = py + ry * (side * roofDist) + uy * 9.35f
+                val rzw = pz + rz * (side * roofDist) + uz * 9.35f
+                mb.addOrientedBox(
+                    rxw, ryw, rzw,
+                    rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                    4.4f, 0.16f, 9.9f,
+                    hcR * 0.70f + 0.20f, hcG * 0.70f + 0.20f, hcB * 0.70f + 0.20f, 0.55f,
+                    TILE_STEEL[0], TILE_STEEL[1], TILE_STEEL[2], TILE_STEEL[3]
+                )
+                for (fSign in floatArrayOf(-1f, 1f)) {
+                    mb.addOrientedBox(
+                        rxw + fx * (fSign * 9.7f), ryw + fy * (fSign * 9.7f), rzw + fz * (fSign * 9.7f),
+                        rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                        0.14f, 1.1f, 0.14f,
+                        hcR, hcG, hcB, 1.55f,
+                        TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
+                    )
+                }
+            }
         }
 
         // Light poles on night or urban circuits (bridge lamps handled in emitBridgeDeck)
-        if (!inBridge && (isNight || scenery == SceneryType.CITY_SKYSCRAPERS || scenery == SceneryType.SUNSET_PALMS) && s % 7 == 0) {
-            val side = if ((s / 7) % 2 == 0) -1f else 1f
+        val poleStep = when (detailLevel) { 0 -> 14; 1 -> 9; else -> 7 }
+        if (!inBridge && (isNight || scenery == SceneryType.CITY_SKYSCRAPERS || scenery == SceneryType.SUNSET_PALMS) && s % poleStep == 0) {
+            val side = if ((s / poleStep) % 2 == 0) -1f else 1f
             val dist = outerOffset + 0.65f
             val poleX = px + rx * (side * dist)
             val poleY = py + ry * (side * dist)
@@ -853,9 +1021,16 @@ object TrackMeshBuilder {
             )
         }
 
-        if (inBridge || s % 4 != 0) return
+        if (!inBridge) emitRoadsideDressing(
+            mb, s, detailLevel,
+            px, py, pz, rx, ry, rz, ux, uy, uz, fx, fy, fz,
+            outerOffset, hcR, hcG, hcB
+        )
 
-        val side = if ((s / 4) % 2 == 0) 1f else -1f
+        val propStep = when (detailLevel) { 0 -> 12; 1 -> 7; else -> 4 }
+        if (inBridge || s % propStep != 0) return
+
+        val side = if ((s / propStep) % 2 == 0) 1f else -1f
         val hash = ((s * 73 + 19) % 100) / 100f
         val dist = outerOffset + 8.0f + hash * 17f
         val bx = px + rx * (side * dist)

@@ -231,7 +231,8 @@ class VehiclePhysicsQualityAndMeshTest {
             val cpuLod0 = VehicleAssetLoader.loadVehicle(context, vehicle, VehicleLod.LOD0)
             val cpuLod1 = VehicleAssetLoader.loadVehicle(context, vehicle, VehicleLod.LOD1)
 
-            assertEquals(ModelSource.TEMP_PROCEDURAL_FALLBACK, cpuLod0.source)
+            assertEquals("${vehicle.id} LOD0 must use bundled GLB", ModelSource.GLB_ASSET, cpuLod0.source)
+            assertEquals(ModelSource.GLB_ASSET, cpuLod1.source)
             assertEquals(VehicleLod.LOD0, cpuLod0.lod)
             assertEquals(VehicleLod.LOD1, cpuLod1.lod)
             assertTrue(
