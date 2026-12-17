@@ -1,0 +1,996 @@
+# APEX OVERDRIVE — EVOLUTION UPDATE
+## Complete Track Redesign, Solo Stunt Overhaul & Full UI/UX Revamp
+
+You are working on my existing Android game, APEX OVERDRIVE.
+
+I have already implemented the core racing game, 3D vehicle rendering, vehicle garage, racing physics, 15 racing tracks, and a new Solo Stunt game mode with three stunt courses.
+
+The game is functional, but its overall quality is not yet where I want it to be.
+
+I want this update to focus on making the existing game feel significantly more polished, professional, visually distinctive and enjoyable.
+
+This is NOT a request to create another game or replace the existing project.
+
+You must work directly with the latest uploaded project as the source of truth.
+
+## THE FOUR MAIN OBJECTIVES
+
+1. Completely improve the design and actual layouts of all 15 racing tracks. They currently feel too similar and repetitive.
+2. Improve Solo Stunt substantially, including its courses, geometry, gameplay, presentation and controls.
+3. Redesign and polish the overall UI/UX across the entire application.
+4. Maintain excellent performance and reasonable storage usage on my Samsung Galaxy A52 5G (8 GB RAM, Snapdragon 750G, Adreno 619).
+
+The result should feel like a meaningful quality upgrade, not merely another incremental update.
+
+---
+
+# PART 1 — FIRST AUDIT THE EXISTING PROJECT
+
+Before changing anything, inspect the actual source code and understand the current architecture.
+
+Important existing files include:
+
+### Racing tracks and geometry
+- `Track.kt`
+- `TrackSpline3D.kt`
+- `TrackMeshBuilder.kt`
+- `RacingGlRenderer.kt`
+- `Race3DViewport.kt`
+- `SceneryRenderer.kt`
+
+### Stunt mode
+- `StuntCourse.kt`
+- `StuntCourseGeometry.kt`
+- `StuntTrackMeshBuilder.kt`
+- `StuntPhysicsEngine.kt`
+- `StuntGameWorld.kt`
+- `StuntGlRenderer.kt`
+- `Stunt3DViewport.kt`
+
+### UI/UX
+- `MainActivity.kt`
+- `MainMenuScreen.kt`
+- `GarageScreen.kt`
+- `TrackSelectionScreen.kt`
+- `TrackCircuitBanner.kt`
+- `StuntCourseSelectionScreen.kt`
+- `GameScreen.kt`
+- `GameHud.kt`
+- `GameControlsOverlay.kt`
+- `GamePauseDialog.kt`
+- `GameResultsDialog.kt`
+- `StuntGameScreen.kt`
+- `StuntHud.kt`
+- `StuntResultsDialog.kt`
+- `SettingsDialog.kt`
+- `RecordsDialog.kt`
+- `Color.kt`
+- `Theme.kt`
+- `Type.kt`
+
+These are existing project components. Inspect their actual implementation, identify what can be improved and modify the existing systems appropriately.
+
+Do not unnecessarily duplicate functionality or create parallel systems where existing systems can be extended.
+
+IMPORTANT: Preserve all working features from the current project.
+
+Do not remove existing cars, motorcycles, upgrades, customizations, menus, racing functionality, stunt functionality, saved progress, records or settings.
+
+Also preserve the earlier fixes for:
+- Drift recovery and unwanted vehicle tilting.
+- Correct final finishing positions.
+- Correct race scores and medals.
+
+Do not regress previously fixed functionality.
+
+---
+
+# PART 2 — COMPLETE REDESIGN OF ALL 15 RACING TRACKS
+
+THIS IS THE HIGHEST PRIORITY.
+
+The current problem is that the 15 tracks have different names, environments and visual themes, but their actual racing layouts feel too similar.
+
+Many circuits feel like variations of the same rounded rectangular loop.
+
+I do not want that anymore.
+
+I want every circuit to have its own recognizable layout, corner combinations, speed profile and driving experience.
+
+Changing scenery, colours, track descriptions or background objects is NOT sufficient.
+
+You must redesign the actual track geometry and control points.
+
+## A. Give every track a unique circuit identity
+
+Use the following design direction as the starting point.
+
+### 1. CITY CIRCUIT — Metropolitan Grand Prix
+
+Design a proper technical city racing circuit.
+
+Include:
+- Long start/finish straight.
+- Heavy braking zone into a tight chicane.
+- Sharp 90-degree urban corners.
+- A technical stadium section.
+- A long flowing corner.
+- An elevated bridge section where appropriate.
+- A difficult final sector.
+
+The circuit should feel like a professional urban Grand Prix venue.
+
+### 2. NEON HIGHWAY — Futuristic Speed Circuit
+
+This should be one of the fastest circuits.
+
+Include:
+- Very long high-speed straights.
+- Wide sweeping corners.
+- Fast S-shaped sections.
+- Large-radius banking.
+- Elevated highway sections.
+- One or two demanding braking zones.
+
+Avoid making it another technical city circuit.
+
+Its identity should be speed and smooth high-speed driving.
+
+### 3. DESERT RALLY — Open Desert Circuit
+
+Create a more irregular desert racing layout.
+
+Include:
+- Long sweeping sections.
+- Large direction changes.
+- Uphill and downhill transitions.
+- Tight desert switchbacks.
+- Broad open corners.
+- Challenging terrain transitions.
+
+Its layout should feel spacious and different from conventional GP circuits.
+
+### 4. CYBER TUNNEL — Underground Technical Circuit
+
+Create a genuinely different underground circuit.
+
+Include:
+- Technical tunnel sections.
+- Tight connected corners.
+- Multiple elevation transitions.
+- A spiral or looping section if supported by the existing engine.
+- An elevated overpass crossover if technically safe.
+- A fast tunnel straight followed by a difficult corner sequence.
+
+The tunnel sections should be part of the actual racing experience.
+
+### 5. ALPINE PASS — Mountain Hairpin Circuit
+
+This must be a challenging mountain course.
+
+Include:
+- Long climbing sections.
+- Multiple tight hairpins.
+- Alternating left and right switchbacks.
+- Steep downhill sections.
+- Mountain bridges.
+- Technical elevation changes.
+- A fast descent towards the finish.
+
+The defining characteristic should be its mountain-road layout.
+
+### 6. SUNSET STRIP — Coastal Flow Circuit
+
+Create an attractive coastal circuit.
+
+Include:
+- Long coastal straight.
+- Flowing S-bends.
+- Wide sweeping corners.
+- A tight headland hairpin.
+- Elevated scenic sections.
+- A fast final sequence.
+
+It should feel smooth and enjoyable to drive.
+
+### 7. VOLCANIC RUN — Volcanic Challenge Circuit
+
+Create an aggressive and challenging layout.
+
+Include:
+- Irregular angular sections.
+- Tight switchbacks.
+- Sharp corner combinations.
+- Elevated bridge sections.
+- Challenging uphill and downhill transitions.
+- Narrow canyon-like sections.
+
+The geometry should complement the volcanic environment.
+
+### 8. COASTAL CRUISE — High-Speed Coastal Raceway
+
+This must feel distinct from Sunset Strip.
+
+Include:
+- Long flowing sections.
+- Broad high-speed corners.
+- Extended coastline straights.
+- One or two technical corner groups.
+- Large sweeping turns.
+- More open space.
+
+The defining characteristic should be high-speed flowing coastal racing.
+
+### 9. ARCTIC SPRINT — Ice Racing Circuit
+
+Create a distinctive cold-weather racing circuit.
+
+Include:
+- Fast flowing corners.
+- Difficult icy braking zones.
+- Tight technical chicanes.
+- One long sweeping turn.
+- A demanding final sector.
+- Some elevation variation.
+
+Make the layout appropriate for the lower-grip surface.
+
+### 10. TOKYO DRIFTWAY — Technical Drift Circuit
+
+This should genuinely feel like a drift-oriented circuit.
+
+Include:
+- Multiple tight hairpins.
+- Closely connected S-bends.
+- Long sweeping drift corners.
+- Sharp direction changes.
+- Technical street-style intersections where safe.
+- Challenging combinations of consecutive corners.
+
+Do not make it a normal racing circuit with neon scenery.
+
+### 11. EMERALD VALLEY — Flowing Countryside Circuit
+
+Include:
+- Long flowing corners.
+- Rolling terrain.
+- Broad elevation changes.
+- Forest sections.
+- Multiple sweeping bends.
+- A technical but smooth final sector.
+
+The circuit should emphasize rhythm and flow.
+
+### 12. RETRO GRID — Geometric Racing Circuit
+
+Give this track a distinctive angular design.
+
+Include:
+- Long straights.
+- More geometric corner arrangements.
+- Sharp right-angle-style turns.
+- Alternating chicanes.
+- A few wide curved sections.
+- A distinctive final corner combination.
+
+It should not feel like another organic oval circuit.
+
+### 13. STORMY RIDGE — Extreme Mountain Circuit
+
+Make this different from Alpine Pass.
+
+Include:
+- Narrow mountain ridge sections.
+- Consecutive switchbacks.
+- Significant elevation transitions.
+- Difficult downhill turns.
+- Tight technical sections.
+- Challenging exposed road sections.
+
+Alpine Pass should feel like a mountain GP circuit, whereas Stormy Ridge should feel like a more extreme mountain road challenge.
+
+### 14. GOLDEN DUNES — Desert Speedway
+
+Make this different from Desert Rally.
+
+Include:
+- Long fast straights.
+- Wide sweeping corners.
+- Broad high-speed sections.
+- Large flowing direction changes.
+- A few challenging dune-side technical sections.
+
+It should prioritize speed over the tighter technical style of Desert Rally.
+
+### 15. GALAXY SPEEDWAY — Futuristic High-Speed Circuit
+
+Create a distinctive futuristic racing venue.
+
+Include:
+- Large banked corners.
+- Fast sweeping sections.
+- Long straights.
+- Multiple radius changes.
+- A distinctive high-speed final sector.
+- Visually impressive elevated structures.
+
+An oval-inspired or multi-lobed layout is appropriate, but do not simply create another rounded rectangle.
+
+## B. Actual geometry requirements
+
+This is critically important.
+
+Modify the actual `TrackControlPoint` definitions in `Track.kt`.
+
+Use `TrackSpline3D.kt` and `TrackMeshBuilder.kt` to generate the redesigned layouts.
+
+Maintain compatibility with the existing racing engine.
+
+Ensure that:
+- Every track remains a closed circuit.
+- Start and finish transitions are smooth.
+- The road has consistent width.
+- Spline tangents remain continuous.
+- There are no unexpected sharp geometry discontinuities.
+- Elevation changes are believable.
+- Track mesh generation remains stable.
+- AI opponents can navigate the layouts.
+- The player's racing line remains driveable.
+- Existing lap detection and race-position calculations still work.
+- Intentional crossing sections have adequate vertical clearance and appropriate bridge geometry.
+
+Where legacy `TrackSegmentPattern` data is still used, keep it consistent with the new circuit wherever necessary.
+
+Do not only change the new 3D spline while leaving active legacy systems with unrelated geometry.
+
+## C. Prove that the tracks are different
+
+Add automated layout-diversity validation.
+
+Evaluate each track's sampled 3D centreline using measurable characteristics such as:
+
+- Normalized shape and aspect ratio.
+- Straight-section distribution.
+- Corner direction changes.
+- Curvature distribution.
+- Tight and wide corner proportions.
+- Elevation profile.
+- Banking profile.
+- Overall circuit geometry.
+
+Do not rely exclusively on different track colours or different descriptions.
+
+Introduce tests that identify overly similar normalized layouts.
+
+There should be at least five clearly different layout archetypes across the complete track collection.
+
+Create a simple developer-facing circuit overview or generated track-map preview so that the overall geometry of every circuit can be inspected without entering a race.
+
+The track-map preview should be generated from actual sampled track geometry.
+
+The goal is to ensure that when a player changes tracks, they genuinely experience a different circuit.
+
+---
+
+# PART 3 — MAJOR SOLO STUNT MODE OVERHAUL
+
+Solo Stunt is a good addition, and I want to preserve it.
+
+However, it needs significantly more development and polish.
+
+The objective is to make it feel like a genuine second game mode, not a collection of prototype stunt obstacles.
+
+Keep the existing three courses:
+- Skyline Launch.
+- Loop Breaker.
+- Canyon Gauntlet.
+
+Do not create another vehicle collection.
+
+Use the same 20 existing garage vehicles, including the existing cars and motorcycles.
+
+The selected vehicle in the garage must be used in Solo Stunt.
+
+## A. Give the three courses distinctly different experiences
+
+### SKYLINE LAUNCH
+
+Focus on large jumps and aerial precision.
+
+Improve:
+- Mega ramps.
+- Large gaps between platforms.
+- Floating elevated roads.
+- Wide landing platforms.
+- Narrow sky-beams.
+- Curved elevated road sections.
+- Multiple interconnected platforms.
+- A spectacular final jump.
+
+Improve the futuristic city environment with proper depth and scale.
+
+### LOOP BREAKER
+
+Focus on advanced stunt structures.
+
+Improve:
+- Proper full vertical loops.
+- Corkscrew geometry.
+- Spiral and banked sections.
+- High-speed launch ramps.
+- Aerial stunt challenges.
+- Precision landing sections.
+- More interesting connected track structures.
+
+Loops must be genuinely driveable.
+
+Do not make a loop merely a decorative mesh.
+
+Ensure that the vehicle can enter, complete the loop and exit reliably using the existing stunt physics and track-contact logic.
+
+### CANYON GAUNTLET
+
+Focus on dangerous precision driving.
+
+Improve:
+- Large canyon gaps.
+- Narrow bridges.
+- Uneven and angled ramps.
+- Suspended road sections.
+- Difficult platform landings.
+- Sharp elevated turns.
+- Multiple levels of terrain.
+- A challenging final canyon jump.
+
+The canyon environment should feel substantial and impressive.
+
+## B. Better course geometry
+
+Inspect and improve:
+- `StuntCourse.kt`
+- `StuntCourseGeometry.kt`
+- `StuntTrackMeshBuilder.kt`
+- `StuntPhysicsEngine.kt`
+- `StuntGameWorld.kt`
+- `StuntGlRenderer.kt`
+
+Improve the geometry and transitions between segments.
+
+Make sure there are no unwanted gaps, overlapping platform surfaces, broken collision zones or invisible barriers.
+
+The track should clearly communicate where the player is expected to drive and where the next landing platform is.
+
+Add appropriate:
+- Edge markings.
+- Protective rails in suitable sections.
+- Platform supports.
+- Trackside indicators.
+- Jump-direction indicators.
+- Checkpoint structures.
+- Finish structures.
+- Environmental scenery.
+
+Do not overuse barriers in places where the player needs a genuine challenge.
+
+## C. Better stunt gameplay
+
+Refine the existing stunt physics.
+
+Check:
+- Ramp takeoff consistency.
+- Airborne vehicle control.
+- Landing detection.
+- Vehicle orientation.
+- Loop adhesion.
+- Corkscrew traversal.
+- Collision detection.
+- Crash recovery.
+- Checkpoint respawning.
+- Stunt-combo tracking.
+
+Stunt controls should be intuitive on a touchscreen.
+
+Provide understandable visual indicators for:
+- Vehicle grounded/airborne status.
+- Air rotation.
+- Current combo.
+- Airtime.
+- Landing quality.
+- Checkpoint progression.
+
+A successful jump should feel rewarding.
+
+An unsuccessful landing should have a believable consequence.
+
+Do not introduce excessive camera shake or confusing vehicle rotations.
+
+Cars and motorcycles must retain their individual handling characteristics.
+
+## D. Improve stunt-course selection
+
+The existing course selection screen needs a substantial visual upgrade.
+
+Each course should have:
+- A distinctive course preview.
+- Course name.
+- Difficulty.
+- Course length or appropriate challenge information.
+- Main stunt features.
+- Best time.
+- Best score.
+- Medal progression.
+- Selected garage vehicle.
+
+Generate lightweight track-map previews from the actual course geometry where possible.
+
+Do not use the same generic course thumbnail three times.
+
+The preview must actually represent its course.
+
+---
+
+# PART 4 — COMPLETE UI/UX REDESIGN OF APEX OVERDRIVE
+
+This is another major priority.
+
+The current application has a working dark motorsport aesthetic, but the overall experience needs more polish, stronger visual hierarchy and better presentation.
+
+I want the game to feel like a professionally designed mobile racing title.
+
+Use the existing Jetpack Compose architecture.
+
+Preserve the dark motorsport identity, but refine it into a consistent design system.
+
+## A. Overall visual direction
+
+Use a premium racing-game aesthetic.
+
+Design principles:
+- Deep carbon and graphite backgrounds.
+- Dark layered surfaces.
+- A strong and consistent racing accent colour.
+- Clear typography hierarchy.
+- Well-designed cards.
+- Consistent corner radii.
+- Proper spacing.
+- Subtle borders.
+- Professional iconography.
+- Clear button hierarchy.
+- Smooth but lightweight transitions.
+
+Avoid:
+- Excessive gradients.
+- Unnecessary neon effects everywhere.
+- Too many competing accent colours.
+- Crowded layouts.
+- Inconsistent card designs.
+- Repeated oversized headings.
+- Tiny text.
+- Excessive decorative elements.
+- Random animation.
+
+The application should look polished and coherent from the main menu all the way to the race results screen.
+
+## B. Redesign the main menu
+
+Inspect `MainMenuScreen.kt`.
+
+Create a much more polished home screen.
+
+The main menu should prominently showcase the selected garage vehicle.
+
+Include:
+- Large vehicle showcase area.
+- Current vehicle name.
+- A concise vehicle information area.
+- Clear CIRCUIT RACING entry.
+- Clear SOLO STUNT entry.
+- GARAGE access.
+- RECORDS access.
+- SETTINGS access.
+- Relevant player progression information.
+
+CIRCUIT RACING and SOLO STUNT must be clearly differentiated as two primary game modes.
+
+The primary actions should be immediately understandable.
+
+The user should not have to search through several menus to start a game.
+
+Use the existing vehicle showcase/rendering infrastructure where possible.
+
+Avoid loading a full racing scene merely to display the main menu.
+
+## C. Redesign the garage
+
+Inspect `GarageScreen.kt`.
+
+The existing garage and all vehicle functionality must be preserved.
+
+Improve:
+- Vehicle presentation.
+- Vehicle selection.
+- Car and motorcycle category separation.
+- Vehicle information.
+- Performance stat visualization.
+- Upgrade presentation.
+- Upgrade prices and purchase feedback.
+- Vehicle colour/customization presentation where supported.
+- Navigation between vehicles.
+- Selected vehicle feedback.
+
+The vehicle should remain the visual focus.
+
+Make vehicle stats understandable at a glance.
+
+Keep the existing 3D vehicle rendering and vehicle models.
+
+Do not replace the models with illustrations.
+
+Improve layout spacing and touch interactions without making the garage unnecessarily heavy.
+
+## D. Redesign racing track selection
+
+Inspect `TrackSelectionScreen.kt` and `TrackCircuitBanner.kt`.
+
+The current track selection experience needs to become much more informative and attractive.
+
+Use individual track cards with:
+- A representative track-map silhouette.
+- Unique environment preview.
+- Track name.
+- Difficulty.
+- Surface type.
+- Lap count.
+- Short track description.
+- Best record where available.
+
+Give each track its own visual identity.
+
+A selected track should have a more detailed preview area containing its circuit map and track information.
+
+The circuit map must correspond to its actual control-point geometry.
+
+Avoid giving every track the same generic preview.
+
+Make the selection experience intuitive on smaller phone screens.
+
+## E. Redesign Solo Stunt selection
+
+Inspect `StuntCourseSelectionScreen.kt`.
+
+Give this screen its own recognizable identity while remaining consistent with the rest of the application.
+
+Include:
+- Individual course presentations.
+- Unique geometric previews.
+- Difficulty progression.
+- Main stunt challenges.
+- Medal status.
+- Best score.
+- Best completion time.
+- Selected vehicle information.
+- Clear start-course button.
+
+Make the difference between the three courses visually obvious.
+
+## F. Redesign racing gameplay HUD
+
+Inspect:
+- `GameHud.kt`
+- `GameControlsOverlay.kt`
+- `GameScreen.kt`
+
+Improve the actual in-game presentation.
+
+Keep important information easy to read:
+- Speed.
+- Current position.
+- Current lap.
+- Total laps.
+- Nitro.
+- Drift status.
+- Race timer where appropriate.
+
+Make the driving controls comfortable for mobile use.
+
+Keep touch-control areas sufficiently large.
+
+Avoid obstructing the road or vehicle with excessive UI.
+
+Make control placement consistent and comfortable for landscape gameplay.
+
+The HUD must remain readable at actual phone resolution, not only on a desktop preview.
+
+## G. Redesign stunt HUD
+
+Inspect:
+- `StuntHud.kt`
+- `StuntGameScreen.kt`
+
+Provide a cleaner stunt HUD.
+
+Prioritise:
+- Speed.
+- Stunt score.
+- Active combo multiplier.
+- Airtime.
+- Checkpoint progress.
+- Airborne/landing feedback.
+- Nitro.
+
+Make stunt information readable without covering important track sections.
+
+## H. Pause screens, results and settings
+
+Polish all related interfaces:
+
+- `GamePauseDialog.kt`
+- `GameResultsDialog.kt`
+- `StuntResultsDialog.kt`
+- `SettingsDialog.kt`
+- `RecordsDialog.kt`
+
+Improve:
+- Visual consistency.
+- Typography.
+- Buttons.
+- Information hierarchy.
+- Results presentation.
+- Medal display.
+- Record presentation.
+- Retry and continue actions.
+- Return-to-menu navigation.
+
+Maintain accurate race results and stunt scores.
+
+Do not change the underlying result calculations just to improve presentation.
+
+## I. Responsiveness and usability
+
+All Compose screens must:
+- Support the existing application orientation and navigation.
+- Adapt correctly to the phone's display dimensions.
+- Avoid content being clipped.
+- Avoid text overflow.
+- Have comfortable touch targets.
+- Maintain adequate contrast.
+- Avoid overlapping interface elements.
+- Work at the actual screen size of the Galaxy A52 5G.
+- Maintain smooth scrolling and screen transitions.
+
+Do not make a design that only looks good in a large desktop window.
+
+---
+
+# PART 5 — PERFORMANCE AND STORAGE REQUIREMENTS
+
+My primary testing device is:
+
+Samsung Galaxy A52 5G:
+- Snapdragon 750G.
+- Adreno 619 GPU.
+- 8 GB RAM.
+
+Performance is extremely important.
+
+I do not want this update to make the game unnecessarily large or resource intensive.
+
+Preserve the existing:
+- `AdaptiveQualityManager`.
+- `GlFramePacer`.
+- `PerformanceDiagnostics`.
+- `FrustumCuller`.
+- Vehicle LOD.
+- Mesh caching.
+- Particle pooling.
+- Existing OpenGL ES 2.0 rendering architecture.
+
+Performance requirements:
+
+1. Do not replace OpenGL ES 2.0.
+2. Do not introduce unnecessary large external libraries.
+3. Do not introduce huge external 3D models.
+4. Avoid 4K and 8K textures.
+5. Reuse existing geometry and materials wherever possible.
+6. Use procedural geometry efficiently.
+7. Generate track geometry during loading, not every frame.
+8. Load only the active track or stunt course.
+9. Avoid unnecessary allocations during gameplay.
+10. Reuse meshes and buffers where appropriate.
+11. Maintain frustum culling.
+12. Maintain sensible LOD distances.
+13. Keep particle effects controlled.
+14. Avoid excessive transparent objects.
+15. Avoid expensive real-time lighting and shadow calculations.
+16. Ensure the UI does not load oversized images unnecessarily.
+17. Keep course previews lightweight.
+18. Release resources correctly when leaving gameplay.
+
+The Balanced graphics profile should remain appropriate for my phone.
+
+Aim for stable 60 FPS where hardware and thermal headroom allow, with adaptive frame pacing available to lower the rendering load when necessary.
+
+Prioritise consistent gameplay over maximum visual quality.
+
+Do not substantially increase installed storage size for this update.
+
+Better track geometry, better composition, better materials and better UI design should do most of the visual improvement work.
+
+---
+
+# PART 6 — PRESERVE PREVIOUSLY FIXED GAMEPLAY SYSTEMS
+
+This update must not break the existing racing experience.
+
+Verify these systems after making the changes:
+
+### Drifting
+- The car must recover naturally when steering is released.
+- Counter-steering must help recovery.
+- The car must not remain tilted after drifting.
+- Left and right drifting must behave consistently.
+- Motorcycles must retain appropriate lean behaviour.
+
+### Race finishing
+- Actual race order must determine the final position.
+- The results screen must match the final race position.
+- Scoring and medals must correspond to the real finishing position.
+- Race positions must remain locked after finishing.
+
+### Existing game functionality
+- All existing garage vehicles must remain available.
+- Vehicle upgrades must still function.
+- Vehicle selection must remain functional.
+- Racing mode must still work.
+- Solo Stunt must still work.
+- Records must remain intact.
+- Settings must remain intact.
+- Saved progress must not be reset.
+- Main-menu navigation must remain functional.
+
+Do not overwrite existing preference keys or reset the player's progress.
+
+---
+
+# PART 7 — TESTING AND ACCEPTANCE CRITERIA
+
+Do not declare this update complete merely because the app compiles.
+
+Implement and verify the actual changes.
+
+## Racing track validation
+
+Test all 15 circuits for:
+- Valid control points.
+- Closed spline continuity.
+- Smooth road geometry.
+- Valid mesh generation.
+- No NaN or infinite coordinates.
+- No unintended self-intersections.
+- No sudden elevation discontinuities.
+- Correct racing direction.
+- Valid start and finish areas.
+- AI navigability.
+- Track-map preview accuracy.
+
+Add meaningful layout-diversity tests.
+
+The tests must be capable of identifying different circuits with almost identical sampled geometry.
+
+## Stunt validation
+
+Test:
+- All three course geometries.
+- Ramp transitions.
+- Gaps.
+- Landing platforms.
+- Vertical loops.
+- Corkscrews.
+- Checkpoints.
+- Landing detection.
+- Crash recovery.
+- Course completion.
+- Stunt scores.
+- Medal calculations.
+- Car and motorcycle handling.
+
+## UI validation
+
+Inspect every redesigned screen for:
+- Navigation errors.
+- Clipped content.
+- Overlapping elements.
+- Incorrect state updates.
+- Broken buttons.
+- Inconsistent styling.
+- Incorrect selected-vehicle information.
+
+## Build validation
+
+Run the available project tests and build:
+
+`./gradlew testDebugUnitTest`
+
+`./gradlew assembleDebug`
+
+Fix compilation errors and test failures introduced by the modifications.
+
+Do not delete existing tests or weaken their assertions just to make the build pass.
+
+Do not claim physical-device performance testing unless it has actually been performed on a physical device.
+
+---
+
+# PART 8 — IMPLEMENTATION ORDER
+
+Work through the following stages in order.
+
+### STAGE 1 — Racing track redesign
+
+Redesign all 15 racing circuits.
+
+Focus on actual track geometry, not just scenery.
+
+Create circuit previews from the real track data.
+
+Validate layout diversity.
+
+### STAGE 2 — Solo Stunt refinement
+
+Improve the three existing stunt courses.
+
+Refine the geometry, physics, controls, course presentation and gameplay feedback.
+
+Make the courses distinctive and complete.
+
+### STAGE 3 — Complete UI/UX redesign
+
+Improve the main menu, garage, racing selection, stunt selection, racing HUD, stunt HUD, pause screens, results and settings.
+
+Maintain one consistent professional design language.
+
+### STAGE 4 — Performance and quality assurance
+
+Optimise the new geometry and interface.
+
+Run tests and build the complete application.
+
+Fix regressions.
+
+Do not stop after producing a plan or modifying a few screens.
+
+Actually implement all four stages within the available session.
+
+If the implementation session cannot complete a particular requirement, clearly identify that limitation instead of silently replacing it with a placeholder.
+
+---
+
+# FINAL QUALITY STANDARD
+
+I want the next version of APEX OVERDRIVE to feel like a substantially more polished racing game.
+
+The 15 circuits must offer genuinely different driving experiences.
+
+Solo Stunt must feel like a proper standalone game mode with unique and enjoyable courses.
+
+The UI/UX must feel cohesive, modern, premium and designed for mobile gameplay.
+
+The existing cars, motorcycles, vehicle upgrades and gameplay systems must remain intact.
+
+Performance must remain suitable for my Samsung Galaxy A52 5G.
+
+Do not prioritise adding more features over refining the existing ones.
+
+**The most important thing: I want to see real differences in the actual playable experience, not just different names, colours, descriptions or decorative assets.**
+
+Before finishing, provide:
+
+1. A summary of all 15 redesigned circuit layouts.
+2. A summary of changes to all three stunt courses.
+3. A list of redesigned UI screens.
+4. A list of modified source files.
+5. Test results.
+6. Build results.
+7. Any remaining issues or limitations.
+
+Deliver the complete working project, not merely a design proposal.

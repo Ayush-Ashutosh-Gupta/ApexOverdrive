@@ -1,0 +1,8 @@
+{
+  "name": "Apex Overdrive",
+  "description": "High-performance pseudo-3D arcade car \u0026 bike racing with momentum physics, lap timing, landscape racing, and tilt controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

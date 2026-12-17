@@ -1,0 +1,1051 @@
+package com.example.engine.gl
+
+import androidx.compose.ui.graphics.Color
+import com.example.model.BarrierStyle
+import com.example.model.SceneryType
+import com.example.model.SurfaceType
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Spatial chunk representing a contiguous slice of the 3D circuit for fast frustum & distance culling.
+ */
+class TrackChunkData(
+    val chunkIndex: Int,
+    val roadDeckMesh: CpuMeshData,
+    val environmentMesh: CpuMeshData,
+    val centerX: Float,
+    val centerY: Float,
+    val centerZ: Float,
+    val boundingRadius: Float
+)
+
+class BuiltTrackGeometry(
+    val spline: TrackSpline3D,
+    val chunks: List<TrackChunkData>
+)
+
+/**
+ * Precomputes static 3D circuit meshes (road, kerbs, shoulders, barriers, bridges, tunnels,
+ * terrain skirt, and scenery props) partitioned into spatial chunks once per race load.
+ */
+object TrackMeshBuilder {
+
+    // 4x4 Texture Atlas tile helper (with 0.008 inset to prevent mipmap bleed)
+    private fun tileUV(col: Int, row: Int): FloatArray {
+        val pad = 0.008f
+        val u0 = col * 0.25f + pad
+        val v0 = row * 0.25f + pad
+        val u1 = (col + 1) * 0.25f - pad
+        val v1 = (row + 1) * 0.25f - pad
+        return floatArrayOf(u0, v0, u1, v1)
+    }
+
+    private val TILE_KERB = tileUV(0, 0)
+    private val TILE_BARRIER = tileUV(1, 0)
+    private val TILE_TERRAIN = tileUV(2, 0)
+    private val TILE_FINISH = tileUV(3, 0)
+    private val TILE_BUILDING = tileUV(0, 1)
+    private val TILE_NEON_SIGN = tileUV(1, 1)
+    private val TILE_GRANDSTAND = tileUV(2, 1)
+    private val TILE_TUNNEL = tileUV(3, 1)
+    private val TILE_FOLIAGE = tileUV(0, 2)
+    private val TILE_ROCK = tileUV(1, 2)
+    private val TILE_ICE = tileUV(2, 2)
+    private val TILE_LAVA = tileUV(3, 2)
+    private val TILE_SYNTH = tileUV(0, 3)
+    private val TILE_WOOD = tileUV(1, 3)
+    private val TILE_STEEL = tileUV(2, 3)
+    private val TILE_SOLID = tileUV(3, 3)
+
+    private fun Color.rgb(): Triple<Float, Float, Float> = Triple(red, green, blue)
+
+    fun buildTrackGeometry(spline: TrackSpline3D, chunkCount: Int = 12): BuiltTrackGeometry {
+        val n = spline.sampleCount
+        val track = spline.track
+        val stepPerChunk = (n + chunkCount - 1) / chunkCount
+        val chunks = ArrayList<TrackChunkData>(chunkCount)
+
+        val (rc1R, rc1G, rc1B) = track.roadColor1.rgb()
+        val (gc1R, gc1G, gc1B) = track.groundColor1.rgb()
+        val (gc2R, gc2G, gc2B) = track.groundColor2.rgb()
+        val (kc1R, kc1G, kc1B) = track.curbColor1.rgb()
+        val (kc2R, kc2G, kc2B) = track.curbColor2.rgb()
+        val (hcR, hcG, hcB) = track.horizonFeaturesColor.rgb()
+
+        val roadMat = when (track.surfaceType) {
+            SurfaceType.WET_ASPHALT -> 0.72f
+            SurfaceType.ORBITAL_MAGLEV -> 0.80f
+            SurfaceType.SNOW_ICE -> 0.58f
+            SurfaceType.RALLY_GRAVEL -> 0.22f
+            SurfaceType.DRY_ASPHALT -> 0.42f
+        }
+
+        // Brightness boost so textured asphalt shows rich surface texture rather than pure black
+        val roadTintR = (rc1R * 1.45f + 0.16f).coerceIn(0.28f, 0.92f)
+        val roadTintG = (rc1G * 1.45f + 0.16f).coerceIn(0.28f, 0.92f)
+        val roadTintB = (rc1B * 1.45f + 0.16f).coerceIn(0.28f, 0.96f)
+
+        val distStep = spline.segmentStepMeters
+
+        val hasCrossingBelow = BooleanArray(n)
+        val minIndexSep = max(24, n / 12)
+        for (i in 0 until n) {
+            if (!spline.isBridge[i]) continue
+            val ix = spline.posX[i]
+            val iy = spline.posY[i]
+            val iz = spline.posZ[i]
+            for (j in 0 until n step 2) {
+                val rawDiff = abs(i - j)
+                val cycDiff = minOf(rawDiff, n - rawDiff)
+                if (cycDiff < minIndexSep) continue
+                if (spline.posY[j] < iy - 4f) {
+                    val dx = ix - spline.posX[j]
+                    val dz = iz - spline.posZ[j]
+                    if (dx * dx + dz * dz < 26f * 26f) {
+                        hasCrossingBelow[i] = true
+                        break
+                    }
+                }
+            }
+        }
+
+        for (c in 0 until chunkCount) {
+            val startIdx = c * stepPerChunk
+            val endIdx = minOf(n, startIdx + stepPerChunk)
+            if (startIdx >= n) break
+
+            val roadMb = MeshBuilder(initialVertices = 512, initialIndices = 1024)
+            val envMb = MeshBuilder(initialVertices = 3072, initialIndices = 6144)
+
+            var minBx = Float.MAX_VALUE
+            var maxBx = -Float.MAX_VALUE
+            var minBy = Float.MAX_VALUE
+            var maxBy = -Float.MAX_VALUE
+            var minBz = Float.MAX_VALUE
+            var maxBz = -Float.MAX_VALUE
+
+            fun expandBounds(x: Float, y: Float, z: Float) {
+                if (x < minBx) minBx = x
+                if (x > maxBx) maxBx = x
+                if (y < minBy) minBy = y
+                if (y > maxBy) maxBy = y
+                if (z < minBz) minBz = z
+                if (z > maxBz) maxBz = z
+            }
+
+            for (s in startIdx until endIdx) {
+                val sPrev = (s - 1 + n) % n
+                val sNext = (s + 1) % n
+                val px0 = spline.posX[s]; val py0 = spline.posY[s]; val pz0 = spline.posZ[s]
+                val px1 = spline.posX[sNext]; val py1 = spline.posY[sNext]; val pz1 = spline.posZ[sNext]
+
+                expandBounds(px0, py0, pz0)
+                expandBounds(px1, py1, pz1)
+
+                val rx0 = spline.rightX[s]; val ry0 = spline.rightY[s]; val rz0 = spline.rightZ[s]
+                val rx1 = spline.rightX[sNext]; val ry1 = spline.rightY[sNext]; val rz1 = spline.rightZ[sNext]
+
+                val ux0 = spline.upX[s]; val uy0 = spline.upY[s]; val uz0 = spline.upZ[s]
+                val ux1 = spline.upX[sNext]; val uy1 = spline.upY[sNext]; val uz1 = spline.upZ[sNext]
+
+                val hw0 = spline.halfWidth[s]
+                val hw1 = spline.halfWidth[sNext]
+
+                val v0 = (s * distStep) / 14f
+                val v1 = ((s + 1) * distStep) / 14f
+
+                // 1. ROAD DECK (CCW from above: left0, left1, right1, right0)
+                val rl0x = px0 - rx0 * hw0; val rl0y = py0 - ry0 * hw0; val rl0z = pz0 - rz0 * hw0
+                val rr0x = px0 + rx0 * hw0; val rr0y = py0 + ry0 * hw0; val rr0z = pz0 + rz0 * hw0
+                val rl1x = px1 - rx1 * hw1; val rl1y = py1 - ry1 * hw1; val rl1z = pz1 - rz1 * hw1
+                val rr1x = px1 + rx1 * hw1; val rr1y = py1 + ry1 * hw1; val rr1z = pz1 + rz1 * hw1
+
+                val ri0 = roadMb.addVertex(rl0x, rl0y, rl0z, ux0, uy0, uz0, 0f, v0, roadTintR, roadTintG, roadTintB, roadMat)
+                val ri1 = roadMb.addVertex(rl1x, rl1y, rl1z, ux1, uy1, uz1, 0f, v1, roadTintR, roadTintG, roadTintB, roadMat)
+                val ri2 = roadMb.addVertex(rr1x, rr1y, rr1z, ux1, uy1, uz1, 1f, v1, roadTintR, roadTintG, roadTintB, roadMat)
+                val ri3 = roadMb.addVertex(rr0x, rr0y, rr0z, ux0, uy0, uz0, 1f, v0, roadTintR, roadTintG, roadTintB, roadMat)
+                roadMb.addTriangle(ri0, ri1, ri2)
+                roadMb.addTriangle(ri0, ri2, ri3)
+
+                // Checkered Start/Finish Line strip at segment 0..1
+                if (s == 0 || s == 1) {
+                    val fu = TILE_FINISH
+                    emitStripQuad(
+                        envMb,
+                        rl0x + ux0 * 0.03f, rl0y + uy0 * 0.03f, rl0z + uz0 * 0.03f,
+                        rl1x + ux1 * 0.03f, rl1y + uy1 * 0.03f, rl1z + uz1 * 0.03f,
+                        rr1x + ux1 * 0.03f, rr1y + uy1 * 0.03f, rr1z + uz1 * 0.03f,
+                        rr0x + ux0 * 0.03f, rr0y + uy0 * 0.03f, rr0z + uz0 * 0.03f,
+                        ux0, uy0, uz0,
+                        fu[0], fu[1], fu[2], fu[3],
+                        1f, 1f, 1f, 0.35f
+                    )
+                } else if (s in 2..5) {
+                    // Subtle FIA staggered starting grid boxes behind & ahead of line
+                    val laneSide = if (s % 2 == 0) -0.34f else 0.34f
+                    val gx = px0 + rx0 * (hw0 * laneSide) + ux0 * 0.025f
+                    val gy = py0 + ry0 * (hw0 * laneSide) + uy0 * 0.025f
+                    val gz = pz0 + rz0 * (hw0 * laneSide) + uz0 * 0.025f
+                    val gx1 = px1 + rx1 * (hw1 * laneSide) + ux1 * 0.025f
+                    val gy1 = py1 + ry1 * (hw1 * laneSide) + uy1 * 0.025f
+                    val gz1 = pz1 + rz1 * (hw1 * laneSide) + uz1 * 0.025f
+                    val boxW = 1.15f
+                    val su = TILE_SOLID
+                    emitStripQuad(
+                        envMb,
+                        gx - rx0 * boxW, gy - ry0 * boxW, gz - rz0 * boxW,
+                        gx1 - rx1 * boxW, gy1 - ry1 * boxW, gz1 - rz1 * boxW,
+                        gx1 + rx1 * boxW, gy1 + ry1 * boxW, gz1 + rz1 * boxW,
+                        gx + rx0 * boxW, gy + ry0 * boxW, gz + rz0 * boxW,
+                        ux0, uy0, uz0,
+                        su[0], su[1], su[2], su[3],
+                        0.92f, 0.94f, 0.96f, 0.25f
+                    )
+                }
+
+                // 2. APEX-AWARE RAISED BEVELED KERBS vs FLUSH STRAIGHT EDGING
+                val absCurv = abs(spline.curvature[s])
+                val isCornerApex = absCurv > 0.34f
+                val kerbW = if (isCornerApex) 1.05f else 0.72f
+                val kerbH = if (isCornerApex) 0.11f else 0.03f
+                val isAlt = (s % 2) == 0
+                val kr = if (isCornerApex) (if (isAlt) kc1R else kc2R) else roadTintR * 1.18f
+                val kg = if (isCornerApex) (if (isAlt) kc1G else kc2G) else roadTintG * 1.18f
+                val kb = if (isCornerApex) (if (isAlt) kc1B else kc2B) else roadTintB * 1.20f
+                val kerbMat = if (track.isNight && (track.barrierStyle == BarrierStyle.NEON_RAIL || track.barrierStyle == BarrierStyle.LASER_BARRIER)) {
+                    1.55f
+                } else if (isCornerApex) {
+                    0.38f
+                } else {
+                    0.22f
+                }
+                val ku = if (isCornerApex) TILE_KERB else TILE_SOLID
+
+                // Left Kerb
+                emitStripQuad(
+                    envMb,
+                    rl0x - rx0 * kerbW + ux0 * kerbH, rl0y - ry0 * kerbW + uy0 * kerbH, rl0z - rz0 * kerbW + uz0 * kerbH,
+                    rl1x - rx1 * kerbW + ux1 * kerbH, rl1y - ry1 * kerbW + uy1 * kerbH, rl1z - rz1 * kerbW + uz1 * kerbH,
+                    rl1x + ux1 * 0.01f, rl1y + uy1 * 0.01f, rl1z + uz1 * 0.01f,
+                    rl0x + ux0 * 0.01f, rl0y + uy0 * 0.01f, rl0z + uz0 * 0.01f,
+                    ux0, uy0, uz0,
+                    ku[0], ku[1], ku[2], ku[3],
+                    kr.coerceAtMost(1f), kg.coerceAtMost(1f), kb.coerceAtMost(1f), kerbMat
+                )
+                // Right Kerb
+                emitStripQuad(
+                    envMb,
+                    rr0x + ux0 * 0.01f, rr0y + uy0 * 0.01f, rr0z + uz0 * 0.01f,
+                    rr1x + ux1 * 0.01f, rr1y + uy1 * 0.01f, rr1z + uz1 * 0.01f,
+                    rr1x + rx1 * kerbW + ux1 * kerbH, rr1y + ry1 * kerbW + uy1 * kerbH, rr1z + rz1 * kerbW + uz1 * kerbH,
+                    rr0x + rx0 * kerbW + ux0 * kerbH, rr0y + ry0 * kerbW + uy0 * kerbH, rr0z + rz0 * kerbW + uz0 * kerbH,
+                    ux0, uy0, uz0,
+                    ku[0], ku[1], ku[2], ku[3],
+                    kr.coerceAtMost(1f), kg.coerceAtMost(1f), kb.coerceAtMost(1f), kerbMat
+                )
+
+                // 3. RUN-OFF SHOULDERS & BARRIER WALLS
+                val shoulderW = 3.2f
+                val outerL0x = rl0x - rx0 * (kerbW + shoulderW)
+                val outerL0y = rl0y - ry0 * (kerbW + shoulderW)
+                val outerL0z = rl0z - rz0 * (kerbW + shoulderW)
+                val outerL1x = rl1x - rx1 * (kerbW + shoulderW)
+                val outerL1y = rl1y - ry1 * (kerbW + shoulderW)
+                val outerL1z = rl1z - rz1 * (kerbW + shoulderW)
+
+                val outerR0x = rr0x + rx0 * (kerbW + shoulderW)
+                val outerR0y = rr0y + ry0 * (kerbW + shoulderW)
+                val outerR0z = rr0z + rz0 * (kerbW + shoulderW)
+                val outerR1x = rr1x + rx1 * (kerbW + shoulderW)
+                val outerR1y = rr1y + ry1 * (kerbW + shoulderW)
+                val outerR1z = rr1z + rz1 * (kerbW + shoulderW)
+
+                val shColR = (gc2R * 0.7f + 0.18f).coerceIn(0.15f, 0.85f)
+                val shColG = (gc2G * 0.7f + 0.18f).coerceIn(0.15f, 0.85f)
+                val shColB = (gc2B * 0.7f + 0.18f).coerceIn(0.15f, 0.85f)
+                val tu = if (track.scenery == SceneryType.RETRO_SYNTHWAVE || track.scenery == SceneryType.NEON_GRID) TILE_SYNTH else TILE_TERRAIN
+
+                emitStripQuad(
+                    envMb,
+                    outerL0x, outerL0y, outerL0z,
+                    outerL1x, outerL1y, outerL1z,
+                    rl1x - rx1 * kerbW, rl1y - ry1 * kerbW, rl1z - rz1 * kerbW,
+                    rl0x - rx0 * kerbW, rl0y - ry0 * kerbW, rl0z - rz0 * kerbW,
+                    ux0, uy0, uz0,
+                    tu[0], tu[1], tu[2], tu[3],
+                    shColR, shColG, shColB, 0.10f
+                )
+                emitStripQuad(
+                    envMb,
+                    rr0x + rx0 * kerbW, rr0y + ry0 * kerbW, rr0z + rz0 * kerbW,
+                    rr1x + rx1 * kerbW, rr1y + ry1 * kerbW, rr1z + rz1 * kerbW,
+                    outerR1x, outerR1y, outerR1z,
+                    outerR0x, outerR0y, outerR0z,
+                    ux0, uy0, uz0,
+                    tu[0], tu[1], tu[2], tu[3],
+                    shColR, shColG, shColB, 0.10f
+                )
+
+                // Continuous Barrier Walls (left & right facing inward)
+                emitBarrierWalls(
+                    envMb, track.barrierStyle, track.isNight, hcR, hcG, hcB, kc1R, kc1G, kc1B,
+                    outerL0x, outerL0y, outerL0z, outerL1x, outerL1y, outerL1z,
+                    outerR0x, outerR0y, outerR0z, outerR1x, outerR1y, outerR1z,
+                    rx0, ry0, rz0, rx1, ry1, rz1,
+                    ux0, uy0, uz0, ux1, uy1, uz1
+                )
+
+                // Outer-Corner Warning Chevron Boards for sharp bends (braking cue)
+                val upcomingCurv = spline.curvature[(s + 4) % n]
+                if (!spline.isTunnel[s] && s % 5 == 0 && abs(upcomingCurv) > 1.20f) {
+                    val outsideSide = if (upcomingCurv > 0f) -1f else 1f
+                    val distOut = hw0 + kerbW + shoulderW + 0.9f
+                    val cx = px0 + rx0 * (outsideSide * distOut) + ux0 * 1.9f
+                    val cy = py0 + ry0 * (outsideSide * distOut) + uy0 * 1.9f
+                    val cz = pz0 + rz0 * (outsideSide * distOut) + uz0 * 1.9f
+                    envMb.addOrientedBox(
+                        cx, cy, cz,
+                        rx0, ry0, rz0, ux0, uy0, uz0,
+                        spline.tanX[s], spline.tanY[s], spline.tanZ[s],
+                        0.18f, 0.72f, 0.95f,
+                        kc1R, kc1G, kc1B,
+                        if (track.isNight) 1.55f else 0.55f,
+                        TILE_BARRIER[0], TILE_BARRIER[1], TILE_BARRIER[2], TILE_BARRIER[3]
+                    )
+                }
+
+                // 4. BRIDGES OR TERRAIN SKIRT
+                if (spline.isBridge[s]) {
+                    emitBridgeDeck(
+                        envMb, s,
+                        outerL0x, outerL0y, outerL0z, outerL1x, outerL1y, outerL1z,
+                        outerR0x, outerR0y, outerR0z, outerR1x, outerR1y, outerR1z,
+                        rx0, ry0, rz0,
+                        ux0, uy0, uz0, ux1, uy1, uz1,
+                        hcR, hcG, hcB, track.isNight,
+                        allowPier = !hasCrossingBelow[s]
+                    )
+                } else {
+                    emitTerrainWings(
+                        envMb, s, track.scenery,
+                        gc1R, gc1G, gc1B, gc2R, gc2G, gc2B,
+                        outerL0x, outerL0y, outerL0z, outerL1x, outerL1y, outerL1z,
+                        outerR0x, outerR0y, outerR0z, outerR1x, outerR1y, outerR1z,
+                        rx0, ry0, rz0, rx1, ry1, rz1,
+                        ux0, uy0, uz0, ux1, uy1, uz1
+                    )
+                }
+
+                // 5. TUNNELS (3D arch tunnel shell with portals, interior ribs & lit ceiling strip)
+                if (spline.isTunnel[s]) {
+                    emitTunnelShell(
+                        envMb, s,
+                        isEntry = !spline.isTunnel[sPrev],
+                        isExit = !spline.isTunnel[sNext],
+                        scenery = track.scenery, hcR, hcG, hcB,
+                        outerL0x, outerL0y, outerL0z, outerL1x, outerL1y, outerL1z,
+                        outerR0x, outerR0y, outerR0z, outerR1x, outerR1y, outerR1z,
+                        rx0, ry0, rz0, rx1, ry1, rz1,
+                        ux0, uy0, uz0, ux1, uy1, uz1,
+                        spline.tanX[s], spline.tanY[s], spline.tanZ[s],
+                        hw0 + kerbW + shoulderW
+                    )
+                }
+
+                // 6. START / FINISH GANTRY & TRACKSIDE PROPS
+                if (s == 1) {
+                    emitStartGantry(
+                        envMb,
+                        px0, py0, pz0,
+                        rx0, ry0, rz0,
+                        ux0, uy0, uz0,
+                        spline.tanX[s], spline.tanY[s], spline.tanZ[s],
+                        hw0 + kerbW + shoulderW,
+                        hcR, hcG, hcB
+                    )
+                }
+
+                emitSceneryPropsForSample(
+                    envMb, s, track.scenery, track.isNight,
+                    px0, py0, pz0,
+                    rx0, ry0, rz0,
+                    ux0, uy0, uz0,
+                    spline.tanX[s], spline.tanY[s], spline.tanZ[s],
+                    hw0 + kerbW + shoulderW,
+                    spline.hasGrandstand[s],
+                    spline.isTunnel[s],
+                    spline.isBridge[s],
+                    hcR, hcG, hcB, gc1R, gc1G, gc1B
+                )
+
+                // Expand chunk bounds generously for roadside scenery height/width
+                expandBounds(px0 - rx0 * 50f, py0 + 40f, pz0 - rz0 * 50f)
+                expandBounds(px0 + rx0 * 50f, py0 - 16f, pz0 + rz0 * 50f)
+            }
+
+            val cx = (minBx + maxBx) * 0.5f
+            val cy = (minBy + maxBy) * 0.5f
+            val cz = (minBz + maxBz) * 0.5f
+            val dx = maxBx - cx
+            val dy = maxBy - cy
+            val dz = maxBz - cz
+            val radius = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(35f)
+
+            chunks.add(
+                TrackChunkData(
+                    chunkIndex = c,
+                    roadDeckMesh = roadMb.build(),
+                    environmentMesh = envMb.build(),
+                    centerX = cx,
+                    centerY = cy,
+                    centerZ = cz,
+                    boundingRadius = radius
+                )
+            )
+        }
+
+        return BuiltTrackGeometry(spline, chunks)
+    }
+
+    private fun emitStripQuad(
+        mb: MeshBuilder,
+        x0: Float, y0: Float, z0: Float,
+        x1: Float, y1: Float, z1: Float,
+        x2: Float, y2: Float, z2: Float,
+        x3: Float, y3: Float, z3: Float,
+        nx: Float, ny: Float, nz: Float,
+        uMin: Float, vMin: Float, uMax: Float, vMax: Float,
+        r: Float, g: Float, b: Float,
+        matMode: Float
+    ) {
+        mb.addQuad(
+            x0, y0, z0, uMin, vMin,
+            x1, y1, z1, uMin, vMax,
+            x2, y2, z2, uMax, vMax,
+            x3, y3, z3, uMax, vMin,
+            nx, ny, nz, r, g, b, matMode
+        )
+    }
+
+    private fun emitBarrierWalls(
+        mb: MeshBuilder,
+        style: BarrierStyle,
+        isNight: Boolean,
+        hcR: Float, hcG: Float, hcB: Float,
+        kc1R: Float, kc1G: Float, kc1B: Float,
+        l0x: Float, l0y: Float, l0z: Float, l1x: Float, l1y: Float, l1z: Float,
+        r0x: Float, r0y: Float, r0z: Float, r1x: Float, r1y: Float, r1z: Float,
+        rx0: Float, ry0: Float, rz0: Float, rx1: Float, ry1: Float, rz1: Float,
+        ux0: Float, uy0: Float, uz0: Float, ux1: Float, uy1: Float, uz1: Float
+    ) {
+        val wallH = when (style) {
+            BarrierStyle.CONCRETE_WALL -> 1.15f
+            BarrierStyle.ROCK_WALL -> 1.75f
+            BarrierStyle.SNOW_BANK -> 1.25f
+            BarrierStyle.WOODEN_FENCE -> 1.05f
+            else -> 1.05f
+        }
+        val (wr, wg, wb, uvTile, mat) = when (style) {
+            BarrierStyle.CONCRETE_WALL -> arrayOf(0.76f, 0.78f, 0.82f, TILE_BARRIER, 0.15f)
+            BarrierStyle.ARMCO_GUARDRAIL -> arrayOf(0.80f, 0.84f, 0.90f, TILE_BARRIER, 0.60f)
+            BarrierStyle.NEON_RAIL -> arrayOf(hcR * 0.85f + 0.15f, hcG * 0.85f + 0.15f, hcB * 0.85f + 0.15f, TILE_SYNTH, if (isNight) 1.5f else 0.7f)
+            BarrierStyle.LASER_BARRIER -> arrayOf(kc1R, kc1G, kc1B, TILE_SYNTH, 1.65f)
+            BarrierStyle.WOODEN_FENCE -> arrayOf(0.62f, 0.43f, 0.25f, TILE_WOOD, 0.10f)
+            BarrierStyle.SNOW_BANK -> arrayOf(0.90f, 0.95f, 1.00f, TILE_ICE, 0.25f)
+            BarrierStyle.ROCK_WALL -> arrayOf(0.55f, 0.45f, 0.36f, TILE_ROCK, 0.08f)
+        }
+        val cr = wr as Float
+        val cg = wg as Float
+        val cb = wb as Float
+        val uv = uvTile as FloatArray
+        val matMode = mat as Float
+
+        // Left wall inner face (+right normal)
+        mb.addQuad(
+            l0x, l0y, l0z, uv[0], uv[3],
+            l0x + ux0 * wallH, l0y + uy0 * wallH, l0z + uz0 * wallH, uv[0], uv[1],
+            l1x + ux1 * wallH, l1y + uy1 * wallH, l1z + uz1 * wallH, uv[2], uv[1],
+            l1x, l1y, l1z, uv[2], uv[3],
+            rx0, ry0, rz0, cr, cg, cb, matMode
+        )
+
+        // Right wall inner face (-right normal)
+        mb.addQuad(
+            r1x, r1y, r1z, uv[0], uv[3],
+            r1x + ux1 * wallH, r1y + uy1 * wallH, r1z + uz1 * wallH, uv[0], uv[1],
+            r0x + ux0 * wallH, r0y + uy0 * wallH, r0z + uz0 * wallH, uv[2], uv[1],
+            r0x, r0y, r0z, uv[2], uv[3],
+            -rx0, -ry0, -rz0, cr, cg, cb, matMode
+        )
+
+        // Top cap trim strip on barrier walls
+        val capR = (cr * 1.15f).coerceAtMost(1f)
+        val capG = (cg * 1.15f).coerceAtMost(1f)
+        val capB = (cb * 1.15f).coerceAtMost(1f)
+        val topUv = TILE_SOLID
+        val capW = 0.28f
+        emitStripQuad(
+            mb,
+            l0x - rx0 * capW + ux0 * wallH, l0y - ry0 * capW + uy0 * wallH, l0z - rz0 * capW + uz0 * wallH,
+            l1x - rx1 * capW + ux1 * wallH, l1y - ry1 * capW + uy1 * wallH, l1z - rz1 * capW + uz1 * wallH,
+            l1x + ux1 * wallH, l1y + uy1 * wallH, l1z + uz1 * wallH,
+            l0x + ux0 * wallH, l0y + uy0 * wallH, l0z + uz0 * wallH,
+            ux0, uy0, uz0, topUv[0], topUv[1], topUv[2], topUv[3], capR, capG, capB, matMode
+        )
+        emitStripQuad(
+            mb,
+            r0x + ux0 * wallH, r0y + uy0 * wallH, r0z + uz0 * wallH,
+            r1x + ux1 * wallH, r1y + uy1 * wallH, r1z + uz1 * wallH,
+            r1x + rx1 * capW + ux1 * wallH, r1y + ry1 * capW + uy1 * wallH, r1z + rz1 * capW + uz1 * wallH,
+            r0x + rx0 * capW + ux0 * wallH, r0y + ry0 * capW + uy0 * wallH, r0z + rz0 * capW + uz0 * wallH,
+            ux0, uy0, uz0, topUv[0], topUv[1], topUv[2], topUv[3], capR, capG, capB, matMode
+        )
+    }
+
+    private fun emitBridgeDeck(
+        mb: MeshBuilder,
+        s: Int,
+        l0x: Float, l0y: Float, l0z: Float, l1x: Float, l1y: Float, l1z: Float,
+        r0x: Float, r0y: Float, r0z: Float, r1x: Float, r1y: Float, r1z: Float,
+        rx0: Float, ry0: Float, rz0: Float,
+        ux0: Float, uy0: Float, uz0: Float, ux1: Float, uy1: Float, uz1: Float,
+        hcR: Float, hcG: Float, hcB: Float, isNight: Boolean,
+        allowPier: Boolean
+    ) {
+        val thickness = 2.1f
+        val uv = TILE_STEEL
+        // Left fascia girder
+        mb.addQuad(
+            l0x, l0y - thickness, l0z, uv[0], uv[3],
+            l0x, l0y, l0z, uv[0], uv[1],
+            l1x, l1y, l1z, uv[2], uv[1],
+            l1x, l1y - thickness, l1z, uv[2], uv[3],
+            -rx0, -ry0, -rz0, 0.56f, 0.60f, 0.68f, 0.45f
+        )
+        // Right fascia girder
+        mb.addQuad(
+            r1x, r1y - thickness, r1z, uv[0], uv[3],
+            r1x, r1y, r1z, uv[0], uv[1],
+            r0x, r0y, r0z, uv[2], uv[1],
+            r0x, r0y - thickness, r0z, uv[2], uv[3],
+            rx0, ry0, rz0, 0.56f, 0.60f, 0.68f, 0.45f
+        )
+        // Solid bridge underside soffit plate
+        mb.addQuad(
+            r0x, r0y - thickness, r0z, uv[0], uv[1],
+            r1x, r1y - thickness, r1z, uv[2], uv[1],
+            l1x, l1y - thickness, l1z, uv[2], uv[3],
+            l0x, l0y - thickness, l0z, uv[0], uv[3],
+            -ux0, -uy0, -uz0, 0.28f, 0.30f, 0.36f, 0.25f
+        )
+        // Bridge truss guard-rails & support pier every 8 segments
+        if (s % 6 == 0) {
+            mb.addBox(l0x, l0y + 2.4f, l0z, 0.28f, 2.4f, 0.28f, 0.72f, 0.76f, 0.84f, 0.6f, uv[0], uv[1], uv[2], uv[3])
+            mb.addBox(r0x, r0y + 2.4f, r0z, 0.28f, 2.4f, 0.28f, 0.72f, 0.76f, 0.84f, 0.6f, uv[0], uv[1], uv[2], uv[3])
+            val lampMat = if (isNight) 1.85f else 0.75f
+            mb.addBox(
+                l0x, l0y + 4.9f, l0z, 0.45f, 0.22f, 0.45f,
+                if (isNight) hcR else 1f, if (isNight) hcG else 0.96f, if (isNight) hcB else 0.86f,
+                lampMat, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
+            )
+            mb.addBox(
+                r0x, r0y + 4.9f, r0z, 0.45f, 0.22f, 0.45f,
+                if (isNight) hcR else 1f, if (isNight) hcG else 0.96f, if (isNight) hcB else 0.86f,
+                lampMat, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
+            )
+        }
+        if (allowPier && s % 8 == 0) {
+            val pierH = max(16f, l0y + 20f)
+            val cx = (l0x + r0x) * 0.5f
+            val cz = (l0z + r0z) * 0.5f
+            mb.addBox(
+                cx, l0y - pierH * 0.5f - thickness, cz,
+                1.7f, pierH * 0.5f, 1.7f,
+                0.48f, 0.52f, 0.58f, 0.22f,
+                uv[0], uv[1], uv[2], uv[3]
+            )
+        }
+        @Suppress("UNUSED_EXPRESSION")
+        (ux0 + uy0 + uz0 + ux1 + uy1 + uz1)
+    }
+
+    private fun emitTerrainWings(
+        mb: MeshBuilder,
+        s: Int,
+        scenery: SceneryType,
+        gc1R: Float, gc1G: Float, gc1B: Float,
+        gc2R: Float, gc2G: Float, gc2B: Float,
+        l0x: Float, l0y: Float, l0z: Float, l1x: Float, l1y: Float, l1z: Float,
+        r0x: Float, r0y: Float, r0z: Float, r1x: Float, r1y: Float, r1z: Float,
+        rx0: Float, ry0: Float, rz0: Float, rx1: Float, ry1: Float, rz1: Float,
+        ux0: Float, uy0: Float, uz0: Float, ux1: Float, uy1: Float, uz1: Float
+    ) {
+        val wingW = 76f
+        val (uTile, mat) = when (scenery) {
+            SceneryType.NEON_GRID, SceneryType.RETRO_SYNTHWAVE -> TILE_SYNTH to 1.25f
+            SceneryType.ARCTIC_GLACIERS, SceneryType.ALPINE_PINES -> TILE_ICE to 0.25f
+            SceneryType.VOLCANO_LAVA -> TILE_LAVA to 1.45f
+            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES -> TILE_TERRAIN to 0.08f
+            else -> TILE_TERRAIN to 0.10f
+        }
+        val useAlt = (s % 2 == 0)
+        val tr = if (useAlt) gc1R else gc2R
+        val tg = if (useAlt) gc1G else gc2G
+        val tb = if (useAlt) gc1B else gc2B
+
+        val leftDrop = when (scenery) {
+            SceneryType.COASTAL_CLIFFS, SceneryType.SUNSET_PALMS -> -8f
+            SceneryType.ALPINE_PINES, SceneryType.STORMY_RIDGE, SceneryType.VOLCANO_LAVA -> 9f + sin(s * 0.22f) * 5f
+            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES -> 4f + sin(s * 0.18f) * 4f
+            else -> -0.6f
+        }
+        val rightDrop = when (scenery) {
+            SceneryType.COASTAL_CLIFFS, SceneryType.SUNSET_PALMS -> 11f + cos(s * 0.20f) * 4f
+            SceneryType.ALPINE_PINES, SceneryType.STORMY_RIDGE, SceneryType.VOLCANO_LAVA -> 7f + cos(s * 0.19f) * 5f
+            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES -> 5f + cos(s * 0.16f) * 4f
+            else -> -0.6f
+        }
+
+        emitStripQuad(
+            mb,
+            l0x - rx0 * wingW, l0y - 0.35f + leftDrop, l0z - rz0 * wingW,
+            l1x - rx1 * wingW, l1y - 0.35f + leftDrop, l1z - rz1 * wingW,
+            l1x, l1y - 0.15f, l1z,
+            l0x, l0y - 0.15f, l0z,
+            ux0, uy0, uz0,
+            uTile[0], uTile[1], uTile[2], uTile[3],
+            tr, tg, tb, mat
+        )
+        val rR = if (scenery == SceneryType.COASTAL_CLIFFS) 0.08f else tr
+        val rG = if (scenery == SceneryType.COASTAL_CLIFFS) 0.45f else tg
+        val rB = if (scenery == SceneryType.COASTAL_CLIFFS) 0.72f else tb
+        emitStripQuad(
+            mb,
+            r0x, r0y - 0.15f, r0z,
+            r1x, r1y - 0.15f, r1z,
+            r1x + rx1 * wingW, r1y - 0.35f + rightDrop, r1z + rz1 * wingW,
+            r0x + rx0 * wingW, r0y - 0.35f + rightDrop, r0z + rz0 * wingW,
+            ux0, uy0, uz0,
+            uTile[0], uTile[1], uTile[2], uTile[3],
+            rR, rG, rB, mat
+        )
+        @Suppress("UNUSED_EXPRESSION")
+        (ry0 + ry1 + ux1 + uy1 + uz1)
+    }
+
+    private fun emitTunnelShell(
+        mb: MeshBuilder,
+        s: Int,
+        isEntry: Boolean,
+        isExit: Boolean,
+        scenery: SceneryType,
+        hcR: Float, hcG: Float, hcB: Float,
+        l0x: Float, l0y: Float, l0z: Float, l1x: Float, l1y: Float, l1z: Float,
+        r0x: Float, r0y: Float, r0z: Float, r1x: Float, r1y: Float, r1z: Float,
+        rx0: Float, ry0: Float, rz0: Float, rx1: Float, ry1: Float, rz1: Float,
+        ux0: Float, uy0: Float, uz0: Float, ux1: Float, uy1: Float, uz1: Float,
+        fx: Float, fy: Float, fz: Float,
+        outerSpan: Float
+    ) {
+        val h = 7.6f
+        val roofInset = 2.6f
+        val uv = TILE_TUNNEL
+        val isCyber = scenery == SceneryType.CYBER_TUNNEL || scenery == SceneryType.GALAXY_STARS || scenery == SceneryType.NEON_GRID
+        val wr = if (isCyber) 0.22f else 0.38f
+        val wg = if (isCyber) 0.24f else 0.39f
+        val wb = if (isCyber) 0.46f else 0.42f
+
+        // Left wall
+        mb.addQuad(
+            l0x, l0y, l0z, uv[0], uv[3],
+            l0x + rx0 * roofInset + ux0 * h, l0y + ry0 * roofInset + uy0 * h, l0z + rz0 * roofInset + uz0 * h, uv[0], uv[1],
+            l1x + rx1 * roofInset + ux1 * h, l1y + ry1 * roofInset + uy1 * h, l1z + rz1 * roofInset + uz1 * h, uv[2], uv[1],
+            l1x, l1y, l1z, uv[2], uv[3],
+            rx0, ry0, rz0, wr, wg, wb, 0.35f
+        )
+        // Right wall
+        mb.addQuad(
+            r1x, r1y, r1z, uv[0], uv[3],
+            r1x - rx1 * roofInset + ux1 * h, r1y - ry1 * roofInset + uy1 * h, r1z - rz1 * roofInset + uz1 * h, uv[0], uv[1],
+            r0x - rx0 * roofInset + ux0 * h, r0y - ry0 * roofInset + uy0 * h, r0z - rz0 * roofInset + uz0 * h, uv[2], uv[1],
+            r0x, r0y, r0z, uv[2], uv[3],
+            -rx0, -ry0, -rz0, wr, wg, wb, 0.35f
+        )
+        // Ceiling
+        mb.addQuad(
+            l0x + rx0 * roofInset + ux0 * h, l0y + ry0 * roofInset + uy0 * h, l0z + rz0 * roofInset + uz0 * h, uv[0], uv[1],
+            r0x - rx0 * roofInset + ux0 * h, r0y - ry0 * roofInset + uy0 * h, r0z - rz0 * roofInset + uz0 * h, uv[2], uv[1],
+            r1x - rx1 * roofInset + ux1 * h, r1y - ry1 * roofInset + uy1 * h, r1z - rz1 * roofInset + uz1 * h, uv[2], uv[3],
+            l1x + rx1 * roofInset + ux1 * h, l1y + ry1 * roofInset + uy1 * h, l1z + rz1 * roofInset + uz1 * h, uv[0], uv[3],
+            -ux0, -uy0, -uz0, wr * 0.85f, wg * 0.85f, wb * 0.85f, 0.35f
+        )
+
+        // Sculpted Entry/Exit Portals + Interior Steel/Neon Support Ribs every 5 segments
+        if (isEntry || isExit || s % 5 == 0) {
+            val midX = (l0x + r0x) * 0.5f
+            val midY = (l0y + r0y) * 0.5f
+            val midZ = (l0z + r0z) * 0.5f
+            val beamColR = if (isCyber || isEntry || isExit) hcR else 0.72f
+            val beamColG = if (isCyber || isEntry || isExit) hcG else 0.76f
+            val beamColB = if (isCyber || isEntry || isExit) hcB else 0.82f
+            val beamMat = if (isCyber || isEntry || isExit) 1.65f else 0.55f
+
+            mb.addOrientedBox(
+                midX + ux0 * (h + 0.35f), midY + uy0 * (h + 0.35f), midZ + uz0 * (h + 0.35f),
+                rx0, ry0, rz0, ux0, uy0, uz0, fx, fy, fz,
+                (outerSpan - roofInset + 0.6f).coerceAtLeast(3f),
+                if (isEntry || isExit) 0.95f else 0.28f,
+                if (isEntry || isExit) 1.25f else 0.35f,
+                beamColR, beamColG, beamColB, beamMat,
+                TILE_STEEL[0], TILE_STEEL[1], TILE_STEEL[2], TILE_STEEL[3]
+            )
+        }
+
+        // Glowing overhead light fixture every 3 segments inside tunnel
+        if (s % 3 == 0) {
+            val lu = TILE_SOLID
+            val lx0 = (l0x + r0x) * 0.5f - rx0 * 1.6f + ux0 * (h - 0.14f)
+            val ly0 = (l0y + r0y) * 0.5f - ry0 * 1.6f + uy0 * (h - 0.14f)
+            val lz0 = (l0z + r0z) * 0.5f - rz0 * 1.6f + uz0 * (h - 0.14f)
+            val rxp0 = (l0x + r0x) * 0.5f + rx0 * 1.6f + ux0 * (h - 0.14f)
+            val ryp0 = (l0y + r0y) * 0.5f + ry0 * 1.6f + uy0 * (h - 0.14f)
+            val rzp0 = (l0z + r0z) * 0.5f + rz0 * 1.6f + uz0 * (h - 0.14f)
+
+            val lx1 = (l1x + r1x) * 0.5f - rx1 * 1.6f + ux1 * (h - 0.14f)
+            val ly1 = (l1y + r1y) * 0.5f - ry1 * 1.6f + uy1 * (h - 0.14f)
+            val lz1 = (l1z + r1z) * 0.5f - rz1 * 1.6f + uz1 * (h - 0.14f)
+            val rxp1 = (l1x + r1x) * 0.5f + rx1 * 1.6f + ux1 * (h - 0.14f)
+            val ryp1 = (l1y + r1y) * 0.5f + ry1 * 1.6f + uy1 * (h - 0.14f)
+            val rzp1 = (l1z + r1z) * 0.5f + rz1 * 1.6f + uz1 * (h - 0.14f)
+
+            mb.addQuad(
+                lx0, ly0, lz0, lu[0], lu[1],
+                rxp0, ryp0, rzp0, lu[2], lu[1],
+                rxp1, ryp1, rzp1, lu[2], lu[3],
+                lx1, ly1, lz1, lu[0], lu[3],
+                -ux0, -uy0, -uz0,
+                if (isCyber) hcR else 1f,
+                if (isCyber) hcG else 0.94f,
+                if (isCyber) hcB else 0.78f,
+                1.75f
+            )
+        }
+    }
+
+    private fun emitStartGantry(
+        mb: MeshBuilder,
+        px: Float, py: Float, pz: Float,
+        rx: Float, ry: Float, rz: Float,
+        ux: Float, uy: Float, uz: Float,
+        fx: Float, fy: Float, fz: Float,
+        outerHalfSpan: Float,
+        hcR: Float, hcG: Float, hcB: Float
+    ) {
+        val uvSteel = TILE_STEEL
+        val uvBanner = TILE_FINISH
+        val pillarH = 7.4f
+        val span = outerHalfSpan + 0.8f
+
+        mb.addOrientedBox(
+            px - rx * span + ux * (pillarH * 0.5f),
+            py - ry * span + uy * (pillarH * 0.5f),
+            pz - rz * span + uz * (pillarH * 0.5f),
+            rx, ry, rz, ux, uy, uz, fx, fy, fz,
+            0.75f, pillarH * 0.5f, 0.9f,
+            0.85f, 0.88f, 0.92f, 0.6f,
+            uvSteel[0], uvSteel[1], uvSteel[2], uvSteel[3]
+        )
+        mb.addOrientedBox(
+            px + rx * span + ux * (pillarH * 0.5f),
+            py + ry * span + uy * (pillarH * 0.5f),
+            pz + rz * span + uz * (pillarH * 0.5f),
+            rx, ry, rz, ux, uy, uz, fx, fy, fz,
+            0.75f, pillarH * 0.5f, 0.9f,
+            0.85f, 0.88f, 0.92f, 0.6f,
+            uvSteel[0], uvSteel[1], uvSteel[2], uvSteel[3]
+        )
+        mb.addOrientedBox(
+            px + ux * (pillarH - 0.8f),
+            py + uy * (pillarH - 0.8f),
+            pz + uz * (pillarH - 0.8f),
+            rx, ry, rz, ux, uy, uz, fx, fy, fz,
+            span + 0.8f, 1.15f, 0.7f,
+            1f, 1f, 1f, 0.5f,
+            uvBanner[0], uvBanner[1], uvBanner[2], uvBanner[3]
+        )
+        val uvSolid = TILE_SOLID
+        mb.addOrientedBox(
+            px + ux * (pillarH - 2.1f),
+            py + uy * (pillarH - 2.1f),
+            pz + uz * (pillarH - 2.1f),
+            rx, ry, rz, ux, uy, uz, fx, fy, fz,
+            4.6f, 0.28f, 0.78f,
+            hcR, hcG, hcB, 1.85f,
+            uvSolid[0], uvSolid[1], uvSolid[2], uvSolid[3]
+        )
+    }
+
+    private fun emitSceneryPropsForSample(
+        mb: MeshBuilder,
+        s: Int,
+        scenery: SceneryType,
+        isNight: Boolean,
+        px: Float, py: Float, pz: Float,
+        rx: Float, ry: Float, rz: Float,
+        ux: Float, uy: Float, uz: Float,
+        fx: Float, fy: Float, fz: Float,
+        outerOffset: Float,
+        hasGrandstand: Boolean,
+        inTunnel: Boolean,
+        inBridge: Boolean,
+        hcR: Float, hcG: Float, hcB: Float,
+        gc1R: Float, gc1G: Float, gc1B: Float
+    ) {
+        if (inTunnel) return
+
+        // Grandstands on designated start/pit straight sectors
+        if (hasGrandstand && s % 6 == 0) {
+            val uvGs = TILE_GRANDSTAND
+            val side = if ((s / 6) % 2 == 0) -1f else 1f
+            val dist = outerOffset + 6.5f
+            mb.addOrientedBox(
+                px + rx * (side * dist) + ux * 3.8f,
+                py + ry * (side * dist) + uy * 3.8f,
+                pz + rz * (side * dist) + uz * 3.8f,
+                rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                3.4f, 3.8f, 9.5f,
+                0.88f, 0.90f, 0.94f, 0.25f,
+                uvGs[0], uvGs[1], uvGs[2], uvGs[3]
+            )
+            mb.addOrientedBox(
+                px + rx * (side * (dist - 0.8f)) + ux * 8.1f,
+                py + ry * (side * (dist - 0.8f)) + uy * 8.1f,
+                pz + rz * (side * (dist - 0.8f)) + uz * 8.1f,
+                rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                4.2f, 0.35f, 9.8f,
+                0.92f, 0.12f, 0.16f, 0.4f,
+                TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
+            )
+        }
+
+        // Light poles on night or urban circuits (bridge lamps handled in emitBridgeDeck)
+        if (!inBridge && (isNight || scenery == SceneryType.CITY_SKYSCRAPERS || scenery == SceneryType.SUNSET_PALMS) && s % 7 == 0) {
+            val side = if ((s / 7) % 2 == 0) -1f else 1f
+            val dist = outerOffset + 0.65f
+            val poleX = px + rx * (side * dist)
+            val poleY = py + ry * (side * dist)
+            val poleZ = pz + rz * (side * dist)
+            mb.addBox(
+                poleX, poleY + 3.4f, poleZ,
+                0.15f, 3.4f, 0.15f,
+                0.55f, 0.58f, 0.64f, 0.6f,
+                TILE_STEEL[0], TILE_STEEL[1], TILE_STEEL[2], TILE_STEEL[3]
+            )
+            mb.addBox(
+                poleX - rx * (side * 1.1f), poleY + 6.7f, poleZ - rz * (side * 1.1f),
+                0.75f, 0.18f, 0.35f,
+                1f, 0.95f, 0.82f, 1.85f,
+                TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
+            )
+        }
+
+        if (inBridge || s % 4 != 0) return
+
+        val side = if ((s / 4) % 2 == 0) 1f else -1f
+        val hash = ((s * 73 + 19) % 100) / 100f
+        val dist = outerOffset + 8.0f + hash * 17f
+        val bx = px + rx * (side * dist)
+        val by = py + ry * (side * dist)
+        val bz = pz + rz * (side * dist)
+
+        when (scenery) {
+            SceneryType.CITY_SKYSCRAPERS -> {
+                val h = 18f + hash * 34f
+                val w = 5.4f + (s % 3) * 1.8f
+                val uv = TILE_BUILDING
+                mb.addBox(
+                    bx, by + h * 0.5f, bz,
+                    w, h * 0.5f, w,
+                    0.72f + hash * 0.2f, 0.78f + hash * 0.18f, 0.90f, 0.65f,
+                    uv[0], uv[1], uv[2], uv[3]
+                )
+                // Stepped upper crown + beacon spire on tall towers
+                if (s % 8 == 0) {
+                    mb.addBox(
+                        bx, by + h + 4.0f, bz,
+                        w * 0.62f, 4.0f, w * 0.62f,
+                        0.82f, 0.88f, 0.96f, 0.75f,
+                        uv[0], uv[1], uv[2], uv[3]
+                    )
+                    mb.addBox(
+                        bx, by + h + 8.6f, bz,
+                        0.45f, 0.6f, 0.45f,
+                        hcR, hcG, hcB, 1.85f,
+                        TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
+                    )
+                }
+            }
+            SceneryType.TOKYO_SIGNS -> {
+                val h = 16f + hash * 30f
+                val w = 4.8f + (s % 3) * 1.5f
+                val uvB = TILE_BUILDING
+                mb.addBox(
+                    bx, by + h * 0.5f, bz,
+                    w, h * 0.5f, w,
+                    0.55f, 0.60f, 0.80f, 0.65f,
+                    uvB[0], uvB[1], uvB[2], uvB[3]
+                )
+                if (s % 8 == 0) {
+                    val signDist = outerOffset + 3.8f
+                    val sx = px + rx * (side * signDist)
+                    val sy = py + ry * (side * signDist)
+                    val sz = pz + rz * (side * signDist)
+                    val uvN = TILE_NEON_SIGN
+                    mb.addBox(
+                        sx, sy + 6.5f, sz,
+                        1.1f, 4.8f, 1.9f,
+                        1f, 0.35f + hash * 0.5f, 0.85f, 1.80f,
+                        uvN[0], uvN[1], uvN[2], uvN[3]
+                    )
+                }
+            }
+            SceneryType.NEON_GRID, SceneryType.RETRO_SYNTHWAVE -> {
+                val uvS = TILE_SYNTH
+                if (s % 12 == 0) {
+                    val span = outerOffset + 1.2f
+                    val uvSol = TILE_SOLID
+                    mb.addOrientedBox(
+                        px - rx * span + ux * 4.5f, py - ry * span + uy * 4.5f, pz - rz * span + uz * 4.5f,
+                        rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                        0.45f, 4.5f, 0.45f,
+                        hcR, hcG, hcB, 1.8f, uvSol[0], uvSol[1], uvSol[2], uvSol[3]
+                    )
+                    mb.addOrientedBox(
+                        px + rx * span + ux * 4.5f, py + ry * span + uy * 4.5f, pz + rz * span + uz * 4.5f,
+                        rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                        0.45f, 4.5f, 0.45f,
+                        hcR, hcG, hcB, 1.8f, uvSol[0], uvSol[1], uvSol[2], uvSol[3]
+                    )
+                    mb.addOrientedBox(
+                        px + ux * 8.8f, py + uy * 8.8f, pz + uz * 8.8f,
+                        rx, ry, rz, ux, uy, uz, fx, fy, fz,
+                        span + 0.5f, 0.45f, 0.45f,
+                        0.1f, 0.92f, 1.0f, 1.8f, uvSol[0], uvSol[1], uvSol[2], uvSol[3]
+                    )
+                } else {
+                    val h = 11f + hash * 19f
+                    mb.addPyramid(
+                        bx, by, bz, 5.5f + hash * 5f, h,
+                        hcR, hcG, hcB, 1.35f,
+                        uvS[0], uvS[1], uvS[2], uvS[3]
+                    )
+                }
+            }
+            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES -> {
+                val uvR = TILE_ROCK
+                val isPyramid = scenery == SceneryType.DESERT_PYRAMIDS && (s % 12 == 0)
+                if (isPyramid) {
+                    mb.addPyramid(
+                        bx + rx * (side * 14f), by - 0.5f, bz + rz * (side * 14f),
+                        16f + hash * 10f, 22f + hash * 14f,
+                        0.88f, 0.72f, 0.44f, 0.12f,
+                        uvR[0], uvR[1], uvR[2], uvR[3]
+                    )
+                } else if (s % 16 == 0) {
+                    // Sandstone monolith / flat-top canyon butte
+                    mb.addBox(
+                        bx, by + 6.5f, bz,
+                        4.2f + hash * 3f, 7.0f, 4.2f + hash * 3f,
+                        0.80f, 0.52f, 0.28f, 0.10f,
+                        uvR[0], uvR[1], uvR[2], uvR[3]
+                    )
+                } else {
+                    mb.addPyramid(
+                        bx, by - 0.5f, bz,
+                        4.5f + hash * 6f, 6f + hash * 10f,
+                        0.82f, 0.58f, 0.30f, 0.08f,
+                        uvR[0], uvR[1], uvR[2], uvR[3]
+                    )
+                }
+            }
+            SceneryType.ALPINE_PINES, SceneryType.STORMY_RIDGE -> {
+                val treeH = 7.5f + hash * 7.5f
+                val uvWood = TILE_WOOD
+                val uvFol = TILE_FOLIAGE
+                mb.addBox(bx, by + 1.5f, bz, 0.42f, 1.5f, 0.42f, 0.38f, 0.25f, 0.16f, 0.05f, uvWood[0], uvWood[1], uvWood[2], uvWood[3])
+                mb.addPyramid(bx, by + 2.5f, bz, 2.7f, treeH * 0.55f, 0.14f, 0.42f, 0.22f, 0.10f, uvFol[0], uvFol[1], uvFol[2], uvFol[3])
+                val topTint = if (scenery == SceneryType.ALPINE_PINES) 0.92f else 0.18f
+                mb.addPyramid(
+                    bx, by + 2.5f + treeH * 0.35f, bz,
+                    1.9f, treeH * 0.52f,
+                    topTint, if (scenery == SceneryType.ALPINE_PINES) 0.96f else 0.46f, if (scenery == SceneryType.ALPINE_PINES) 1.0f else 0.26f,
+                    0.15f, uvFol[0], uvFol[1], uvFol[2], uvFol[3]
+                )
+            }
+            SceneryType.SUNSET_PALMS, SceneryType.COASTAL_CLIFFS -> {
+                if (side < 0f && scenery == SceneryType.COASTAL_CLIFFS && s % 16 == 0) {
+                    val boatX = px - rx * (outerOffset + 28f)
+                    val boatY = py - 5f
+                    val boatZ = pz - rz * (outerOffset + 28f)
+                    mb.addBox(boatX, boatY, boatZ, 1.4f, 0.6f, 3.5f, 0.96f, 0.96f, 0.98f, 0.4f, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3])
+                    mb.addPyramid(boatX, boatY + 0.6f, boatZ, 1.1f, 6.5f, 1.0f, 0.98f, 0.94f, 0.2f, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3])
+                } else if (scenery == SceneryType.COASTAL_CLIFFS && s % 28 == 0) {
+                    // Coastal Lighthouse tower with warm glowing beacon
+                    mb.addBox(bx, by + 9.0f, bz, 1.8f, 9.0f, 1.8f, 0.96f, 0.96f, 0.98f, 0.3f, TILE_BARRIER[0], TILE_BARRIER[1], TILE_BARRIER[2], TILE_BARRIER[3])
+                    mb.addBox(bx, by + 18.8f, bz, 1.4f, 1.0f, 1.4f, 1.0f, 0.90f, 0.42f, 1.85f, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3])
+                } else {
+                    val uvWood = TILE_WOOD
+                    val uvFol = TILE_FOLIAGE
+                    val palmH = 8.5f + hash * 4.5f
+                    mb.addBox(bx, by + palmH * 0.5f, bz, 0.32f, palmH * 0.5f, 0.32f, 0.46f, 0.30f, 0.18f, 0.08f, uvWood[0], uvWood[1], uvWood[2], uvWood[3])
+                    mb.addBox(bx, by + palmH, bz, 3.0f, 0.38f, 0.95f, 0.18f, 0.58f, 0.22f, 0.12f, uvFol[0], uvFol[1], uvFol[2], uvFol[3])
+                    mb.addBox(bx, by + palmH + 0.2f, bz, 0.95f, 0.38f, 3.0f, 0.22f, 0.64f, 0.26f, 0.12f, uvFol[0], uvFol[1], uvFol[2], uvFol[3])
+                }
+            }
+            SceneryType.VOLCANO_LAVA -> {
+                val uvRock = TILE_ROCK
+                val uvLava = TILE_LAVA
+                mb.addPyramid(bx, by - 0.5f, bz, 4.2f + hash * 5f, 9f + hash * 14f, 0.22f, 0.12f, 0.12f, 0.15f, uvRock[0], uvRock[1], uvRock[2], uvRock[3])
+                if (s % 8 == 0) {
+                    mb.addBox(bx - rx * (side * 3.5f), by + 0.2f, bz - rz * (side * 3.5f), 2.4f, 0.35f, 6.0f, 1.0f, 0.42f, 0.08f, 1.75f, uvLava[0], uvLava[1], uvLava[2], uvLava[3])
+                }
+            }
+            SceneryType.ARCTIC_GLACIERS -> {
+                val uvIce = TILE_ICE
+                mb.addPyramid(bx, by - 0.5f, bz, 4.0f + hash * 4.5f, 11f + hash * 16f, 0.52f, 0.88f, 1.0f, 0.80f, uvIce[0], uvIce[1], uvIce[2], uvIce[3])
+                if (s % 20 == 0) {
+                    // Arctic research outpost beacon
+                    mb.addBox(bx - rx * (side * 5f), by + 2.5f, bz - rz * (side * 5f), 2.8f, 2.5f, 2.8f, 0.92f, 0.95f, 0.98f, 0.45f, TILE_STEEL[0], TILE_STEEL[1], TILE_STEEL[2], TILE_STEEL[3])
+                    mb.addBox(bx - rx * (side * 5f), by + 5.5f, bz - rz * (side * 5f), 0.7f, 0.6f, 0.7f, 0.15f, 0.92f, 1.0f, 1.85f, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3])
+                }
+            }
+            SceneryType.EMERALD_WINDMILLS -> {
+                if (s % 16 == 0) {
+                    val uvW = TILE_WOOD
+                    val uvSol = TILE_SOLID
+                    mb.addBox(bx, by + 5.5f, bz, 2.2f, 5.5f, 2.2f, 0.92f, 0.88f, 0.80f, 0.15f, uvW[0], uvW[1], uvW[2], uvW[3])
+                    mb.addPyramid(bx, by + 11f, bz, 2.5f, 3.0f, 0.72f, 0.22f, 0.16f, 0.2f, uvW[0], uvW[1], uvW[2], uvW[3])
+                    mb.addBox(bx - rx * (side * 2.4f), by + 9.2f, bz - rz * (side * 2.4f), 0.25f, 5.2f, 0.65f, 0.96f, 0.94f, 0.90f, 0.2f, uvSol[0], uvSol[1], uvSol[2], uvSol[3])
+                    mb.addBox(bx - rx * (side * 2.4f), by + 9.2f, bz - rz * (side * 2.4f), 0.25f, 0.65f, 5.2f, 0.96f, 0.94f, 0.90f, 0.2f, uvSol[0], uvSol[1], uvSol[2], uvSol[3])
+                } else {
+                    val uvFol = TILE_FOLIAGE
+                    mb.addBox(bx, by + 1.5f, bz, 0.4f, 1.5f, 0.4f, 0.42f, 0.28f, 0.15f, 0.05f, TILE_WOOD[0], TILE_WOOD[1], TILE_WOOD[2], TILE_WOOD[3])
+                    mb.addBox(bx, by + 4.4f, bz, 2.4f, 2.2f, 2.4f, gc1R * 1.1f, gc1G * 1.15f, gc1B, 0.12f, uvFol[0], uvFol[1], uvFol[2], uvFol[3])
+                }
+            }
+            SceneryType.CYBER_TUNNEL, SceneryType.GALAXY_STARS -> {
+                val uvSol = TILE_SOLID
+                mb.addBox(bx, by + 6.5f, bz, 0.9f, 6.5f, 0.9f, 0.22f, 0.20f, 0.45f, 0.65f, TILE_STEEL[0], TILE_STEEL[1], TILE_STEEL[2], TILE_STEEL[3])
+                mb.addBox(bx, by + 13.4f, bz, 1.35f, 0.9f, 1.35f, hcR, hcG, hcB, 1.85f, uvSol[0], uvSol[1], uvSol[2], uvSol[3])
+                if (s % 16 == 0) {
+                    // Floating orbital plasma ring pylon
+                    mb.addBox(bx, by + 9.5f, bz, 2.4f, 0.35f, 2.4f, hcR, hcG, hcB, 1.75f, uvSol[0], uvSol[1], uvSol[2], uvSol[3])
+                }
+            }
+        }
+    }
+}
