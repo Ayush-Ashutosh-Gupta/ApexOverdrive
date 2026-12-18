@@ -131,7 +131,7 @@ object GlShaders {
             } else {
                 vec3 N = normalize(vWorldNormal);
                 vec3 L = normalize(uSunDir);
-                float ndl = max(dot(Nsoft, L), 0.0);
+                float ndl = max(dot(N, L), 0.0);
                 float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
                 vec3 ambient = mix(uGroundAmbient, uSkyAmbient, hemi);
 

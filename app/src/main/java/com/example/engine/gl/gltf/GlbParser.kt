@@ -750,12 +750,66 @@ object GlbParser {
             val start = binChunkOffset + bv.optInt("byteOffset", 0) + acc.optInt("byteOffset", 0)
             val bb = ByteBuffer.wrap(glbBytes).order(ByteOrder.LITTLE_ENDIAN)
             val out = FloatArray(count * 2)
+            if (start >= 0 && (count - 1) * stride + elemSize * 2 <= glbBytes.size - start) {
+                when (compType) {
+                    TYPE_FLOAT -> for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = bb.getFloat(base)
+                        out[i * 2 + 1] = bb.getFloat(base + 4)
+                    }
+                    TYPE_SHORT -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = (bb.getShort(base) / 32767f).coerceAtLeast(-1f)
+                        out[i * 2 + 1] = (bb.getShort(base + 2) / 32767f).coerceAtLeast(-1f)
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = bb.getShort(base).toFloat()
+                        out[i * 2 + 1] = bb.getShort(base + 2).toFloat()
+                    }
+                    TYPE_USHORT -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = (bb.getShort(base).toInt() and 0xFFFF) / 65535f
+                        out[i * 2 + 1] = (bb.getShort(base + 2).toInt() and 0xFFFF) / 65535f
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = (bb.getShort(base).toInt() and 0xFFFF).toFloat()
+                        out[i * 2 + 1] = (bb.getShort(base + 2).toInt() and 0xFFFF).toFloat()
+                    }
+                    TYPE_BYTE -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = glbBytes[base] / 127f
+                        out[i * 2 + 1] = glbBytes[base + 1] / 127f
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = glbBytes[base].toFloat()
+                        out[i * 2 + 1] = glbBytes[base + 1].toFloat()
+                    }
+                    TYPE_UBYTE -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = (glbBytes[base].toInt() and 0xFF) / 255f
+                        out[i * 2 + 1] = (glbBytes[base + 1].toInt() and 0xFF) / 255f
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 2] = (glbBytes[base].toInt() and 0xFF).toFloat()
+                        out[i * 2 + 1] = (glbBytes[base + 1].toInt() and 0xFF).toFloat()
+                    }
+                    else -> readVec2Fallback(bb, start, stride, elemSize, compType, normalized, count, out)
+                }
+            } else {
+                readVec2Fallback(bb, start, stride, elemSize, compType, normalized, count, out)
+            }
+            return out
+        }
+
+        private fun readVec2Fallback(
+            bb: ByteBuffer, start: Int, stride: Int, elemSize: Int,
+            compType: Int, normalized: Boolean, count: Int, out: FloatArray
+        ) {
             for (i in 0 until count) {
                 val base = start + i * stride
                 out[i * 2] = readAsFloat(bb, base, compType, normalized)
                 out[i * 2 + 1] = readAsFloat(bb, base + elemSize, compType, normalized)
             }
-            return out
         }
 
         fun readVec3FloatArray(accessorIndex: Int): FloatArray {
@@ -771,13 +825,76 @@ object GlbParser {
             val start = binChunkOffset + bv.optInt("byteOffset", 0) + acc.optInt("byteOffset", 0)
             val bb = ByteBuffer.wrap(glbBytes).order(ByteOrder.LITTLE_ENDIAN)
             val out = FloatArray(count * 3)
+            if (start >= 0 && (count - 1) * stride + elemSize * 3 <= glbBytes.size - start) {
+                when (compType) {
+                    TYPE_FLOAT -> for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = bb.getFloat(base)
+                        out[i * 3 + 1] = bb.getFloat(base + 4)
+                        out[i * 3 + 2] = bb.getFloat(base + 8)
+                    }
+                    TYPE_SHORT -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = (bb.getShort(base) / 32767f).coerceAtLeast(-1f)
+                        out[i * 3 + 1] = (bb.getShort(base + 2) / 32767f).coerceAtLeast(-1f)
+                        out[i * 3 + 2] = (bb.getShort(base + 4) / 32767f).coerceAtLeast(-1f)
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = bb.getShort(base).toFloat()
+                        out[i * 3 + 1] = bb.getShort(base + 2).toFloat()
+                        out[i * 3 + 2] = bb.getShort(base + 4).toFloat()
+                    }
+                    TYPE_USHORT -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = (bb.getShort(base).toInt() and 0xFFFF) / 65535f
+                        out[i * 3 + 1] = (bb.getShort(base + 2).toInt() and 0xFFFF) / 65535f
+                        out[i * 3 + 2] = (bb.getShort(base + 4).toInt() and 0xFFFF) / 65535f
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = (bb.getShort(base).toInt() and 0xFFFF).toFloat()
+                        out[i * 3 + 1] = (bb.getShort(base + 2).toInt() and 0xFFFF).toFloat()
+                        out[i * 3 + 2] = (bb.getShort(base + 4).toInt() and 0xFFFF).toFloat()
+                    }
+                    TYPE_BYTE -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = glbBytes[base] / 127f
+                        out[i * 3 + 1] = glbBytes[base + 1] / 127f
+                        out[i * 3 + 2] = glbBytes[base + 2] / 127f
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = glbBytes[base].toFloat()
+                        out[i * 3 + 1] = glbBytes[base + 1].toFloat()
+                        out[i * 3 + 2] = glbBytes[base + 2].toFloat()
+                    }
+                    TYPE_UBYTE -> if (normalized) for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = (glbBytes[base].toInt() and 0xFF) / 255f
+                        out[i * 3 + 1] = (glbBytes[base + 1].toInt() and 0xFF) / 255f
+                        out[i * 3 + 2] = (glbBytes[base + 2].toInt() and 0xFF) / 255f
+                    } else for (i in 0 until count) {
+                        val base = start + i * stride
+                        out[i * 3] = (glbBytes[base].toInt() and 0xFF).toFloat()
+                        out[i * 3 + 1] = (glbBytes[base + 1].toInt() and 0xFF).toFloat()
+                        out[i * 3 + 2] = (glbBytes[base + 2].toInt() and 0xFF).toFloat()
+                    }
+                    else -> readVec3Fallback(bb, start, stride, elemSize, compType, normalized, count, out)
+                }
+            } else {
+                readVec3Fallback(bb, start, stride, elemSize, compType, normalized, count, out)
+            }
+            return out
+        }
+
+        private fun readVec3Fallback(
+            bb: ByteBuffer, start: Int, stride: Int, elemSize: Int,
+            compType: Int, normalized: Boolean, count: Int, out: FloatArray
+        ) {
             for (i in 0 until count) {
                 val base = start + i * stride
                 out[i * 3] = readAsFloat(bb, base, compType, normalized)
                 out[i * 3 + 1] = readAsFloat(bb, base + elemSize, compType, normalized)
                 out[i * 3 + 2] = readAsFloat(bb, base + elemSize * 2, compType, normalized)
             }
-            return out
         }
 
         fun readScalarIntArray(accessorIndex: Int): IntArray {
@@ -792,15 +909,38 @@ object GlbParser {
             val start = binChunkOffset + bv.optInt("byteOffset", 0) + acc.optInt("byteOffset", 0)
             val bb = ByteBuffer.wrap(glbBytes).order(ByteOrder.LITTLE_ENDIAN)
             val out = IntArray(count)
-            for (i in 0 until count) {
-                val pos = start + i * stride
-                out[i] = when (compType) {
-                    TYPE_UBYTE -> glbBytes[pos].toInt() and 0xFF
-                    TYPE_BYTE -> glbBytes[pos].toInt()
-                    TYPE_USHORT -> bb.getShort(pos).toInt() and 0xFFFF
-                    TYPE_SHORT -> bb.getShort(pos).toInt()
-                    TYPE_UINT -> bb.getInt(pos)
-                    else -> bb.getShort(pos).toInt() and 0xFFFF
+            if (start >= 0 && (count - 1) * stride + elemSize <= glbBytes.size - start) {
+                when (compType) {
+                    TYPE_USHORT -> for (i in 0 until count) {
+                        out[i] = bb.getShort(start + i * stride).toInt() and 0xFFFF
+                    }
+                    TYPE_UINT -> for (i in 0 until count) {
+                        out[i] = bb.getInt(start + i * stride)
+                    }
+                    TYPE_UBYTE -> for (i in 0 until count) {
+                        out[i] = glbBytes[start + i * stride].toInt() and 0xFF
+                    }
+                    TYPE_BYTE -> for (i in 0 until count) {
+                        out[i] = glbBytes[start + i * stride].toInt()
+                    }
+                    TYPE_SHORT -> for (i in 0 until count) {
+                        out[i] = bb.getShort(start + i * stride).toInt()
+                    }
+                    else -> for (i in 0 until count) {
+                        out[i] = bb.getShort(start + i * stride).toInt() and 0xFFFF
+                    }
+                }
+            } else {
+                for (i in 0 until count) {
+                    val pos = start + i * stride
+                    out[i] = when (compType) {
+                        TYPE_UBYTE -> glbBytes[pos].toInt() and 0xFF
+                        TYPE_BYTE -> glbBytes[pos].toInt()
+                        TYPE_USHORT -> bb.getShort(pos).toInt() and 0xFFFF
+                        TYPE_SHORT -> bb.getShort(pos).toInt()
+                        TYPE_UINT -> bb.getInt(pos)
+                        else -> bb.getShort(pos).toInt() and 0xFFFF
+                    }
                 }
             }
             return out
