@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from apex_mesh_kit import (  # noqa: E402
     Mesh, MAT, MATERIALS, UV_WHITE, add, sub, mul, dot, cross, length, norm,
-    lerp, clamp, ring_section, add_wheel, arch_flare,
+    lerp, clamp, table, ring_section, add_wheel, arch_flare,
 )
 
 ASSET_ROOT = ROOT / "app" / "src" / "main" / "assets"
@@ -160,9 +160,10 @@ def pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels, ex_l, 
         outer = abs(wx) + hw
         new_outer = max(outer, body_x + 0.012)
         cx = side * max(abs(wx), new_outer - hw)
-        # dark wheel-well backing disc on the body surface behind the tyre
-        disc_x = side * max(body_x - 0.012, abs(cx) - hw * 0.55)
-        chassis.add_cylinder((disc_x, wy, wz), (disc_x + side * 0.008, wy, wz), wr * 1.12, wr * 1.12, 16, "Carbon", caps=True)
+        # dark wheel-well backing disc, always inboard of the wheel spokes
+        # (spokes sit at +-0.70*hw) so the rim and spokes stay visible
+        disc_x = side * (abs(cx) - hw * 0.45)
+        chassis.add_cylinder((disc_x, wy, wz), (disc_x + side * 0.008, wy, wz), wr * 1.045, wr * 1.045, 16, "Carbon", caps=True)
         nodes.append({"name": name, "translation": (cx, wy, wz), "mesh": mesh})
     nodes.append({"name": "Exhaust_L", "translation": ex_l})
     nodes.append({"name": "Exhaust_R", "translation": ex_r})
@@ -174,763 +175,544 @@ def car_shell_set():
 
 
 # ===========================================================================
-# CARS
+# CARS - shared parametric core (sculpted premium shells)
 # ===========================================================================
-def build_supercar_firestorm(detail=True):
-    """Apex Firestorm - mid-engine wedge supercar, swan-neck wing, twin centre exhausts."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 32 if detail else 9
-    # Main body wedge (cab-forward, low nose, wide rear haunches)
-    loft(paint, [
-        (-2.28, 0.66, 0.76, 0.34), (-2.20, 0.92, 0.84, 0.27), (-1.96, 1.00, 0.89, 0.23),
-        (-1.54, 1.02, 0.90, 0.22), (-1.02, 0.95, 0.85, 0.22), (-0.42, 0.94, 0.78, 0.22),
-        (0.12, 0.98, 0.73, 0.22), (0.76, 0.98, 0.67, 0.22), (1.28, 0.91, 0.59, 0.23),
-        (1.82, 0.80, 0.49, 0.26), (2.16, 0.66, 0.41, 0.30), (2.30, 0.42, 0.34, 0.33),
-    ], ring_n=n, top_exp=0.60, bot_exp=0.52)
-    # Underfloor / chassis tub + wheel wells
-    panel(chassis, (0, 0.205, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.80, 0.035, 2.02), "Carbon")
-    # Glass fighter canopy
-    loft(glass, [
-        (-1.06, 0.52, 0.86, 0.78), (-0.66, 0.67, 1.07, 0.81), (-0.26, 0.70, 1.13, 0.82),
-        (0.16, 0.66, 1.11, 0.79), (0.54, 0.60, 0.98, 0.73), (0.88, 0.51, 0.78, 0.67),
-    ], ring_n=14 if detail else 7, top_exp=0.64, bot_exp=0.58)
-    # Roof spine + A-pillars + roof scoop
-    panel(paint, (0, 1.135, -0.10), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.30, 0.022, 0.34), "Paint", taper=0.80)
-    for s in (-1.0, 1.0):
-        rod(paint, [(s * 0.66, 0.80, 0.58), (s * 0.63, 0.99, 0.28), (s * 0.60, 1.11, -0.06)], 0.032, 6, "Paint")
-        rod(trim, [(s * 0.50, 1.125, -0.40), (s * 0.48, 1.13, 0.10)], 0.020, 5, "Carbon")
-    trim.add_obox((0, 1.17, -0.52), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.17, 0.045, 0.20), "Carbon", taper=0.72)
-    chassis.add_obox((0, 1.165, -0.44), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.10, 0.02, 0.10), "Interior")
-    # Swan-neck rear wing
-    for s in (-1.0, 1.0):
-        rod(trim, [(s * 0.42, 0.88, -1.66), (s * 0.46, 1.05, -1.86), (s * 0.52, 1.11, -2.06)], [0.036, 0.030, 0.026], 6, "Carbon")
-        panel(trim, (s * 0.93, 1.09, -2.06), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.022, 0.105, 0.21), "Carbon")
-        # side intake scoop
-        panel(chassis, (s * 0.955, 0.63, -0.92), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.035, 0.145, 0.23), "Carbon", taper=0.86)
-        panel(accent, (s * 0.995, 0.64, -0.90), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.016, 0.105, 0.018), "Accent")
-        # canard
-        panel(trim, (s * 0.86, 0.37, 2.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.13, 0.016, 0.075), "Carbon")
-        # side skirt + arch flare
-        panel(trim, (s * 0.925, 0.235, -0.05), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.055, 0.028, 0.98), "Carbon")
-        arch_flare(trim, s, 0.975, 0.345, 1.38, 0.435, "Carbon", 11 if detail else 6, 0.042)
-        arch_flare(trim, s, 0.995, 0.355, -1.30, 0.465, "Carbon", 11 if detail else 6, 0.044)
-    # Wing planes (main + flap)
-    panel(trim, (0, 1.095, -2.06), ((1, 0, 0), (0, 0.985, 0.17), (0, -0.17, 0.985)), (0.90, 0.022, 0.18), "Carbon", taper=0.90)
-    panel(accent, (0, 1.135, -2.235), ((1, 0, 0), (0, 0.985, 0.17), (0, -0.17, 0.985)), (0.88, 0.012, 0.055), "Accent")
-    # Front splitter, chin, diffuser with fins
-    panel(trim, (0, 0.195, 2.10), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.86, 0.026, 0.22), "Carbon")
-    panel(trim, (0, 0.30, -2.16), ((1, 0, 0), (0, 0.94, -0.34), (0, 0.34, 0.94)), (0.76, 0.035, 0.18), "Carbon")
-    for k in range(5):
-        x = -0.56 + k * 0.28
-        panel(trim, (x, 0.25, -2.22), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.018, 0.085, 0.15), "Carbon")
-    # Hood vents
-    for s in (-1.0, 1.0):
-        panel(chassis, (s * 0.42, 0.535, 1.32), ((1, 0, 0), (0, 0.98, -0.20), (0, 0.20, 0.98)), (0.16, 0.014, 0.15), "Carbon")
-        panel(accent, (s * 0.42, 0.548, 1.32), ((1, 0, 0), (0, 0.98, -0.20), (0, 0.20, 0.98)), (0.10, 0.006, 0.012), "Accent")
-    # Headlights (two angular LED blades per side) + DRL
-    for s in (-1.0, 1.0):
-        lights.add_obox((s * 0.61, 0.485, 2.085), ((1, 0, 0), (0, 0.95, -0.30), (0, 0.30, 0.95)), (0.16, 0.020, 0.115), "Headlight", taper=0.74)
-        accent.add_obox((s * 0.62, 0.475, 2.07), ((1, 0, 0), (0, 0.95, -0.30), (0, 0.30, 0.95)), (0.018, 0.007, 0.095), "GlowWhite")
-        brakes.add_obox((s * 0.56, 0.70, -2.265), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.20, 0.028, 0.024), "Brake", taper=0.80)
-        # grille corner intakes
-        panel(chassis, (s * 0.54, 0.30, 2.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.16, 0.075, 0.06), "Carbon", taper=0.82)
-    brakes.add_box((0, 0.735, -2.27), (0.12, 0.016, 0.020), "Brake")
-    # Mirrors
-    for s in (-1.0, 1.0):
-        add_mirror(trim, glass, s, 0.93, 0.84, 0.32)
-    # Twin centre exhausts
-    for s in (-1.0, 1.0):
-        pts = [(s * 0.13, 0.42, -1.55), (s * 0.14, 0.49, -2.05), (s * 0.15, 0.52, -2.28)]
-        trim.add_tube(pts, [0.052, 0.056, 0.060], 8 if detail else 4, "BrakeDisc", caps=True)
-        accent.add_tube([(s * 0.15, 0.52, -2.24), (s * 0.15, 0.522, -2.31)], 0.064, 8 if detail else 4, "Chrome", caps=True)
-    # Door handles
-    for s in (-1.0, 1.0):
-        accent.add_obox((s * 0.985, 0.72, 0.08), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.018, 0.018, 0.085), "Accent")
-    # Wheels
-    r, fz, rz = 0.345, 1.38, -1.30
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.125, "star5", detail), (-0.84, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.125, "star5", detail), (0.84, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.160, "star5", detail), (-0.86, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.160, "star5", detail), (0.86, r, rz)),
+_AX = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+
+
+def _car_spec(**kw):
+    spec = dict(
+        kind="super", L=4.66, w=0.95, g=0.19, fz=1.42, rz=-1.36, wr=0.345,
+        wf=0.13, wrw=0.16, belt_f=0.76, belt_m=0.90, belt_r=0.88,
+        nose_h=0.56, tail_h=0.90, push_f=0.075, push_r=0.10, ring=20,
+        wheel="star5", paint_arches=True, wing=None, exhaust="quad", tail="bar",
+        vents=False, scoop=False, stripes=False, canards=False, fin=False,
+        side_intake=False, side_blade=False, ducktail=False, chrome=False,
+        roof_scoop=False, whitewall=False, mid_z=0.0, mirror_w=0.075,
+        seat_z=0.0, top_exp=0.62, arch_r=0.030,
+    )
+    spec.update(kw)
+    cab = dict(rear=-0.96, roof_r=-0.50, roof_f=0.13, ws=0.68, rh=1.27, gw=0.81, rw=0.66, bp=-0.20)
+    cab.update(kw.get("cab", {}))
+    # Shared roofline pass: wider, longer roof so the cabin reads as a coupe, not a tent.
+    cab["rw"] = max(cab["rw"], cab["gw"] * 0.80)
+    if cab["roof_f"] - cab["roof_r"] < 0.64:
+        mid = (cab["roof_f"] + cab["roof_r"]) * 0.5
+        cab["roof_r"] = mid - 0.32
+        cab["roof_f"] = mid + 0.32
+    if cab["roof_r"] - cab["rear"] < 0.50:
+        cab["rear"] = cab["roof_r"] - 0.50
+    spec["cab"] = cab
+    return spec
+
+
+def _car_exhausts(trim, accent, spec, detail):
+    w = spec["w"]; g = spec["g"]; rz = spec["rz"]; zr = -spec["L"] * 0.5
+    style = spec["exhaust"]
+    y = g + 0.25
+    sides = 8 if detail else 5
+    if style == "quad":
+        tips = [(-w * 0.56, y), (-w * 0.42, y), (w * 0.42, y), (w * 0.56, y)]
+    elif style == "centre":
+        tips = [(-0.085, y + 0.07), (0.085, y + 0.07)]
+    elif style == "single":
+        tips = [(-w * 0.46, y)]
+    else:
+        tips = [(-w * 0.52, y), (w * 0.52, y)]
+    out = []
+    for x, yy in tips:
+        trim.add_tube([(x, yy, rz * 0.80), (x, yy, zr + 0.10), (x, yy, zr - 0.05)],
+                      [0.050, 0.054, 0.060], sides, "BrakeDisc", caps=True)
+        accent.add_tube([(x, yy, zr - 0.04), (x, yy, zr - 0.11)], [0.064, 0.066], sides, "Chrome", caps=True)
+        accent.add_tube([(x, yy, zr - 0.115), (x, yy, zr - 0.125)], [0.048, 0.044], 8, "Interior", caps=True)
+        out.append((x, yy, zr - 0.12))
+    return out[0], out[-1]
+
+
+def _car_wheel(r, hw, style, detail, whitewall=False):
+    return wheel_mesh(r, hw, style, detail=detail, whitewall=whitewall)
+
+
+def _car_greenhouse(paint, glass, trim, accent, spec, top_fn, detail):
+    cab = spec["cab"]; w = spec["w"]; ws = cab["ws"]; rear = cab["rear"]
+    roof_r, roof_f, rh, gw, rw = cab["roof_r"], cab["roof_f"], cab["rh"], cab["gw"], cab["rw"]
+    n = 14 if detail else 8
+    st = [
+        (rear, gw * 0.80, top_fn(rear) + 0.03, top_fn(rear) - 0.11),
+        (rear + (roof_r - rear) * 0.45, gw * 0.97, lerp(top_fn(rear) + 0.03, rh - 0.02, 0.56), top_fn(rear) - 0.11),
+        (roof_r, rw * 1.02, rh - 0.03, rh - 0.16),
+        (roof_f, rw * 1.02, rh - 0.03, rh - 0.16),
+        (roof_f + (ws - roof_f) * 0.50, (rw + gw * 0.88) * 0.5,
+         lerp(rh - 0.02, top_fn(ws) + 0.03, 0.50), top_fn(ws) - 0.11),
+        (ws, gw * 0.88, top_fn(ws) + 0.02, top_fn(ws) - 0.11),
     ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.15, 0.52, -2.30), (0.15, 0.52, -2.30))
+    loft(glass, st, "Glass", ring_n=n, top_exp=0.66, bot_exp=0.56)
+    # Painted roof shell wrapping the glass canopy
+    loft(paint, [
+        (roof_r - 0.07, rw * 0.90, rh + 0.004, rh - 0.075),
+        (roof_r + 0.06, rw * 0.99, rh + 0.024, rh - 0.068),
+        ((roof_r + roof_f) * 0.5, rw * 1.005, rh + 0.030, rh - 0.062),
+        (roof_f - 0.05, rw * 0.99, rh + 0.022, rh - 0.068),
+        (roof_f + 0.06, rw * 0.88, rh + 0.000, rh - 0.080),
+    ], "Paint", ring_n=12 if detail else 6, top_exp=0.78, bot_exp=0.70)
+    ps = 6 if detail else 4
+    bp = cab.get("bp")
+    for s in (-1.0, 1.0):
+        # A pillar, C pillar, B pillar
+        rod(paint, [(s * gw * 0.88, top_fn(ws) + 0.01, ws), (s * rw, rh - 0.01, roof_f)], 0.036, ps, "Paint")
+        rod(paint, [(s * gw * 0.80, top_fn(rear) + 0.03, rear), (s * rw, rh - 0.01, roof_r)], 0.040, ps, "Paint")
+        if bp is not None:
+            t = clamp((bp - roof_f) / max(1e-3, ws - roof_f), 0.0, 1.0)
+            xb = lerp(rw, gw * 0.88, t) * 1.005
+            rod(paint, [(s * xb, top_fn(bp) - 0.06, bp), (s * rw * 1.005, rh - 0.03, bp)], 0.024, ps, "Carbon")
+        # window belt strip
+        mid = spec["mid_z"]
+        strip = "Chrome" if spec["chrome"] else "Trim"
+        rod(trim, [(s * gw * 0.82, top_fn(rear) + 0.012, rear),
+                   (s * gw * 0.91, top_fn(mid) + 0.012, mid),
+                   (s * gw * 0.89, top_fn(ws) + 0.012, ws)], 0.016 if detail else 0.020, 5, strip)
+        # door mirror + handle
+        zm = ws - 0.20
+        add_mirror(trim, glass, s, gw * 0.88 + 0.025, top_fn(zm) + 0.055, zm,
+                   w=spec["mirror_w"] if detail else spec["mirror_w"] * 0.9)
+        zh = zm - 0.30
+        panel(accent, (s * (w * 0.975), top_fn(zh) - 0.21, zh), _AX, (0.016, 0.017, 0.080), "Chrome", taper=0.8)
+
+
+def _car_speedster_drop(paint, chassis, trim, accent, glass, spec, top_fn, detail):
+    """Open cockpit with raked windscreen, seats, roll hoops and rear fairings."""
+    cab = spec["cab"]; ws = cab["ws"]; rear = cab["rear"]; gw = cab["gw"]
+    top = top_fn
+    ps = 6 if detail else 4
+    # raked glass windscreen + frame
+    ang = 0.36
+    up = (0.0, math.cos(ang), -math.sin(ang))
+    fw = (0.0, math.sin(ang), math.cos(ang))
+    panel(glass, (0.0, top(ws) + 0.115, ws - 0.075), ((1.0, 0.0, 0.0), up, fw),
+          (gw * 0.87, 0.014, 0.155), "Glass", taper=0.93)
+    rod(trim, [(-gw * 0.87, top(ws) + 0.012, ws + 0.02), (-gw * 0.85, top(ws) + 0.235, ws - 0.135),
+               (gw * 0.85, top(ws) + 0.235, ws - 0.135), (gw * 0.87, top(ws) + 0.012, ws + 0.02)],
+        0.020 if detail else 0.024, 5, "Chrome" if spec["chrome"] else "Trim")
+    # cockpit tub lid (dark)
+    cz = (ws + rear) * 0.5
+    cl = (ws - rear) * 0.5
+    panel(chassis, (0.0, top(ws) + 0.018, cz), _AX, (gw * 0.76, 0.030, cl), "Interior", taper=0.92)
+    # mirrors on the scuttle
+    zm = ws - 0.06
+    for s in (-1.0, 1.0):
+        add_mirror(trim, glass, s, gw * 0.93, top(zm) + 0.06, zm, w=spec["mirror_w"] * 0.95)
+        # seats (backrest + cushion + headrest), roll hoop, streamliner fairing
+        sx = s * 0.35
+        sz = spec.get("seat_z", 0.0)
+        panel(trim, (sx, top(sz) + 0.17, sz - 0.17), ((1.0, 0.0, 0.0), (0.0, 0.955, -0.295), (0.0, 0.295, 0.955)),
+              (0.185, 0.175, 0.050), "Leather", taper=0.90)
+        panel(trim, (sx, top(sz) + 0.085, sz + 0.06), ((1.0, 0.0, 0.0), (0.0, 0.96, 0.28), (0.0, -0.28, 0.96)),
+              (0.185, 0.045, 0.185), "Leather", taper=0.92)
+        trim.add_ellipsoid((sx, top(sz) + 0.355, sz - 0.245), (0.105, 0.085, 0.070),
+                           8 if detail else 6, 4 if detail else 3, "Leather")
+        hz = sz - 0.38
+        hx = s * 0.36
+        rod(paint, [(hx - 0.16, top(hz) - 0.03, hz), (hx - 0.13, top(hz) + 0.19, hz - 0.04),
+                    (hx, top(hz) + 0.26, hz - 0.06), (hx + 0.13, top(hz) + 0.19, hz - 0.04),
+                    (hx + 0.16, top(hz) - 0.03, hz)], 0.034, ps, "Paint")
+        rz2 = hz - 0.40
+        paint.add_ellipsoid((s * 0.36, top(rz2) + 0.015, rz2), (0.17, 0.135, 0.36),
+                            10 if detail else 6, 4 if detail else 3, "Paint")
+        panel(accent, (s * 0.36, top(rz2) + 0.095, rz2), _AX, (0.028, 0.010, 0.26), "Accent", taper=0.7)
+    # steering wheel
+    sw = []
+    for i in range(9):
+        a = 2.0 * math.pi * i / 8
+        sw.append((math.cos(a) * 0.110, top(ws - 0.30) + 0.200 - math.sin(a) * 0.045,
+                   ws - 0.34 - math.sin(a) * 0.105))
+    rod(trim, sw, 0.018, 5, "Leather", closed=True, caps=False)
+
+
+def _car_core(spec, detail):
+    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
+    L = spec["L"]; w = spec["w"]; g = spec["g"]
+    fz = spec["fz"]; rz = spec["rz"]
+    wr = spec["wr"]; rr = spec.get("rr", wr)
+    wf = spec["wf"]; wrw = spec["wrw"]
+    ring_n = spec["ring"] if detail else 8
+    zf = L * 0.5; zr = -L * 0.5
+    z_body_r = zr + 0.04
+    belt_f, belt_m, belt_r = spec["belt_f"], spec["belt_m"], spec["belt_r"]
+    nose_h, tail_h = spec["nose_h"], spec["tail_h"]
+    mid_z = spec["mid_z"]
+
+    # ---------------- lower body shell (10 station loft) ----------------
+    stations = [
+        (z_body_r, w * 0.62, tail_h - 0.17, g + 0.22),
+        (z_body_r + 0.10, w * 0.86, tail_h - 0.05, g + 0.07),
+        (rz - rr * 0.62, w * 0.96, belt_r, g),
+        (rz + rr * 0.55, w * 0.94, belt_r + (belt_m - belt_r) * 0.55, g),
+        (mid_z, w * 0.95, belt_m, g),
+        (fz - wr * 0.55, w * 0.96, belt_m + (belt_f - belt_m) * 0.45, g),
+        (fz + wr * 0.58, w * 0.98, belt_f, g + 0.01),
+        (zf - 0.34, w * 0.90, belt_f - (belt_f - nose_h) * 0.50, g + 0.07),
+        (zf - 0.10, w * 0.78, nose_h + 0.04, g + 0.13),
+        (zf, w * 0.58, nose_h - 0.04, g + 0.19),
+    ]
+    top_tbl = [(s[0], s[2]) for s in stations]
+    wid_tbl = [(s[0], s[1]) for s in stations]
+    bot_tbl = [(s[0], s[3]) for s in stations]
+
+    def top_fn(z):
+        return table(top_tbl, z)
+
+    def wid_fn(z):
+        return table(wid_tbl, z)
+
+    def bot_fn(z):
+        return table(bot_tbl, z)
+
+    def surf_pt(z, fx):
+        """Point (|x|, y) on the upper body surface at z, lateral fraction fx."""
+        wz = wid_fn(z)
+        tp = top_fn(z)
+        bt = bot_fn(z)
+        cy = (tp + bt) * 0.5
+        hy = (tp - bt) * 0.5
+        p = spec["top_exp"]
+        c = clamp(fx, 0.0, 0.999) ** (1.0 / p)
+        sv = math.sqrt(max(0.0, 1.0 - c * c))
+        return wz * fx, cy + hy * (sv ** p)
+
+    def surf_axes(s, zc, fx):
+        """Tangent frame on the upper body surface, long axis along the hood."""
+        x0, y0 = surf_pt(zc - 0.05, fx)
+        x1, y1 = surf_pt(zc + 0.05, fx)
+        fx_v = s * (x1 - x0) / 0.10
+        fy_v = (y1 - y0) / 0.10
+        fz_v = 1.0
+        n = math.sqrt(fx_v * fx_v + fy_v * fy_v + fz_v * fz_v)
+        fwd = (fx_v / n, fy_v / n, fz_v / n)
+        xl = math.sqrt(fwd[2] * fwd[2] + fwd[0] * fwd[0])
+        xax = (fwd[2] / xl, 0.0, -fwd[0] / xl)
+        yax = (fwd[1] * xax[2] - fwd[2] * xax[1], fwd[2] * xax[0] - fwd[0] * xax[2],
+               fwd[0] * xax[1] - fwd[1] * xax[0])
+        return (xax, yax, fwd)
+
+    loft(paint, stations, "Paint", ring_n=ring_n, top_exp=spec["top_exp"], bot_exp=0.56)
+    # dark underbody floor so low angles never see inside the shell
+    panel(chassis, (0.0, g + 0.012, 0.0), _AX, (w * 0.88, 0.024, (zf - zr) * 0.47), "Carbon", taper=0.96)
+
+    # ---------------- wheels + arches + sills ----------------
+    w_out_f = w + spec["push_f"]
+    w_out_r = w + spec["push_r"]
+    cx_f = w_out_f - wf
+    cx_r = w_out_r - wrw
+    style = spec["wheel"]
+    wheels = [
+        ("Wheel_FL", _car_wheel(wr, wf, style, detail), (-cx_f, wr, fz)),
+        ("Wheel_FR", _car_wheel(wr, wf, style, detail), (cx_f, wr, fz)),
+        ("Wheel_RL", _car_wheel(rr, wrw, style, detail, whitewall=spec["whitewall"]), (-cx_r, rr, rz)),
+        ("Wheel_RR", _car_wheel(rr, wrw, style, detail, whitewall=spec["whitewall"]), (cx_r, rr, rz)),
+    ]
+    arch_mesh = paint if spec["paint_arches"] else trim
+    arch_mat = "Paint" if spec["paint_arches"] else "Trim"
+    arch_sides = 14 if detail else 8
+    arch_tube = 0.032 if detail else 0.040
+    for s in (-1.0, 1.0):
+        arch_flare(arch_mesh, s, w + 0.012, wr, fz, wr + spec["arch_r"], arch_mat, arch_sides, arch_tube)
+        arch_flare(arch_mesh, s, w + 0.012, rr, rz, rr + spec["arch_r"], arch_mat, arch_sides, arch_tube)
+        # carbon side skirt between the arches
+        za = rz + rr + 0.03
+        zb = fz - wr - 0.03
+        panel(trim, (s * (w * 0.955), g + 0.040, (za + zb) * 0.5), _AX,
+              (0.048, 0.050, max(0.15, (zb - za) * 0.5)), "Carbon", taper=0.88)
+        if spec["side_blade"]:
+            panel(accent, (s * (w + 0.012), g + 0.13, mid_z + 0.10), _AX, (0.010, 0.020, 0.72), "Accent", taper=0.8)
+        if spec["side_intake"]:
+            zi = rz + rr + 0.30
+            panel(chassis, (s * (w * 0.945), belt_m - 0.30, zi), _AX, (0.045, 0.115, 0.24), "Carbon", taper=0.70)
+            panel(accent, (s * (w * 0.992), belt_m - 0.30, zi - 0.06), _AX, (0.012, 0.022, 0.20), "Accent", taper=0.8)
+
+    # ---------------- front fascia ----------------
+    panel(trim, (0.0, g + 0.004, zf - 0.04), _AX, (w * 0.85, 0.024, 0.16), "Carbon", taper=0.88)
+    panel(chassis, (0.0, g + 0.185, zf - 0.045), _AX, (w * 0.46, 0.080, 0.050), "Carbon", taper=0.82)
+    panel(accent, (0.0, g + 0.272, zf - 0.050), _AX, (w * 0.48, 0.012, 0.030), "Chrome", taper=0.9)
+    for k in (-0.30, 0.0, 0.30):
+        panel(accent if k == 0.0 else trim, (k * w, g + 0.185, zf - 0.012), _AX,
+              (0.018 if k == 0.0 else 0.012, 0.072, 0.018), "Chrome" if k == 0.0 else "BrakeDisc", taper=0.8)
+    for s in (-1.0, 1.0):
+        panel(chassis, (s * w * 0.68, g + 0.215, zf - 0.055), _AX, (0.105, 0.062, 0.048), "Carbon", taper=0.75)
+        if spec["canards"]:
+            panel(trim, (s * w * 0.88, g + 0.30, zf - 0.16), ((1.0, 0.0, 0.0), (0.0, 0.97, 0.24), (0.0, -0.24, 0.97)),
+                  (0.085, 0.012, 0.075), "Carbon", taper=0.8)
+
+    # headlights: units mounted proud of the nose surface, following its slope
+    zl = zf - 0.225
+    if spec["chrome"]:
+        # round retro headlamp bezel + lens on the front wing tops
+        pxr, pyr = surf_pt(zl + 0.03, 0.64)
+        for s in (-1.0, 1.0):
+            trim.add_cylinder((s * pxr, pyr + 0.020, zf - 0.15), (s * pxr, pyr + 0.036, zf - 0.035), 0.118, 0.122,
+                              14 if detail else 8, "Chrome", caps=True)
+            lights.add_cylinder((s * pxr, pyr + 0.030, zf - 0.050), (s * pxr, pyr + 0.042, zf - 0.018), 0.098, 0.090,
+                                14 if detail else 8, "Headlight", caps=True)
+            panel(accent, (s * pxr, pyr + 0.012, zf - 0.185), _AX, (0.070, 0.016, 0.050), "Accent", taper=0.7)
+    else:
+        for s in (-1.0, 1.0):
+            # main LED lens (inner, wide) + outer swept DRL blade
+            for fxl, hw_x, hh, hd, mat, lift, dz in (
+                    (0.36, 0.150, 0.036, 0.105, "Headlight", 0.016, 0.0),
+                    (0.655, 0.052, 0.030, 0.092, "Accent", 0.012, 0.030)):
+                px, py = surf_pt(zl + dz, fxl)
+                ax = surf_axes(s, zl + dz, fxl)
+                panel(lights if mat == "Headlight" else accent, (s * px, py + lift, zl + dz), ax,
+                      (hw_x, hh, hd), mat, taper=0.58)
+            # dark bezel under the cluster to seat it in the nose
+            px, py = surf_pt(zl, 0.50)
+            ax = surf_axes(s, zl, 0.50)
+            panel(chassis, (s * px, py - 0.004, zl), ax, (0.205, 0.026, 0.118), "Carbon", taper=0.60)
+
+    # hood details
+    if spec["vents"]:
+        zh = spec["cab"]["ws"] + 0.52
+        for s in (-1.0, 1.0):
+            panel(chassis, (s * w * 0.30, top_fn(zh) + 0.006, zh), _AX, (0.085, 0.012, 0.155), "Carbon", taper=0.78)
+            panel(accent, (s * w * 0.30, top_fn(zh) + 0.017, zh - 0.11), _AX, (0.070, 0.008, 0.022), "Accent", taper=0.8)
+    if spec["scoop"]:
+        zs = spec["cab"]["ws"] + 0.56
+        panel(paint, (0.0, top_fn(zs) + 0.030, zs), _AX, (0.20, 0.050, 0.34), "Paint", taper=0.70)
+        panel(chassis, (0.0, top_fn(zs) + 0.045, zs + 0.10), _AX, (0.155, 0.030, 0.26), "Carbon", taper=0.74)
+        panel(accent, (0.0, top_fn(zs) + 0.036, zs + 0.335), _AX, (0.135, 0.022, 0.022), "Accent", taper=0.8)
+    if spec["stripes"]:
+        for s in (-1.0, 1.0):
+            zs0 = spec["cab"]["ws"] + 0.05
+            zs1 = zf - 0.16
+            panel(accent, (s * 0.10, top_fn((zs0 + zs1) * 0.5) + 0.008, (zs0 + zs1) * 0.5), _AX,
+                  (0.055, 0.010, (zs1 - zs0) * 0.5), "Accent", taper=0.86)
+            zr0 = spec["cab"]["rear"] - 0.10
+            zr1 = zr + 0.14
+            panel(accent, (s * 0.10, top_fn((zr0 + zr1) * 0.5) + 0.008, (zr0 + zr1) * 0.5), _AX,
+                  (0.055, 0.010, (zr1 - zr0) * 0.5), "Accent", taper=0.86)
+
+    # ---------------- cabin ----------------
+    if spec["kind"] == "speedster":
+        _car_speedster_drop(paint, chassis, trim, accent, glass, spec, top_fn, detail)
+    else:
+        _car_greenhouse(paint, glass, trim, accent, spec, top_fn, detail)
+        if spec["stripes"]:
+            rh = spec["cab"]["rh"]
+            rr0, rf0 = spec["cab"]["roof_r"], spec["cab"]["roof_f"]
+            for s in (-1.0, 1.0):
+                panel(accent, (s * 0.10, rh + 0.032, (rr0 + rf0) * 0.5), _AX,
+                      (0.055, 0.010, (rf0 - rr0) * 0.5 + 0.02), "Accent", taper=0.80)
+        if spec["roof_scoop"]:
+            rh = spec["cab"]["rh"]
+            rzc = (spec["cab"]["roof_r"] + spec["cab"]["roof_f"]) * 0.5 - 0.06
+            panel(paint, (0.0, rh + 0.055, rzc), _AX, (0.105, 0.060, 0.26), "Paint", taper=0.55)
+            panel(chassis, (0.0, rh + 0.078, rzc + 0.135), _AX, (0.075, 0.030, 0.022), "Carbon", taper=0.8)
+        if spec["kind"] in ("super", "hyper"):
+            # glass engine bay window on the rear deck
+            ze = lerp(spec["cab"]["rear"], rz + rr * 0.2, 0.52)
+            panel(chassis, (0.0, top_fn(ze) + 0.004, ze), _AX, (w * 0.36, 0.014, 0.25), "Carbon", taper=0.86)
+            panel(glass, (0.0, top_fn(ze) + 0.012, ze), _AX, (w * 0.30, 0.012, 0.20), "Glass", taper=0.86)
+            for k in (-0.10, 0.0, 0.10):
+                panel(trim, (0.0, top_fn(ze) + 0.022, ze + k), _AX, (w * 0.26, 0.007, 0.014), "Carbon", taper=0.8)
+
+    # ---------------- rear fascia ----------------
+    panel(chassis, (0.0, g + 0.105, zr + 0.035), _AX, (w * 0.80, 0.115, 0.075), "Carbon", taper=0.84)
+    for k in (-0.55, -0.30, 0.0, 0.30, 0.55):
+        panel(trim, (k * w * 0.80, g + 0.075, zr - 0.035), _AX, (0.013, 0.085, 0.070), "BrakeDisc", taper=0.8)
+    zt = zr + 0.015
+    y_tl = tail_h - 0.135
+    if spec["tail"] == "bar":
+        panel(brakes, (0.0, y_tl, zt - 0.02), _AX, (w * 0.56, 0.038, 0.030), "Brake", taper=0.86)
+        for s in (-1.0, 1.0):
+            panel(brakes, (s * w * 0.60, y_tl, zt + 0.05), _yaw_axes(-s * 0.55), (0.10, 0.034, 0.030), "Brake", taper=0.8)
+    elif spec["tail"] == "round":
+        for s in (-1.0, 1.0):
+            brakes.add_cylinder((s * w * 0.52, y_tl, zt - 0.04), (s * w * 0.52, y_tl, zt + 0.01), 0.085, 0.090,
+                                12 if detail else 8, "Brake", caps=True)
+            accent.add_cylinder((s * w * 0.52, y_tl, zt - 0.045), (s * w * 0.52, y_tl, zt - 0.06), 0.092, 0.096,
+                                12 if detail else 8, "Chrome", caps=True)
+    else:
+        for s in (-1.0, 1.0):
+            panel(brakes, (s * w * 0.46, y_tl, zt - 0.015), _yaw_axes(-s * 0.20), (0.21, 0.048, 0.030), "Brake", taper=0.80)
+            panel(brakes, (s * w * 0.665, y_tl - 0.01, zt + 0.055), _yaw_axes(-s * 0.60), (0.085, 0.044, 0.030), "Brake", taper=0.8)
+    # rear grille + badge bar
+    panel(chassis, (0.0, y_tl - 0.17, zr + 0.025), _AX, (w * 0.40, 0.075, 0.030), "Carbon", taper=0.85)
+    panel(accent, (0.0, y_tl + 0.06, zr + 0.005), _AX, (w * 0.22, 0.012, 0.022), "Chrome", taper=0.85)
+    if spec["ducktail"] or spec["stripes"]:
+        panel(paint, (0.0, tail_h + 0.030, zr + 0.12), ((1.0, 0.0, 0.0), (0.0, 0.97, 0.24), (0.0, -0.24, 0.97)),
+              (w * 0.72, 0.022, 0.12), "Paint", taper=0.93)
+
+    # ---------------- wing ----------------
+    wing = spec["wing"]
+    if wing:
+        wy = tail_h + (0.26 if wing == "big" else 0.20)
+        wz = zr + (0.10 if wing == "big" else 0.16)
+        half_span = w * (0.92 if wing == "big" else 0.84)
+        depth = 0.17 if wing == "big" else 0.135
+        ax_w = ((1.0, 0.0, 0.0), (0.0, 0.98, 0.20), (0.0, -0.20, 0.98))
+        panel(trim, (0.0, wy, wz), ax_w, (half_span, 0.024, depth), "Carbon", taper=0.90)
+        panel(accent, (0.0, wy + 0.036, wz - 0.13), ax_w, (half_span * 0.97, 0.010, 0.050), "Carbon", taper=0.92)
+        for s in (-1.0, 1.0):
+            panel(trim, (s * half_span, wy + 0.012, wz - 0.01), ax_w,
+                  (0.018, 0.115 if wing == "big" else 0.085, depth * 1.08), "Carbon", taper=0.85)
+            if wing == "big":
+                rod(trim, [(s * w * 0.40, tail_h - 0.06, zr + 0.34), (s * w * 0.40, wy + 0.10, wz + 0.16),
+                           (s * w * 0.40, wy + 0.03, wz - 0.02), (s * w * 0.40, wy - 0.03, wz - 0.09),
+                           (s * w * 0.40, wy - 0.12, wz - 0.08)], 0.026, 6 if detail else 4,
+                    "Chrome" if spec["chrome"] else "Trim")
+            else:
+                rod(trim, [(s * w * 0.44, tail_h - 0.02, zr + 0.28), (s * w * 0.44, wy - 0.02, wz)], 0.028,
+                    6 if detail else 4, "Trim")
+
+    # ---------------- extra signature parts ----------------
+    if spec["fin"]:
+        rear = spec["cab"]["rear"]; rh = spec["cab"]["rh"]
+        fm = lerp(tail_h, rh, 0.45)
+        loft(paint, [(zr + 0.10, 0.022, tail_h + 0.025, tail_h - 0.07),
+                     (rear - 0.30, 0.040, fm, fm - 0.10),
+                     (rear - 0.04, 0.050, rh + 0.030, rh - 0.09)],
+             "Paint", ring_n=6 if detail else 4, top_exp=0.8, bot_exp=0.6)
+    if spec["chrome"]:
+        # chrome front & rear bumpers
+        for zz, y0 in ((zf - 0.01, g + 0.20), (zr + 0.03, g + 0.24)):
+            rod(trim, [(-w * 0.80, y0, zz - 0.02), (-w * 0.55, y0 + 0.02, zz + 0.04), (w * 0.55, y0 + 0.02, zz + 0.04),
+                       (w * 0.80, y0, zz - 0.02)], 0.050, 8 if detail else 5, "Chrome")
+            for s in (-1.0, 1.0):
+                rod(trim, [(s * w * 0.78, y0, zz - 0.02), (s * w * 0.76, y0 + 0.16, zz - 0.04)], 0.036,
+                    6 if detail else 4, "Chrome")
+        for s in (-1.0, 1.0):
+            panel(chassis, (s * w * 0.93, belt_m - 0.06, rz + rr + 0.24), _AX, (0.045, 0.070, 0.24), "Carbon", taper=0.72)
+            for k in (-0.16, 0.0, 0.16):
+                panel(trim, (s * (w * 0.975), belt_m - 0.06, rz + rr + 0.24 + k * 0.7), _AX, (0.012, 0.060, 0.018),
+                      "Chrome", taper=0.8)
+        # retro bonnet vent
+        zh = spec["cab"]["ws"] + 0.45
+        panel(chassis, (0.0, top_fn(zh) + 0.006, zh), _AX, (0.16, 0.010, 0.20), "Carbon", taper=0.8)
+
+    # fuel filler caps (LOD0 only)
+    if detail:
+        for s in (-1.0, 1.0):
+            accent.add_cylinder((s * (w * 0.955), belt_m - 0.10, rz + rr + 0.55),
+                                (s * (w * 0.975), belt_m - 0.10, rz + rr + 0.55), 0.062, 0.058, 10, "Chrome", caps=True)
+
+    ex_l, ex_r = _car_exhausts(trim, accent, spec, detail)
+    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels, ex_l, ex_r)
+
+
+# ---------------------------------------------------------------------------
+# The 10 player cars
+# ---------------------------------------------------------------------------
+def build_supercar_firestorm(detail=True):
+    """Apex Firestorm - mid-engine wedge supercar, swan-neck wing, quad exhausts."""
+    spec = _car_spec(
+        kind="super", L=4.68, w=0.95, g=0.19, fz=1.42, rz=-1.36, wr=0.345, wf=0.13, wrw=0.16,
+        belt_f=0.76, belt_m=0.90, belt_r=0.88, nose_h=0.56, tail_h=0.90, wheel="turbine11",
+        wing="swan", exhaust="quad", tail="bar", vents=True, side_blade=True,
+        cab=dict(rear=-0.88, roof_r=-0.38, roof_f=0.05, ws=0.62, rh=1.29, gw=0.78, rw=0.58, bp=-0.20),
+    )
+    return _car_core(spec, detail)
 
 
 def build_hypercar_volt(detail=True):
-    """Volt GT - electric teardrop hypercar, full-width light bars, aero discs, dorsal fin."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 32 if detail else 9
-    loft(paint, [
-        (-2.36, 0.80, 0.72, 0.30), (-2.25, 0.98, 0.80, 0.25), (-1.92, 1.03, 0.84, 0.22),
-        (-1.40, 1.04, 0.80, 0.20), (-0.80, 0.98, 0.74, 0.20), (-0.10, 0.99, 0.68, 0.20),
-        (0.55, 0.98, 0.62, 0.20), (1.15, 0.92, 0.55, 0.22), (1.72, 0.82, 0.46, 0.25),
-        (2.18, 0.66, 0.38, 0.29), (2.36, 0.40, 0.31, 0.33),
-    ], ring_n=n, top_exp=0.70, bot_exp=0.58)
-    panel(chassis, (0, 0.195, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.92, 0.030, 2.15), "Carbon")
-    # Canopy bubble, long teardrop
-    loft(glass, [
-        (-1.34, 0.40, 0.80, 0.73), (-0.95, 0.60, 1.02, 0.78), (-0.42, 0.69, 1.14, 0.80),
-        (0.06, 0.68, 1.13, 0.79), (0.52, 0.63, 1.02, 0.74), (0.94, 0.55, 0.84, 0.67),
-        (1.18, 0.44, 0.66, 0.61),
-    ], ring_n=16 if detail else 7, top_exp=0.72, bot_exp=0.60)
-    # Roof spine panel
-    loft(paint, [(-0.86, 0.22, 1.055, 1.02), (-0.42, 0.28, 1.155, 1.10), (0.06, 0.27, 1.15, 1.10),
-                 (0.46, 0.22, 1.05, 1.01)], ring_n=9 if detail else 4, top_exp=0.75, bot_exp=0.65)
-    # Dorsal fin to tail
-    loft(paint, [(-2.26, 0.018, 0.92, 0.78), (-1.70, 0.030, 1.02, 0.80), (-1.05, 0.055, 1.10, 0.80),
-                 (-0.55, 0.10, 1.06, 0.80)], ring_n=6 if detail else 4, top_exp=0.8, bot_exp=0.6)
-    # Active rear wing (two-element, full width)
-    panel(trim, (0, 0.935, -2.18), ((1, 0, 0), (0, 0.98, -0.20), (0, 0.20, 0.98)), (0.92, 0.024, 0.14), "Carbon", taper=0.92)
-    panel(accent, (0, 0.985, -2.36), ((1, 0, 0), (0, 0.98, -0.20), (0, 0.20, 0.98)), (0.90, 0.012, 0.07), "Carbon", taper=0.94)
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.90, 0.91, -2.20), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.020, 0.11, 0.16), "Carbon")
-        rod(trim, [(s * 0.42, 0.80, -1.90), (s * 0.44, 0.92, -2.14)], 0.028, 6, "Chrome")
-        # side aero blade + wheel spat
-        panel(trim, (s * 0.985, 0.30, -0.18), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.045, 0.075, 0.92), "Carbon", taper=0.84)
-        panel(accent, (s * 1.035, 0.30, 0.10), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.010, 0.022, 0.70), "Accent")
-        # wheel arch shrouds
-        arch_flare(trim, s, 0.955, 0.335, 1.45, 0.455, "Carbon", 12 if detail else 6, 0.032)
-        arch_flare(trim, s, 0.985, 0.345, -1.45, 0.485, "Carbon", 12 if detail else 6, 0.034)
-        # rear vertical aero fin
-        panel(trim, (s * 0.80, 0.55, -2.29), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.018, 0.20, 0.075), "Carbon")
-        # side camera pods
-        add_mirror(trim, glass, s, 0.93, 0.80, 0.55, w=0.055)
-    # Big diffuser with strakes
-    panel(trim, (0, 0.25, -2.28), ((1, 0, 0), (0, 0.93, -0.36), (0, 0.36, 0.93)), (0.86, 0.035, 0.20), "Carbon")
-    for k in range(7):
-        x = -0.72 + k * 0.24
-        panel(trim, (x, 0.215, -2.33), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.016, 0.095, 0.16), "Carbon")
-    panel(trim, (0, 0.185, 2.20), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.88, 0.025, 0.20), "Carbon")
-    # Full-width front light bar + lower accent wings
-    lights.add_obox((0, 0.455, 2.235), ((1, 0, 0), (0, 0.97, -0.24), (0, 0.24, 0.97)), (0.72, 0.020, 0.055), "Headlight", taper=0.88)
-    for s in (-1.0, 1.0):
-        accent.add_obox((s * 0.68, 0.335, 2.19), ((1, 0, 0), (0, 0.95, -0.30), (0, 0.30, 0.95)), (0.020, 0.085, 0.020), "GlowWhite")
-        accent.add_tube([(s * 0.66, 0.405, 2.25), (s * 0.52, 0.425, 2.295), (s * 0.30, 0.43, 2.32)], 0.012, 5, "GlowWhite")
-    # Full-width rear light bar
-    brakes.add_obox((0, 0.715, -2.375), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.80, 0.032, 0.022), "Brake", taper=0.94)
-    for s in (-1.0, 1.0):
-        brakes.add_obox((s * 0.78, 0.66, -2.34), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.032, 0.10, 0.022), "Brake")
-    # Exhaust anchors at diffuser corners
-    for s in (-1.0, 1.0):
-        accent.add_cylinder((s * 0.50, 0.34, -2.30), (s * 0.50, 0.34, -2.37), 0.045, 0.035, 8 if detail else 4, "Carbon")
-    r, fz, rz = 0.335, 1.45, -1.45
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.125, "aero", detail), (-0.86, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.125, "aero", detail), (0.86, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.165, "aero", detail), (-0.88, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.165, "aero", detail), (0.88, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.50, 0.34, -2.39), (0.50, 0.34, -2.39))
+    """Volt - low hypercar with huge active wing, centre exhausts, roof scoop."""
+    spec = _car_spec(
+        kind="hyper", L=4.78, w=0.98, g=0.16, fz=1.46, rz=-1.38, wr=0.34, wf=0.135, wrw=0.17,
+        belt_f=0.74, belt_m=0.86, belt_r=0.86, nose_h=0.52, tail_h=0.88, wheel="turbine11",
+        wing="big", exhaust="centre", tail="bar", vents=True, canards=True, fin=True, roof_scoop=True,
+        top_exp=0.68, mid_z=-0.04,
+        cab=dict(rear=-0.80, roof_r=-0.28, roof_f=0.12, ws=0.66, rh=1.24, gw=0.76, rw=0.55, bp=None),
+    )
+    return _car_core(spec, detail)
 
 
 def build_coupe_phantom(detail=True):
-    """Shadow Phantom - front-engine fastback GT, quad round lamps, ducktail lip."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 30 if detail else 8
-    loft(paint, [
-        (-2.30, 0.72, 0.82, 0.31), (-2.20, 0.92, 0.88, 0.26), (-1.86, 0.98, 0.92, 0.23),
-        (-1.35, 0.99, 0.94, 0.22), (-0.78, 0.96, 0.95, 0.22), (-0.10, 0.95, 0.92, 0.22),
-        (0.55, 0.96, 0.88, 0.22), (1.12, 0.95, 0.83, 0.22), (1.62, 0.88, 0.74, 0.24),
-        (2.02, 0.77, 0.63, 0.27), (2.24, 0.58, 0.53, 0.31), (2.32, 0.38, 0.46, 0.34),
-    ], ring_n=n, top_exp=0.66, bot_exp=0.56)
-    panel(chassis, (0, 0.205, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.82, 0.032, 2.06), "Carbon")
-    # Long fastback greenhouse (glass sweeps to rear deck)
-    loft(glass, [
-        (-1.72, 0.46, 0.945, 0.90), (-1.25, 0.62, 1.03, 0.90), (-0.70, 0.69, 1.24, 0.92),
-        (-0.22, 0.71, 1.36, 0.94), (0.16, 0.68, 1.35, 0.92), (0.52, 0.61, 1.19, 0.86),
-        (0.86, 0.50, 0.95, 0.80),
-    ], ring_n=16 if detail else 7, top_exp=0.66, bot_exp=0.60)
-    # Painted roof panel + pillars
-    loft(paint, [(-0.86, 0.50, 1.295, 1.25), (-0.42, 0.58, 1.385, 1.30), (-0.05, 0.60, 1.395, 1.30),
-                 (0.26, 0.54, 1.30, 1.22)], ring_n=11 if detail else 5, top_exp=0.66, bot_exp=0.62)
-    for s in (-1.0, 1.0):
-        rod(paint, [(s * 0.66, 0.88, 0.84), (s * 0.62, 1.13, 0.44), (s * 0.59, 1.30, 0.14)], 0.034, 6, "Paint")
-        rod(trim, [(s * 0.60, 1.30, 0.10), (s * 0.55, 1.29, -0.60), (s * 0.49, 1.05, -1.22)], 0.030, 5, "Carbon")
-        # chrome window surround
-        accent.add_tube([(s * 0.70, 0.92, 0.70), (s * 0.66, 1.16, 0.36), (s * 0.62, 1.28, -0.10),
-                         (s * 0.56, 1.18, -0.72), (s * 0.48, 0.96, -1.25)], 0.014, 5, "Chrome")
-        # door handle
-        accent.add_obox((s * 0.972, 0.80, -0.22), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.018, 0.018, 0.09), "Chrome")
-        # front fender vent
-        panel(trim, (s * 0.955, 0.58, 0.94), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.030, 0.075, 0.13), "Carbon", taper=0.84)
-        accent.add_box((s * 0.975, 0.58, 0.94), (0.012, 0.040, 0.012), "Chrome")
-        # side skirt
-        panel(trim, (s * 0.925, 0.235, 0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.045, 0.026, 0.94), "Carbon")
-        arch_flare(trim, s, 0.965, 0.35, 1.42, 0.445, "Carbon", 11 if detail else 6, 0.028)
-        arch_flare(trim, s, 0.975, 0.35, -1.44, 0.455, "Carbon", 11 if detail else 6, 0.030)
-        add_mirror(trim, glass, s, 0.93, 0.93, 0.56)
-        # quad round tail lamps (two per side)
-        for xo in (0.44, 0.66):
-            brakes.add_cylinder((s * xo, 0.72, -2.275), (s * xo, 0.72, -2.325), 0.082, 0.078, 11 if detail else 6, "Brake", caps=True)
-            trim.add_cylinder((s * xo, 0.72, -2.265), (s * xo, 0.72, -2.30), 0.100, 0.094, 12 if detail else 6, "Carbon", caps=False)
-        # exhaust: twin tips per side
-        trim.add_tube([(s * 0.46, 0.46, -1.7), (s * 0.58, 0.42, -2.10), (s * 0.66, 0.40, -2.26)], [0.044, 0.042, 0.045], 6 if detail else 4, "BrakeDisc", caps=True)
-        trim.add_tube([(s * 0.56, 0.44, -1.7), (s * 0.68, 0.41, -2.10), (s * 0.76, 0.40, -2.25)], [0.042, 0.042, 0.045], 6 if detail else 4, "BrakeDisc", caps=True)
-        accent.add_tube([(s * 0.655, 0.40, -2.22), (s * 0.665, 0.40, -2.30)], 0.050, 8 if detail else 4, "Chrome")
-        accent.add_tube([(s * 0.756, 0.40, -2.21), (s * 0.766, 0.40, -2.29)], 0.050, 8 if detail else 4, "Chrome")
-        # slim rectangular headlights
-        lights.add_obox((s * 0.60, 0.585, 2.16), ((1, 0, 0), (0, 0.97, -0.24), (0, 0.24, 0.97)), (0.16, 0.028, 0.075), "Headlight", taper=0.80)
-        accent.add_obox((s * 0.60, 0.555, 2.205), ((1, 0, 0), (0, 0.97, -0.24), (0, 0.24, 0.97)), (0.12, 0.010, 0.012), "GlowWhite")
-    # Big front grille + chrome surround + splitter
-    panel(chassis, (0, 0.43, 2.21), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.38, 0.135, 0.07), "Carbon", taper=0.80)
-    for k in range(3):
-        accent.add_box((0, 0.35 + k * 0.07, 2.275), (0.33, 0.012, 0.012), "Chrome")
-    panel(trim, (0, 0.20, 2.13), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.80, 0.024, 0.18), "Carbon")
-    # Integral ducktail lip spoiler
-    loft(paint, [(-2.14, 0.86, 0.955, 0.86), (-2.26, 0.90, 0.99, 0.87), (-2.34, 0.86, 0.985, 0.88),
-                 (-2.37, 0.78, 0.94, 0.88)], ring_n=12 if detail else 6, top_exp=0.70, bot_exp=0.62)
-    panel(trim, (0, 0.855, -2.30), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.84, 0.022, 0.075), "Carbon")
-    # Rear bumper diffuser
-    panel(trim, (0, 0.30, -2.24), ((1, 0, 0), (0, 0.95, -0.30), (0, 0.30, 0.95)), (0.72, 0.030, 0.14), "Carbon")
-    r, fz, rz = 0.345, 1.42, -1.44
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.120, "split7", detail), (-0.84, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.120, "split7", detail), (0.84, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.155, "split7", detail), (-0.86, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.155, "split7", detail), (0.86, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.76, 0.40, -2.27), (0.76, 0.40, -2.27))
+    """Phantom - grand tourer coupe with ducktail and clean fastback roofline."""
+    spec = _car_spec(
+        kind="coupe", L=4.62, w=0.92, g=0.21, fz=1.40, rz=-1.34, wr=0.34, wf=0.125, wrw=0.15,
+        belt_f=0.82, belt_m=0.95, belt_r=0.93, nose_h=0.62, tail_h=0.96, wheel="mesh9",
+        exhaust="dual", tail="twin", ducktail=True,
+        cab=dict(rear=-1.05, roof_r=-0.55, roof_f=0.15, ws=0.72, rh=1.38, gw=0.78, rw=0.60, bp=-0.15),
+    )
+    return _car_core(spec, detail)
 
 
 def build_speedster_sunburst(detail=True):
-    """Sunburst RS - open cockpit barchetta speedster, twin roll hoops, side-exit pipes."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 30 if detail else 8
-    loft(paint, [
-        (-2.16, 0.68, 0.86, 0.31), (-2.05, 0.88, 0.90, 0.26), (-1.72, 0.95, 0.93, 0.23),
-        (-1.26, 0.97, 0.94, 0.22), (-0.76, 0.94, 0.90, 0.22), (-0.75, 0.92, 0.82, 0.22),
-        (-0.55, 0.92, 0.70, 0.22), (0.42, 0.93, 0.68, 0.22), (0.62, 0.94, 0.80, 0.22),
-        (1.10, 0.94, 0.80, 0.22), (1.62, 0.88, 0.72, 0.24), (2.02, 0.78, 0.62, 0.27),
-        (2.26, 0.58, 0.52, 0.31), (2.34, 0.38, 0.44, 0.34),
-    ], ring_n=n, top_exp=0.64, bot_exp=0.56)
-    panel(chassis, (0, 0.205, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.80, 0.030, 2.02), "Carbon")
-    # Cockpit opening and seats
-    chassis.add_obox((0, 0.60, -0.08), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.68, 0.20, 0.56), "Interior")
-    for s in (-1.0, 1.0):
-        # seat back and headrest fairing
-        trim.add_ellipsoid((s * 0.33, 0.80, -0.50), (0.22, 0.16, 0.10), 10, 5, "Leather")
-        paint.add_ellipsoid((s * 0.33, 0.96, -0.66), (0.17, 0.13, 0.26), 11 if detail else 6, 6, "Paint")
-        # roll hoop
-        rod(accent, [(s * 0.33 - 0.17, 0.90, -0.60), (s * 0.33 - 0.15, 1.08, -0.64),
-                     (s * 0.33, 1.14, -0.66), (s * 0.33 + 0.15, 1.08, -0.64),
-                     (s * 0.33 + 0.17, 0.90, -0.60)], [0.028, 0.028, 0.028, 0.028, 0.028], 6, "Alloy")
-        # door cut accent line + handle
-        accent.add_tube([(s * 0.925, 0.78, 0.42), (s * 0.925, 0.68, 0.05), (s * 0.925, 0.72, -0.56)], 0.012, 5, "Accent")
-        # side sill
-        panel(trim, (s * 0.90, 0.25, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.050, 0.035, 0.86), "Carbon")
-        arch_flare(trim, s, 0.945, 0.335, 1.38, 0.435, "Paint", 11 if detail else 6, 0.026)
-        arch_flare(trim, s, 0.965, 0.345, -1.40, 0.445, "Paint", 11 if detail else 6, 0.028)
-        # round headlight in chrome bezel
-        trim.add_cylinder((s * 0.56, 0.585, 2.185), (s * 0.56, 0.585, 2.245), 0.135, 0.125, 12 if detail else 6, "Chrome", caps=False)
-        lights.add_cylinder((s * 0.56, 0.585, 2.20), (s * 0.56, 0.585, 2.255), 0.110, 0.100, 12 if detail else 6, "Headlight", caps=True)
-        # small tail lamps
-        brakes.add_cylinder((s * 0.52, 0.70, -2.17), (s * 0.52, 0.70, -2.22), 0.070, 0.066, 9 if detail else 5, "Brake")
-        # side-exit exhaust pipe ahead of rear wheel
-        trim.add_tube([(s * 0.55, 0.30, 0.55), (s * 0.86, 0.29, 0.48), (s * 1.000, 0.31, 0.42)], [0.040, 0.044, 0.048], 8 if detail else 4, "BrakeDisc", caps=True)
-        accent.add_tube([(s * 0.985, 0.31, 0.43), (s * 1.065, 0.31, 0.385)], 0.054, 8 if detail else 4, "Chrome")
-        add_mirror(trim, glass, s, 0.94, 0.84, 0.42, w=0.070)
-    # Low raked windscreen + chrome frame
-    glass.add_obox((0, 0.93, 0.38), ((1, 0, 0), (0, 0.90, 0.44), (0, -0.44, 0.90)), (0.70, 0.075, 0.014), "Glass", taper=0.90)
-    for s in (-1.0, 1.0):
-        accent.add_tube([(s * 0.70, 0.84, 0.43), (s * 0.68, 1.02, 0.33)], 0.016, 5, "Chrome")
-    accent.add_tube([(-0.68, 1.03, 0.325), (0, 1.04, 0.315), (0.68, 1.03, 0.325)], 0.018, 6, "Chrome")
-    # Twin centre exhaust ports in rear fascia (functional on top of side pipes)
-    panel(chassis, (0, 0.56, -2.18), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.34, 0.10, 0.035), "Carbon")
-    for s in (-1.0, 1.0):
-        accent.add_cylinder((s * 0.17, 0.58, -2.21), (s * 0.17, 0.58, -2.265), 0.060, 0.055, 9 if detail else 5, "Chrome")
-        chassis.add_cylinder((s * 0.17, 0.58, -2.25), (s * 0.17, 0.58, -2.27), 0.045, 0.045, 8 if detail else 4, "Interior")
-    # Rear deck speedster humps / aero deck + small spoiler lip
-    loft(paint, [(-1.30, 0.62, 0.955, 0.90), (-1.65, 0.80, 0.965, 0.88), (-2.02, 0.84, 0.96, 0.87),
-                 (-2.14, 0.80, 0.94, 0.87)], ring_n=12 if detail else 6, top_exp=0.68, bot_exp=0.60)
-    panel(trim, (0, 0.28, -2.08), ((1, 0, 0), (0, 0.95, -0.30), (0, 0.30, 0.95)), (0.68, 0.028, 0.14), "Carbon")
-    panel(trim, (0, 0.185, 2.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.82, 0.024, 0.18), "Carbon")
-    # Bonnet centre stripe
-    accent.add_obox((0, 0.705, 1.48), ((1, 0, 0), (0, 0.95, -0.30), (0, 0.30, 0.95)), (0.12, 0.012, 0.56), "Accent")
-    # Steering wheel
-    accent.add_tube([(-0.13, 0.82, 0.05), (0.13, 0.82, 0.05)], 0.022, 6, "Carbon")
-    trim.add_cylinder((0, 0.77, 0.12), (0, 0.82, 0.05), 0.024, 0.024, 6, "Carbon")
-    r, fz, rz = 0.335, 1.38, -1.40
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.115, "star5", detail), (-0.83, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.115, "star5", detail), (0.83, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.150, "star5", detail), (-0.85, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.150, "star5", detail), (0.85, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.17, 0.58, -2.27), (0.17, 0.58, -2.27))
+    """Sunburst - open-top speedster with twin roll hoops and streamliners."""
+    spec = _car_spec(
+        kind="speedster", L=4.50, w=0.92, g=0.20, fz=1.36, rz=-1.32, wr=0.34, wf=0.125, wrw=0.155,
+        belt_f=0.84, belt_m=0.96, belt_r=0.94, nose_h=0.64, tail_h=0.95, wheel="star5",
+        exhaust="single", tail="twin", ducktail=True, side_blade=True,
+        cab=dict(rear=-0.78, roof_r=-0.6, roof_f=0.0, ws=0.52, rh=1.35, gw=0.80, rw=0.6, bp=None),
+        seat_z=-0.10, mid_z=-0.04,
+    )
+    return _car_core(spec, detail)
 
 
 def build_supercar_viper(detail=True):
-    """Viper Stryker - angular track supercar, roof scoop, tall pylon wing, canards."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 16 if detail else 8
-    # Angular faceted shell (high exponents)
-    loft(paint, [
-        (-2.24, 0.70, 0.70, 0.33), (-2.14, 0.94, 0.80, 0.26), (-1.86, 1.00, 0.86, 0.23),
-        (-1.46, 1.01, 0.83, 0.22), (-0.94, 0.95, 0.76, 0.22), (-0.30, 0.94, 0.69, 0.22),
-        (0.28, 0.96, 0.63, 0.22), (0.86, 0.96, 0.56, 0.22), (1.40, 0.90, 0.48, 0.24),
-        (1.88, 0.80, 0.39, 0.27), (2.18, 0.64, 0.32, 0.31), (2.30, 0.40, 0.27, 0.34),
-    ], ring_n=n, top_exp=0.76, bot_exp=0.66)
-    panel(chassis, (0, 0.20, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.86, 0.03, 2.06), "Carbon")
-    # Faceted canopy
-    loft(glass, [
-        (-0.98, 0.48, 0.78, 0.72), (-0.60, 0.64, 0.98, 0.74), (-0.18, 0.67, 1.04, 0.74),
-        (0.22, 0.63, 1.00, 0.70), (0.58, 0.57, 0.86, 0.63), (0.88, 0.48, 0.66, 0.58),
-    ], ring_n=14 if detail else 7, top_exp=0.80, bot_exp=0.70)
-    panel(paint, (0, 1.045, -0.30), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.32, 0.020, 0.36), "Paint", taper=0.78)
-    # Roof scoop
-    chassis.add_obox((0, 1.085, -0.34), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.15, 0.055, 0.24), "Carbon", taper=0.70)
-    chassis.add_box((0, 1.085, -0.13), (0.10, 0.032, 0.018), "Interior")
-    # Big rear wing on tall uprights
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.46, 1.00, -1.96), ((1, 0, 0), (0, 0.96, -0.28), (0, 0.28, 0.96)), (0.032, 0.26, 0.11), "Carbon", taper=0.72)
-        panel(trim, (s * 0.95, 1.18, -2.04), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.022, 0.145, 0.26), "Carbon")
-        accent.add_box((s * 0.975, 1.18, -2.04), (0.012, 0.10, 0.19), "Accent")
-        # angular side intake + blade
-        panel(trim, (s * 0.93, 0.56, -0.84), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.055, 0.17, 0.24), "Carbon", taper=0.78)
-        accent.add_box((s * 0.992, 0.56, -0.84), (0.010, 0.085, 0.018), "Accent")
-        # side skirt with fin
-        panel(trim, (s * 0.925, 0.23, 0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.050, 0.028, 0.96), "Carbon")
-        panel(trim, (s * 0.975, 0.30, -0.90), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.018, 0.080, 0.11), "Carbon")
-        arch_flare(trim, s, 0.965, 0.345, 1.38, 0.43, "Carbon", 11 if detail else 6, 0.030)
-        arch_flare(trim, s, 0.985, 0.35, -1.30, 0.465, "Carbon", 11 if detail else 6, 0.032)
-        add_mirror(trim, glass, s, 0.92, 0.77, 0.50, w=0.065)
-        # stacked canards on front corners
-        for k in range(2):
-            panel(trim, (s * 0.855, 0.34 + k * 0.06, 2.00), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.13, 0.013, 0.085), "Carbon")
-        # thin vertical headlight slits + accent
-        lights.add_obox((s * 0.66, 0.455, 2.005), ((1, 0, 0), (0, 0.94, -0.34), (0, 0.34, 0.94)), (0.045, 0.090, 0.035), "Headlight", taper=0.66)
-        accent.add_obox((s * 0.70, 0.445, 1.985), ((1, 0, 0), (0, 0.94, -0.34), (0, 0.34, 0.94)), (0.012, 0.075, 0.016), "GlowWhite")
-        # tail lights slim horizontal
-        brakes.add_obox((s * 0.56, 0.635, -2.285), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.19, 0.022, 0.022), "Brake", taper=0.82)
-        # hood louvres
-        for k in range(3):
-            panel(chassis, (s * 0.40, 0.515 - k * 0.008, 1.14 + k * 0.12), ((1, 0, 0), (0, 0.97, -0.24), (0, 0.24, 0.97)), (0.16, 0.012, 0.032), "Carbon")
-        # rear diffuser fins
-        panel(trim, (s * 0.35, 0.24, -2.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.020, 0.095, 0.14), "Carbon")
-    panel(trim, (0, 1.185, -2.05), ((1, 0, 0), (0, 0.97, -0.24), (0, 0.24, 0.97)), (0.94, 0.026, 0.21), "Carbon", taper=0.90)
-    accent.add_obox((0, 1.235, -2.16), ((1, 0, 0), (0, 0.97, -0.24), (0, 0.24, 0.97)), (0.92, 0.012, 0.070), "Accent")
-    panel(trim, (0, 0.185, 2.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.88, 0.026, 0.20), "Carbon")
-    panel(trim, (0, 0.265, -2.11), ((1, 0, 0), (0, 0.94, -0.34), (0, 0.34, 0.94)), (0.78, 0.032, 0.17), "Carbon")
-    brakes.add_box((0, 0.66, -2.30), (0.13, 0.018, 0.02), "Brake")
-    # centre exhaust trio
-    for xo in (-0.09, 0.0, 0.09):
-        accent.add_cylinder((xo, 0.50, -2.22), (xo, 0.50, -2.28), 0.038, 0.044, 8 if detail else 4, "Chrome")
-        chassis.add_cylinder((xo, 0.50, -2.26), (xo, 0.50, -2.29), 0.032, 0.032, 8, "Interior")
-    panel(chassis, (0, 0.50, -2.21), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.16, 0.06, 0.03), "Carbon")
-    r, fz, rz = 0.345, 1.38, -1.30
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.130, "blade6", detail), (-0.84, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.130, "blade6", detail), (0.84, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.165, "blade6", detail), (-0.86, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.165, "blade6", detail), (0.86, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.09, 0.50, -2.30), (0.09, 0.50, -2.30))
+    """Viper - supercar with big side intakes, rear wing and quad exhausts."""
+    spec = _car_spec(
+        kind="super", L=4.72, w=0.96, g=0.18, fz=1.44, rz=-1.36, wr=0.35, wf=0.13, wrw=0.165,
+        belt_f=0.76, belt_m=0.88, belt_r=0.87, nose_h=0.56, tail_h=0.90, wheel="blade6",
+        wing="swan", exhaust="quad", tail="twin", vents=True, side_intake=True, canards=True,
+        cab=dict(rear=-0.95, roof_r=-0.42, roof_f=0.10, ws=0.66, rh=1.27, gw=0.79, rw=0.58, bp=-0.18),
+    )
+    return _car_core(spec, detail)
+
+
 def build_coupe_cobalt(detail=True):
-    """Cobalt 427 - 1960s notchback grand tourer, quad round lamps, chrome bars, whitewalls."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 28 if detail else 8
-    loft(paint, [
-        (-2.38, 0.68, 0.82, 0.36), (-2.30, 0.86, 0.86, 0.31), (-2.02, 0.91, 0.87, 0.27),
-        (-1.55, 0.93, 0.87, 0.25), (-0.90, 0.93, 0.86, 0.24), (-0.20, 0.93, 0.85, 0.24),
-        (0.45, 0.92, 0.83, 0.24), (1.00, 0.91, 0.81, 0.24), (1.55, 0.90, 0.79, 0.25),
-        (2.02, 0.86, 0.78, 0.27), (2.28, 0.78, 0.75, 0.30), (2.40, 0.58, 0.70, 0.35),
-    ], ring_n=n, top_exp=0.60, bot_exp=0.52)
-    # Greenhouse: upright notchback glass house, roof set rearward
-    loft(glass, [
-        (-1.12, 0.44, 0.88, 0.80), (-0.86, 0.60, 1.08, 0.82), (-0.62, 0.66, 1.24, 0.84),
-        (-0.18, 0.67, 1.27, 0.84), (0.18, 0.65, 1.23, 0.83), (0.46, 0.60, 1.05, 0.80),
-        (0.72, 0.52, 0.86, 0.77),
-    ], ring_n=14 if detail else 7, top_exp=0.66, bot_exp=0.58)
-    # Painted roof cap
-    loft(paint, [(-0.78, 0.50, 1.26, 1.20), (-0.58, 0.60, 1.295, 1.19), (-0.18, 0.62, 1.31, 1.19),
-                 (0.20, 0.60, 1.27, 1.17), (0.40, 0.50, 1.13, 1.10)],
-         ring_n=12 if detail else 6, top_exp=0.70, bot_exp=0.60)
-    # Pillars
-    for s in (-1.0, 1.0):
-        rod(paint, [(s * 0.55, 0.86, 0.68), (s * 0.56, 1.22, 0.24), (s * 0.57, 1.25, 0.16)], 0.042, 6, "Paint")
-        rod(paint, [(s * 0.57, 1.24, -0.14), (s * 0.58, 1.10, -0.55), (s * 0.57, 0.86, -1.02)], [0.044, 0.04, 0.035], 6, "Paint")
-        # chrome side spear + rocker trim
-        rod(trim, [(s * 0.938, 0.63, 1.95), (s * 0.945, 0.62, 0.9), (s * 0.945, 0.61, -0.9), (s * 0.94, 0.62, -2.05)],
-            0.014, 5, "Chrome")
-        panel(trim, (s * 0.925, 0.27, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.035, 0.028, 1.62), "Chrome")
-        # wheel arch bright lips
-        arch_flare(trim, s, 0.945, 0.34, 1.42, 0.405, "Chrome", 11 if detail else 6, 0.026)
-        arch_flare(trim, s, 0.955, 0.34, -1.38, 0.415, "Chrome", 11 if detail else 6, 0.026)
-        # hood spear
-        rod(accent, [(s * 0.24, 0.806, 1.98), (s * 0.23, 0.818, 1.4), (s * 0.22, 0.838, 0.8), (s * 0.21, 0.848, 0.48)],
-            0.012, 5, "Chrome")
-        # door handle
-        trim.add_obox((s * 0.945, 0.73, -0.24), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.022, 0.022, 0.085), "Chrome")
-        # front fender vent
-        for k in range(3):
-            panel(accent, (s * 0.925, 0.60, 1.70 - k * 0.075), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.014, 0.014, 0.028), "Chrome")
-    # Chrome grille with dark slats
-    panel(chassis, (0, 0.565, 2.395), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.50, 0.145, 0.035), "Interior", taper=0.94)
-    trim.add_obox((0, 0.565, 2.415), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.53, 0.018, 0.045), "Chrome", taper=0.96)
-    trim.add_obox((0, 0.445, 2.405), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.53, 0.018, 0.040), "Chrome", taper=0.96)
-    trim.add_obox((0, 0.685, 2.395), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.50, 0.018, 0.040), "Chrome", taper=0.96)
-    if detail:
-        for k in range(7):
-            x = -0.36 + k * 0.12
-            trim.add_obox((x, 0.565, 2.428), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.016, 0.125, 0.012), "Chrome")
-        trim.add_obox((0, 0.565, 2.432), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.50, 0.016, 0.012), "Chrome")
-    # Quad round headlights with chrome bezels
-    for s in (-1.0, 1.0):
-        for dx, rr in ((0.575, 0.095), (0.765, 0.082)):
-            trim.add_cylinder((s * dx, 0.585, 2.33), (s * dx, 0.585, 2.39), rr + 0.022, rr + 0.018, 9 if detail else 5, "Chrome")
-            lights.add_cylinder((s * dx, 0.585, 2.375), (s * dx, 0.585, 2.41), rr, rr * 0.94, 9 if detail else 5, "Headlight")
-        # chrome bumper with overriders
-        trim.add_obox((s * 0.52, 0.375, 2.405), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.34, 0.055, 0.060), "Chrome", taper=0.94)
-        trim.add_obox((s * 0.40, 0.39, 2.45), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.030, 0.095, 0.035), "Chrome")
-        # rear chrome bumper
-        trim.add_obox((s * 0.52, 0.42, -2.385), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.34, 0.058, 0.060), "Chrome", taper=0.94)
-        # tail lamps: stacked round lenses in chrome bezel
-        trim.add_obox((s * 0.62, 0.665, -2.365), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.175, 0.085, 0.028), "Chrome")
-        brakes.add_cylinder((s * 0.56, 0.665, -2.35), (s * 0.56, 0.665, -2.405), 0.062, 0.056, 8 if detail else 4, "Brake")
-        brakes.add_cylinder((s * 0.70, 0.665, -2.35), (s * 0.70, 0.665, -2.405), 0.062, 0.056, 8 if detail else 4, "Brake")
-        # rear quarter fins
-        rod(paint, [(s * 0.84, 0.855, -1.45), (s * 0.88, 0.90, -2.05), (s * 0.80, 0.94, -2.34)], [0.036, 0.032, 0.022], 5, "Paint")
-        add_mirror(trim, glass, s, 0.94, 0.87, 0.46, w=0.075)
-    brakes.add_obox((0, 0.71, -2.39), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.20, 0.012, 0.018), "Brake")
-    panel(accent, (0, 0.70, -2.38), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.46, 0.055, 0.016), "Chrome")
-    # Exhaust tips under rear bumper
-    for s in (-1.0, 1.0):
-        pts = [(s * 0.44, 0.30, -1.95), (s * 0.46, 0.29, -2.28), (s * 0.47, 0.29, -2.44)]
-        trim.add_tube(pts, [0.046, 0.050, 0.054], 7 if detail else 4, "BrakeDisc", caps=True)
-        accent.add_tube([(s * 0.47, 0.29, -2.42), (s * 0.47, 0.29, -2.47)], 0.057, 7 if detail else 4, "Chrome", caps=True)
-    # Small rear chrome deck strips
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.30, 0.868, -1.65), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.022, 0.012, 0.52), "Chrome")
-    # Wheels: classic dish rims with whitewall bands
-    r, fz, rz = 0.345, 1.42, -1.38
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.115, "dish", detail, whitewall=True, badged=True), (-0.82, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.115, "dish", detail, whitewall=True, badged=True), (0.82, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.140, "dish", detail, whitewall=True, badged=True), (-0.84, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.140, "dish", detail, whitewall=True, badged=True), (0.84, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.47, 0.29, -2.46), (0.47, 0.29, -2.46))
+    """Cobalt - sleek coupe with aero wheels and long fastback."""
+    spec = _car_spec(
+        kind="coupe", L=4.55, w=0.91, g=0.22, fz=1.38, rz=-1.33, wr=0.335, wf=0.125, wrw=0.15,
+        belt_f=0.83, belt_m=0.96, belt_r=0.94, nose_h=0.64, tail_h=0.97, wheel="aero",
+        exhaust="dual", tail="bar", ducktail=True,
+        cab=dict(rear=-1.02, roof_r=-0.52, roof_f=0.12, ws=0.70, rh=1.36, gw=0.77, rw=0.59, bp=-0.12),
+    )
+    return _car_core(spec, detail)
 
 
 def build_muscle_inferno(detail=True):
-    """Inferno 454 - long-hood muscle coupe, hood scoop, quad pipes, pedestal ducktail."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 28 if detail else 8
-    loft(paint, [
-        (-2.36, 0.84, 0.88, 0.32), (-2.26, 0.95, 0.90, 0.28), (-1.90, 0.97, 0.88, 0.25),
-        (-1.34, 0.97, 0.86, 0.24), (-0.72, 0.96, 0.86, 0.24), (-0.05, 0.96, 0.87, 0.24),
-        (0.62, 0.96, 0.88, 0.24), (1.20, 0.96, 0.89, 0.24), (1.78, 0.95, 0.89, 0.25),
-        (2.16, 0.93, 0.86, 0.27), (2.36, 0.86, 0.82, 0.31), (2.44, 0.66, 0.76, 0.36),
-    ], ring_n=n, top_exp=0.72, bot_exp=0.58)
-    # Cabin: low fastback roof, thick B pillar
-    loft(glass, [
-        (-1.36, 0.46, 0.88, 0.80), (-1.06, 0.60, 1.04, 0.82), (-0.72, 0.66, 1.22, 0.84),
-        (-0.35, 0.67, 1.27, 0.84), (0.05, 0.64, 1.22, 0.83), (0.42, 0.58, 1.02, 0.80),
-        (0.66, 0.48, 0.86, 0.77),
-    ], ring_n=14 if detail else 7, top_exp=0.66, bot_exp=0.58)
-    loft(paint, [(-0.82, 0.48, 1.06, 1.00), (-0.64, 0.62, 1.245, 1.19), (-0.32, 0.64, 1.295, 1.19),
-                 (0.04, 0.60, 1.24, 1.14), (0.24, 0.48, 1.10, 1.07)],
-         ring_n=12 if detail else 6, top_exp=0.72, bot_exp=0.62)
-    for s in (-1.0, 1.0):
-        rod(paint, [(s * 0.53, 0.86, 0.62), (s * 0.55, 1.19, 0.20), (s * 0.56, 1.23, 0.06)], 0.044, 6, "Paint")
-        rod(paint, [(s * 0.56, 1.23, -0.05), (s * 0.58, 1.06, -0.58), (s * 0.56, 0.86, -1.20)], [0.046, 0.042, 0.035], 6, "Paint")
-        # twin racing stripes over hood / roof / deck (accent panels hugging top)
-        panel(accent, (s * 0.105, 0.900, 1.32), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.052, 0.010, 0.70), "Accent")
-        panel(accent, (s * 0.105, 0.888, -1.62), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.052, 0.010, 0.58), "Accent")
-        # side stripe + lower rocker
-        panel(accent, (s * 0.962, 0.585, -0.05), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.014, 0.075, 1.86), "Accent")
-        panel(trim, (s * 0.955, 0.28, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.045, 0.045, 1.55), "Carbon")
-        # fender vents behind front wheel
-        for k in range(3):
-            panel(chassis, (s * 0.965, 0.64, 0.82 - k * 0.085), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.014, 0.030, 0.022), "Carbon")
-        # wheel arch lips
-        arch_flare(paint, s, 0.968, 0.35, 1.42, 0.425, "Paint", 11 if detail else 6, 0.034)
-        arch_flare(paint, s, 0.974, 0.355, -1.34, 0.445, "Paint", 11 if detail else 6, 0.036)
-        add_mirror(trim, glass, s, 0.955, 0.86, 0.40, w=0.082)
-    # Hood scoop with forward-facing intake
-    panel(paint, (0, 0.935, 1.28), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.25, 0.075, 0.56), "Paint", taper=0.86)
-    panel(chassis, (0, 0.93, 1.815), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.19, 0.052, 0.035), "Interior")
-    panel(trim, (0, 0.985, 1.83), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.22, 0.016, 0.03), "Carbon")
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.185, 0.94, 1.30), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.018, 0.062, 0.54), "Carbon")
-    # Front fascia: blacked-out grille, round quad lamps, splitter
-    panel(chassis, (0, 0.605, 2.425), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.64, 0.14, 0.04), "Interior", taper=0.92)
-    panel(trim, (0, 0.755, 2.40), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.66, 0.020, 0.035), "Carbon")
-    panel(trim, (0, 0.455, 2.405), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.70, 0.022, 0.035), "Carbon")
-    for s in (-1.0, 1.0):
-        for dx in (0.60, 0.76):
-            trim.add_cylinder((s * dx, 0.615, 2.39), (s * dx, 0.615, 2.435), 0.098, 0.090, 9 if detail else 5, "Carbon")
-            lights.add_cylinder((s * dx, 0.615, 2.42), (s * dx, 0.615, 2.45), 0.082, 0.074, 9 if detail else 5, "Headlight")
-        panel(trim, (s * 0.52, 0.20, 2.28), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.34, 0.026, 0.22), "Carbon")
-        # rear tail lamps: three vertical bars per side in black panel
-        panel(chassis, (s * 0.63, 0.665, -2.345), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.21, 0.105, 0.035), "Interior")
-        for k in (-1, 0, 1):
-            brakes.add_obox((s * (0.63 + k * 0.115), 0.665, -2.375), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.030, 0.090, 0.020), "Brake")
-    brakes.add_obox((0, 0.665, -2.36), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.17, 0.022, 0.018), "Brake")
-    # Rear pedestal ducktail spoiler
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.60, 0.955, -2.14), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.045, 0.070, 0.12), "Carbon", taper=0.8)
-    panel(paint, (0, 0.995, -2.22), ((1, 0, 0), (0, 0.985, 0.17), (0, -0.17, 0.985)), (0.88, 0.028, 0.19), "Paint", taper=0.90)
-    panel(trim, (0, 0.975, -2.37), ((1, 0, 0), (0, 0.985, 0.17), (0, -0.17, 0.985)), (0.86, 0.012, 0.035), "Carbon")
-    # Diffuser + quad chrome exhaust tips
-    panel(trim, (0, 0.27, -2.20), ((1, 0, 0), (0, 0.94, -0.34), (0, 0.34, 0.94)), (0.78, 0.035, 0.17), "Carbon")
-    for s in (-1.0, 1.0):
-        for dx in (0.40, 0.53):
-            pts = [(s * dx, 0.31, -1.80), (s * dx, 0.31, -2.24), (s * dx, 0.31, -2.44)]
-            trim.add_tube(pts, [0.050, 0.054, 0.058], 7 if detail else 4, "BrakeDisc", caps=True)
-            accent.add_tube([(s * dx, 0.31, -2.40), (s * dx, 0.31, -2.47)], 0.061, 7 if detail else 4, "Chrome", caps=True)
-    # Wheels: deep-dish magnum mesh with fat rear tires
-    r, fz, rz = 0.355, 1.42, -1.34
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.125, "mesh9", detail, badged=True), (-0.86, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.125, "mesh9", detail, badged=True), (0.86, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.175, "mesh9", detail, badged=True), (-0.87, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.175, "mesh9", detail, badged=True), (0.87, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.52, 0.31, -2.45), (0.52, 0.31, -2.45))
+    """Inferno - classic muscle coupe: scoop, twin stripes, fat rear tyres."""
+    spec = _car_spec(
+        kind="muscle", L=4.80, w=0.96, g=0.24, fz=1.45, rz=-1.35, wr=0.35, rr=0.375, wf=0.135, wrw=0.185,
+        belt_f=0.86, belt_m=0.96, belt_r=0.94, nose_h=0.72, tail_h=0.97, wheel="dish",
+        exhaust="dual", tail="twin", scoop=True, stripes=True, ducktail=True, push_r=0.115, push_f=0.08,
+        cab=dict(rear=-1.15, roof_r=-0.72, roof_f=0.02, ws=0.62, rh=1.38, gw=0.80, rw=0.64, bp=-0.22),
+    )
+    return _car_core(spec, detail)
 
 
 def build_hypercar_polaris(detail=True):
-    """Polaris LM - closed-cockpit Le Mans prototype, bubble canopy, shark fin, low wing."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 28 if detail else 8
-    loft(paint, [
-        (-2.56, 0.84, 0.62, 0.22), (-2.46, 0.95, 0.68, 0.18), (-2.08, 0.97, 0.70, 0.16),
-        (-1.42, 0.97, 0.68, 0.15), (-0.82, 0.90, 0.66, 0.15), (-0.15, 0.88, 0.68, 0.15),
-        (0.48, 0.90, 0.66, 0.15), (1.08, 0.93, 0.62, 0.15), (1.48, 0.95, 0.58, 0.16),
-        (2.02, 0.91, 0.52, 0.18), (2.38, 0.82, 0.45, 0.21), (2.58, 0.58, 0.38, 0.26),
-    ], ring_n=n, top_exp=0.78, bot_exp=0.56)
-    # Bubble canopy: wrap-around screen + roof bubble
-    loft(glass, [
-        (-1.04, 0.34, 0.69, 0.62), (-0.82, 0.50, 0.91, 0.64), (-0.42, 0.58, 1.04, 0.65),
-        (0.10, 0.58, 1.05, 0.64), (0.52, 0.50, 0.92, 0.60), (0.86, 0.36, 0.70, 0.55),
-    ], ring_n=16 if detail else 7, top_exp=0.72, bot_exp=0.58)
-    # Roof spine and roof air scoop
-    loft(paint, [(-0.62, 0.20, 1.03, 0.98), (-0.24, 0.26, 1.085, 1.03), (0.12, 0.25, 1.075, 1.02),
-                 (0.38, 0.18, 0.97, 0.93)], ring_n=9 if detail else 4, top_exp=0.74, bot_exp=0.62)
-    panel(paint, (0, 1.115, -0.10), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.17, 0.055, 0.26), "Paint", taper=0.82)
-    panel(chassis, (0, 1.095, 0.165), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.135, 0.040, 0.022), "Interior")
-    # Shark fin from canopy to rear deck
-    loft(paint, [(-2.42, 0.016, 1.02, 0.64), (-1.90, 0.024, 1.04, 0.66), (-1.30, 0.034, 1.03, 0.68),
-                 (-0.75, 0.060, 0.98, 0.68)], ring_n=6 if detail else 4, top_exp=0.85, bot_exp=0.62)
-    # Bulging fender pods over both axles
-    for s in (-1.0, 1.0):
-        for zc, rx, ry, rz in ((1.48, 0.265, 0.19, 0.50), (-1.42, 0.275, 0.22, 0.56)):
-            paint.add_ellipsoid((s * 0.77, 0.555, zc), (rx, ry, rz), 11 if detail else 6, 6 if detail else 3, "Paint")
-        # arch flares
-        arch_flare(trim, s, 0.955, 0.32, 1.48, 0.425, "Carbon", 11 if detail else 6, 0.030)
-        arch_flare(trim, s, 0.965, 0.32, -1.42, 0.455, "Carbon", 11 if detail else 6, 0.032)
-        # dive planes and vortex strakes
-        panel(trim, (s * 1.02, 0.33, 2.18), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.10, 0.016, 0.075), "Carbon")
-        panel(trim, (s * 1.00, 0.40, 2.06), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.085, 0.014, 0.060), "Carbon")
-        panel(accent, (s * 0.985, 0.45, 0.55), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.012, 0.040, 0.52), "Accent")
-        # vertical endplate on rear wing
-        panel(trim, (s * 0.94, 0.89, -2.42), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.022, 0.16, 0.19), "Carbon")
-        rod(trim, [(s * 0.50, 0.66, -2.22), (s * 0.52, 0.83, -2.38)], 0.026, 6, "Carbon")
-        # side louver slots
-        for k in range(4):
-            panel(chassis, (s * 0.955, 0.48, -0.72 - k * 0.10), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.016, 0.045, 0.022), "Carbon")
-        add_mirror(trim, glass, s, 0.82, 0.84, 0.44, w=0.062)
-    # Low full-width rear wing with twin elements
-    panel(trim, (0, 0.865, -2.44), ((1, 0, 0), (0, 0.98, -0.20), (0, 0.20, 0.98)), (0.88, 0.022, 0.17), "Carbon", taper=0.92)
-    panel(accent, (0, 0.915, -2.585), ((1, 0, 0), (0, 0.98, -0.20), (0, 0.20, 0.98)), (0.86, 0.010, 0.045), "Carbon")
-    # Wide front splitter with twin canards and central tunnel
-    panel(trim, (0, 0.185, 2.24), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.88, 0.024, 0.22), "Carbon", taper=0.94)
-    # Rear diffuser with tall strakes
-    panel(trim, (0, 0.28, -2.46), ((1, 0, 0), (0, 0.92, -0.39), (0, 0.39, 0.92)), (0.90, 0.035, 0.22), "Carbon")
-    for k in range(5):
-        x = -0.64 + k * 0.32
-        panel(trim, (x, 0.235, -2.50), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.016, 0.11, 0.20), "Carbon")
-    # Sliced LED headlight slits on fender tops, brake light bar + end stacks
-    for s in (-1.0, 1.0):
-        lights.add_obox((s * 0.80, 0.615, 2.02), ((1, 0, 0), (0, 0.92, -0.38), (0, 0.38, 0.92)), (0.17, 0.022, 0.11), "Headlight", taper=0.66)
-        accent.add_obox((s * 0.88, 0.63, 1.95), ((1, 0, 0), (0, 0.92, -0.38), (0, 0.38, 0.92)), (0.024, 0.012, 0.10), "GlowWhite")
-        brakes.add_obox((s * 0.68, 0.735, -2.575), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.18, 0.022, 0.020), "Brake")
-    brakes.add_obox((0, 0.745, -2.56), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.10, 0.016, 0.020), "Brake")
-    # Mirrors + exhaust outlets
-    for s in (-1.0, 1.0):
-        accent.add_cylinder((s * 0.22, 0.56, -2.50), (s * 0.22, 0.56, -2.60), 0.048, 0.042, 8 if detail else 4, "Carbon")
-    r, fz, rz = 0.32, 1.48, -1.42
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.135, "aero", detail), (-0.88, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.135, "aero", detail), (0.88, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.170, "aero", detail), (-0.90, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.170, "aero", detail), (0.90, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.22, 0.56, -2.62), (0.22, 0.56, -2.62))
+    """Polaris - ice hypercar: big wing, quad exhausts, roof scoop and fin."""
+    spec = _car_spec(
+        kind="hyper", L=4.80, w=0.99, g=0.16, fz=1.47, rz=-1.39, wr=0.34, wf=0.14, wrw=0.175,
+        belt_f=0.75, belt_m=0.87, belt_r=0.87, nose_h=0.52, tail_h=0.89, wheel="aero",
+        wing="big", exhaust="quad", tail="bar", vents=True, canards=True, side_blade=True, roof_scoop=True,
+        top_exp=0.68, mid_z=-0.04, push_f=0.085, push_r=0.11,
+        cab=dict(rear=-0.82, roof_r=-0.30, roof_f=0.12, ws=0.68, rh=1.25, gw=0.77, rw=0.55, bp=None),
+    )
+    return _car_core(spec, detail)
 
 
 def build_supercar_ronin(detail=True):
-    """Ronin GT-R - widebody JDM coupe, tall GT wing, side exit pipes, vented fenders."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 28 if detail else 8
-    loft(paint, [
-        (-2.34, 0.82, 0.86, 0.33), (-2.24, 0.96, 0.90, 0.29), (-1.86, 1.00, 0.91, 0.26),
-        (-1.34, 1.00, 0.90, 0.25), (-0.72, 0.99, 0.90, 0.24), (-0.05, 0.99, 0.89, 0.24),
-        (0.62, 0.99, 0.87, 0.24), (1.16, 0.98, 0.84, 0.24), (1.72, 0.95, 0.78, 0.25),
-        (2.10, 0.88, 0.70, 0.27), (2.30, 0.72, 0.62, 0.31), (2.38, 0.50, 0.55, 0.35),
-    ], ring_n=n, top_exp=0.68, bot_exp=0.56)
-    # Greenhouse: raked coupe
-    loft(glass, [
-        (-1.16, 0.42, 0.90, 0.82), (-0.86, 0.58, 1.08, 0.84), (-0.54, 0.65, 1.25, 0.86),
-        (-0.14, 0.66, 1.29, 0.86), (0.22, 0.62, 1.20, 0.84), (0.52, 0.55, 1.01, 0.80),
-        (0.78, 0.44, 0.84, 0.77),
-    ], ring_n=14 if detail else 7, top_exp=0.66, bot_exp=0.58)
-    loft(paint, [(-0.80, 0.46, 1.09, 1.04), (-0.56, 0.60, 1.255, 1.20), (-0.16, 0.62, 1.31, 1.20),
-                 (0.18, 0.58, 1.24, 1.15), (0.34, 0.46, 1.10, 1.07)],
-         ring_n=12 if detail else 6, top_exp=0.72, bot_exp=0.62)
-    for s in (-1.0, 1.0):
-        rod(paint, [(s * 0.54, 0.86, 0.72), (s * 0.55, 1.20, 0.24), (s * 0.56, 1.26, 0.10)], 0.040, 6, "Paint")
-        rod(paint, [(s * 0.56, 1.27, -0.04), (s * 0.58, 1.08, -0.56), (s * 0.57, 0.90, -1.06)], [0.044, 0.040, 0.034], 6, "Paint")
-        # widebody bolt-on fender flares (blocky, carbon bolts)
-        panel(paint, (s * 1.01, 0.66, 1.40), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.075, 0.160, 0.38), "Paint", taper=0.82)
-        panel(paint, (s * 1.02, 0.67, -1.32), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.080, 0.175, 0.42), "Paint", taper=0.82)
-        arch_flare(trim, s, 1.055, 0.34, 1.40, 0.44, "Carbon", 11 if detail else 6, 0.028)
-        arch_flare(trim, s, 1.07, 0.34, -1.32, 0.46, "Carbon", 11 if detail else 6, 0.030)
-        # vents on front fender top (dark slats)
-        for k in range(3):
-            panel(chassis, (s * 0.86, 0.795, 1.06 + k * 0.085), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.075, 0.014, 0.028), "Carbon")
-        # side skirt with accent blade
-        panel(trim, (s * 0.965, 0.255, -0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.075, 0.035, 0.82), "Carbon")
-        panel(accent, (s * 1.035, 0.245, -0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.014, 0.022, 0.78), "Accent")
-        # side exit exhaust with heat shield ahead of rear wheel
-        panel(chassis, (s * 0.945, 0.40, -0.70), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.040, 0.085, 0.24), "Carbon")
-        trim.add_tube([(s * 0.86, 0.40, -0.64), (s * 0.99, 0.40, -0.68), (s * 1.03, 0.40, -0.70)], [0.060, 0.064, 0.068], 8 if detail else 4, "BrakeDisc", caps=True)
-        accent.add_tube([(s * 1.015, 0.40, -0.695), (s * 1.045, 0.40, -0.705)], 0.072, 8 if detail else 4, "Chrome", caps=True)
-        # front bumper canards
-        panel(trim, (s * 0.86, 0.42, 2.14), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.11, 0.016, 0.07), "Carbon")
-        panel(trim, (s * 0.86, 0.30, 2.20), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.10, 0.016, 0.065), "Carbon")
-        # sharp headlights and circular quad tail lamps
-        lights.add_obox((s * 0.62, 0.625, 2.205), ((1, 0, 0), (0, 0.92, -0.38), (0, 0.38, 0.92)), (0.16, 0.022, 0.095), "Headlight", taper=0.70)
-        accent.add_obox((s * 0.72, 0.645, 2.15), ((1, 0, 0), (0, 0.92, -0.38), (0, 0.38, 0.92)), (0.025, 0.012, 0.085), "GlowWhite")
-        for dx in (0.50, 0.71):
-            trim.add_cylinder((s * dx, 0.685, -2.33), (s * dx, 0.685, -2.385), 0.085, 0.078, 9 if detail else 5, "Carbon")
-            brakes.add_cylinder((s * dx, 0.685, -2.365), (s * dx, 0.685, -2.405), 0.068, 0.060, 9 if detail else 5, "Brake")
-        add_mirror(trim, glass, s, 0.97, 0.86, 0.46, w=0.080)
-    # Front bumper: big carbon mouth + splitter
-    panel(chassis, (0, 0.42, 2.365), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.46, 0.17, 0.035), "Interior", taper=0.86)
-    panel(trim, (0, 0.24, 2.24), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.86, 0.028, 0.24), "Carbon", taper=0.94)
-    for k in range(5):
-        x = -0.36 + k * 0.18
-        panel(chassis, (x, 0.42, 2.39), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.012, 0.145, 0.020), "Carbon")
-    # Hood vents
-    for s in (-1.0, 1.0):
-        panel(chassis, (s * 0.34, 0.735, 1.38), ((1, 0, 0), (0, 0.95, -0.32), (0, 0.32, 0.95)), (0.13, 0.014, 0.20), "Carbon")
-        panel(accent, (s * 0.34, 0.748, 1.38), ((1, 0, 0), (0, 0.95, -0.32), (0, 0.32, 0.95)), (0.08, 0.006, 0.012), "Accent")
-    # Tall GT wing on sword uprights
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.62, 1.17, -2.20), ((1, 0, 0), (0, 0.98, -0.20), (0, 0.20, 0.98)), (0.032, 0.26, 0.105), "Carbon", taper=0.86)
-        panel(accent, (s * 0.955, 1.19, -2.29), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.020, 0.095, 0.215), "Accent")
-    panel(trim, (0, 1.40, -2.30), ((1, 0, 0), (0, 0.97, 0.24), (0, -0.24, 0.97)), (0.95, 0.030, 0.195), "Carbon", taper=0.92)
-    panel(accent, (0, 1.44, -2.435), ((1, 0, 0), (0, 0.97, 0.24), (0, -0.24, 0.97)), (0.93, 0.012, 0.050), "Accent")
-    # Rear diffuser, plate recess, exhaust anchors at side exits
-    panel(trim, (0, 0.30, -2.28), ((1, 0, 0), (0, 0.94, -0.34), (0, 0.34, 0.94)), (0.80, 0.036, 0.16), "Carbon")
-    for k in range(4):
-        x = -0.48 + k * 0.32
-        panel(trim, (x, 0.27, -2.33), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.016, 0.08, 0.14), "Carbon")
-    panel(chassis, (0, 0.52, -2.33), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.22, 0.075, 0.022), "Interior")
-    panel(glass, (0, 0.52, -2.352), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.19, 0.060, 0.012), "Trim")
-    # Wheels: deep-dish bronze split spokes
-    r, fz, rz = 0.34, 1.40, -1.32
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.135, "dish", detail, badged=True), (-0.94, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.135, "dish", detail, badged=True), (0.94, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.180, "dish", detail, badged=True), (-0.95, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.180, "dish", detail, badged=True), (0.95, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-1.03, 0.40, -0.72), (1.03, 0.40, -0.72))
+    """Ronin - clean Japanese supercar silhouette, swan-neck wing."""
+    spec = _car_spec(
+        kind="super", L=4.66, w=0.95, g=0.19, fz=1.42, rz=-1.35, wr=0.345, wf=0.13, wrw=0.16,
+        belt_f=0.77, belt_m=0.90, belt_r=0.89, nose_h=0.57, tail_h=0.91, wheel="mesh9",
+        wing="swan", exhaust="quad", tail="bar", vents=True, side_blade=True, side_intake=True,
+        cab=dict(rear=-0.90, roof_r=-0.40, roof_f=0.06, ws=0.63, rh=1.30, gw=0.78, rw=0.58, bp=-0.20),
+    )
+    return _car_core(spec, detail)
 
 
 def build_speedster_retro(detail=True):
-    """Retro 88 - 1980s wedge Targa, pop-up lamps, louvred engine cover, full-width tail bar."""
-    paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 28 if detail else 8
-    loft(paint, [
-        (-2.38, 0.76, 0.82, 0.30), (-2.30, 0.92, 0.84, 0.26), (-1.96, 0.94, 0.86, 0.23),
-        (-1.38, 0.94, 0.86, 0.22), (-0.70, 0.93, 0.86, 0.22), (-0.05, 0.92, 0.82, 0.22),
-        (0.62, 0.91, 0.72, 0.22), (1.22, 0.90, 0.62, 0.22), (1.80, 0.88, 0.55, 0.23),
-        (2.22, 0.82, 0.50, 0.25), (2.42, 0.66, 0.46, 0.29), (2.50, 0.44, 0.42, 0.34),
-    ], ring_n=n, top_exp=0.84, bot_exp=0.62)
-    # Targa greenhouse: raked screen, removable roof panel, rear buttresses
-    loft(glass, [
-        (-0.86, 0.40, 0.88, 0.82), (-0.62, 0.58, 1.04, 0.84), (-0.36, 0.64, 1.14, 0.85),
-        (0.02, 0.63, 1.14, 0.84), (0.34, 0.58, 1.04, 0.82), (0.66, 0.52, 0.88, 0.78),
-        (0.90, 0.44, 0.72, 0.66),
-    ], ring_n=14 if detail else 7, top_exp=0.80, bot_exp=0.62)
-    # Targa bar (roll hoop) across the roof behind seats, painted with accent band
-    panel(paint, (0, 1.115, -0.44), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.68, 0.060, 0.085), "Paint", taper=0.90)
-    panel(trim, (0, 1.10, -0.525), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.60, 0.050, 0.022), "Carbon")
-    panel(accent, (0, 1.185, -0.44), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.60, 0.014, 0.050), "Accent")
-    for s in (-1.0, 1.0):
-        panel(paint, (s * 0.68, 1.07, -0.44), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.045, 0.075, 0.090), "Paint")
-        rod(paint, [(s * 0.55, 0.86, 0.88), (s * 0.56, 1.12, 0.30)], 0.038, 6, "Paint")
-        # roof rail
-        panel(paint, (s * 0.64, 1.12, -0.08), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.030, 0.028, 0.34), "Paint")
-        # louvred rear engine cover groups on rear glass/deck
-        for k in range(6):
-            z = -0.66 - k * 0.135
-            y = 1.035 - k * 0.035
-            panel(trim, (0, y, z), ((1, 0, 0), (0, 0.96, 0.28), (0, -0.28, 0.96)), (0.48, 0.016, 0.050), "Carbon", taper=0.94)
-        # side strakes (4 horizontal intake blades ahead of rear wheel)
-        for k in range(4):
-            panel(chassis, (s * 0.955, 0.46 + k * 0.075, -0.72), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.020, 0.016, 0.20), "Carbon")
-        panel(accent, (s * 0.958, 0.60, -0.72), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.012, 0.012, 0.21), "Accent")
-        # lower body accent beltline
-        panel(accent, (s * 0.932, 0.385, 0.0), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.012, 0.030, 1.86), "Accent")
-        # front air dam intakes and rear quarter intakes
-        panel(chassis, (s * 0.56, 0.30, 2.36), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.22, 0.065, 0.05), "Interior", taper=0.82)
-        panel(chassis, (s * 0.77, 0.52, -1.90), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.024, 0.12, 0.24), "Interior", taper=0.86)
-        # pop-up headlight pods raised, with rectangular lenses
-        panel(paint, (s * 0.55, 0.575, 2.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.165, 0.062, 0.135), "Paint", taper=0.86)
-        lights.add_obox((s * 0.55, 0.615, 2.158), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.135, 0.038, 0.015), "Headlight")
-        panel(trim, (s * 0.55, 0.575, 2.168), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.158, 0.052, 0.012), "Carbon")
-        # amber corner indicators
-        accent.add_obox((s * 0.80, 0.42, 2.345), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.065, 0.030, 0.025), "Accent")
-        arch_flare(trim, s, 0.935, 0.33, 1.42, 0.40, "Carbon", 9 if detail else 5, 0.022)
-        arch_flare(trim, s, 0.945, 0.33, -1.36, 0.41, "Carbon", 9 if detail else 5, 0.024)
-        add_mirror(trim, glass, s, 0.90, 0.86, 0.64, w=0.070)
-    # Hood louvres near the screen
-    for k in range(4):
-        panel(chassis, (0, 0.745, 1.36 - k * 0.105), ((1, 0, 0), (0, 0.94, -0.34), (0, 0.34, 0.94)), (0.40, 0.014, 0.030), "Carbon")
-    # Front wedge bumper, splitter, lower lip
-    panel(trim, (0, 0.30, 2.34), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.82, 0.075, 0.12), "Carbon", taper=0.88)
-    panel(trim, (0, 0.18, 2.30), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.86, 0.026, 0.24), "Carbon")
-    panel(trim, (0, 0.18, -2.26), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.80, 0.026, 0.20), "Carbon")
-    # Full-width rear light bar + black surround
-    panel(chassis, (0, 0.66, -2.36), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.84, 0.10, 0.035), "Interior", taper=0.94)
-    brakes.add_obox((0, 0.66, -2.39), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.79, 0.052, 0.024), "Brake", taper=0.94)
-    for s in (-1.0, 1.0):
-        accent.add_obox((s * 0.60, 0.66, -2.405), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.16, 0.022, 0.012), "GlowWhite")
-    # Rear spoiler lip + engine deck vents
-    panel(paint, (0, 0.895, -2.26), ((1, 0, 0), (0, 0.94, 0.34), (0, -0.34, 0.94)), (0.86, 0.032, 0.17), "Paint", taper=0.92)
-    panel(trim, (0, 0.955, -2.30), ((1, 0, 0), (0, 0.94, 0.34), (0, -0.34, 0.94)), (0.80, 0.016, 0.06), "Carbon")
-    for k in range(4):
-        panel(trim, (0, 0.855, -1.82 - k * 0.10), ((1, 0, 0), (0, 0.98, 0.20), (0, -0.20, 0.98)), (0.40, 0.012, 0.028), "Carbon")
-    # Exhausts: twin centre pipes in rear valance
-    for s in (-1.0, 1.0):
-        pts = [(s * 0.20, 0.33, -1.95), (s * 0.21, 0.34, -2.30), (s * 0.22, 0.34, -2.44)]
-        trim.add_tube(pts, [0.048, 0.052, 0.056], 7 if detail else 4, "BrakeDisc", caps=True)
-        accent.add_tube([(s * 0.22, 0.34, -2.42), (s * 0.22, 0.34, -2.47)], 0.059, 7 if detail else 4, "Chrome", caps=True)
-    # Wheels: turbofan aero discs with accent ring
-    r, fz, rz = 0.33, 1.42, -1.36
-    wheels = [
-        ("Wheel_FL", wheel_mesh(r, 0.120, "turbine11", detail), (-0.86, r, fz)),
-        ("Wheel_FR", wheel_mesh(r, 0.120, "turbine11", detail), (0.86, r, fz)),
-        ("Wheel_RL", wheel_mesh(r, 0.155, "turbine11", detail), (-0.88, r, rz)),
-        ("Wheel_RR", wheel_mesh(r, 0.155, "turbine11", detail), (0.88, r, rz)),
-    ]
-    return pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels,
-                    (-0.22, 0.34, -2.46), (0.22, 0.34, -2.46))
+    """Retro - 60s roadster with chrome bumpers, round lamps and whitewall tyres."""
+    spec = _car_spec(
+        kind="retro", L=4.42, w=0.89, g=0.22, fz=1.33, rz=-1.30, wr=0.33, wf=0.115, wrw=0.145,
+        belt_f=0.84, belt_m=0.97, belt_r=0.95, nose_h=0.66, tail_h=0.98, wheel="wire",
+        exhaust="single", tail="round", chrome=True, vents=True, whitewall=True, paint_arches=False,
+        push_f=0.065, push_r=0.085,
+        cab=dict(rear=-1.10, roof_r=-0.65, roof_f=0.05, ws=0.66, rh=1.40, gw=0.76, rw=0.60, bp=-0.20),
+    )
+    return _car_core(spec, detail)
 
 
 
@@ -1192,8 +974,10 @@ def _sport_fork(fork, sides, wr, fz, pivot, steer_y, steer_z, *, upper="Trim", l
                       (0.038, 0.058, 0.044), "Trim", taper=0.8)
         fork.add_tube([(s * 0.100, top_y, top_z), (s * 0.098, top_y + 0.022, top_z - 0.018)], 0.027, 6, cap, caps=True)
     fork.add_obox((0, top_y, top_z + 0.003), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (clamp_hw, 0.020, 0.052), "Trim", taper=0.9)
-    fork.add_obox((0, top_y - 0.130, top_z + 0.125), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (clamp_hw, 0.018, 0.050), "Trim", taper=0.9)
-    fork.add_tube([(0, top_y, top_z + 0.004), (0, top_y - 0.142, top_z + 0.132)], 0.032, 6, "Chrome", caps=True)
+    clamp_y = top_y - 0.130
+    clamp_z = top_z + (mid_z - top_z) * (0.130 / max(1e-6, top_y - mid_y))
+    fork.add_obox((0, clamp_y, clamp_z), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (clamp_hw, 0.018, 0.050), "Trim", taper=0.9)
+    fork.add_tube([(0, top_y, top_z + 0.004), (0, clamp_y, clamp_z)], 0.032, 6, "Chrome", caps=True)
 
 
 def _bike_frame_ancillaries(chassis, trim, wr, rz, pivot_z, detail, peg_z=-0.08, swing_z=-0.16, swing_y=0.48,
@@ -1222,798 +1006,735 @@ def _bike_frame_ancillaries(chassis, trim, wr, rz, pivot_z, detail, peg_z=-0.08,
     add_fender(trim, rz, wr, wr, 140.0, 208.0, 0.080, "Carbon", thick=0.018, r_off=0.022, n=6 if detail else 4)
 
 
-def build_superbike_ninja(detail=True):
-    """Apex Ninja - sharp full-fairing inline-four superbike, twin slit LEDs, underseat can."""
+# ---------------------------------------------------------------------------
+# The 10 player bikes - shared parametric cores with per-model silhouette
+# ---------------------------------------------------------------------------
+_SPORT_BODY = [
+    (-0.330, 0.080, 0.846, 0.676), (-0.250, 0.126, 0.846, 0.620),
+    (-0.120, 0.154, 0.852, 0.560), (0.000, 0.170, 0.874, 0.534),
+    (0.140, 0.188, 0.902, 0.520), (0.280, 0.210, 0.930, 0.506),
+    (0.395, 0.224, 0.957, 0.498), (0.470, 0.224, 0.960, 0.532),
+    (0.570, 0.216, 0.948, 0.590), (0.680, 0.196, 0.922, 0.630),
+    (0.800, 0.162, 0.876, 0.672), (0.900, 0.118, 0.836, 0.694),
+    (0.975, 0.072, 0.798, 0.712), (1.030, 0.024, 0.772, 0.726),
+]
+_SPORT_TAIL = [
+    (-0.990, 0.026, 0.962, 0.902), (-0.900, 0.068, 0.940, 0.846),
+    (-0.760, 0.100, 0.900, 0.792), (-0.580, 0.126, 0.858, 0.742),
+    (-0.400, 0.140, 0.840, 0.688), (-0.240, 0.132, 0.842, 0.630),
+]
+_SPORT_SCREEN = [
+    (0.285, 0.098, 1.126, 0.938), (0.350, 0.136, 1.114, 0.952),
+    (0.450, 0.152, 1.078, 0.955), (0.560, 0.144, 1.030, 0.946),
+    (0.660, 0.108, 0.986, 0.934),
+]
+_BELLY = [
+    (-0.100, 0.066, 0.408, 0.300), (-0.040, 0.124, 0.428, 0.262),
+    (0.080, 0.152, 0.448, 0.230), (0.230, 0.152, 0.440, 0.228),
+    (0.360, 0.128, 0.395, 0.240), (0.440, 0.070, 0.320, 0.268),
+]
+_HYPER_BODY = [
+    (-0.340, 0.084, 0.846, 0.676), (-0.240, 0.132, 0.850, 0.610),
+    (-0.080, 0.176, 0.868, 0.552), (0.080, 0.204, 0.900, 0.520),
+    (0.260, 0.232, 0.936, 0.505), (0.420, 0.246, 0.962, 0.498),
+    (0.560, 0.246, 0.966, 0.520), (0.720, 0.232, 0.950, 0.585),
+    (0.880, 0.200, 0.916, 0.650), (1.010, 0.144, 0.864, 0.690),
+    (1.085, 0.028, 0.760, 0.712),
+]
+_RACE_TAIL = [
+    (-0.975, 0.030, 1.010, 0.920), (-0.880, 0.074, 0.975, 0.860),
+    (-0.740, 0.106, 0.925, 0.800), (-0.580, 0.128, 0.870, 0.745),
+    (-0.400, 0.140, 0.842, 0.690), (-0.240, 0.132, 0.842, 0.630),
+]
+_RACE_SCREEN = [
+    (0.285, 0.100, 1.170, 0.940), (0.350, 0.140, 1.158, 0.952),
+    (0.450, 0.156, 1.112, 0.955), (0.560, 0.146, 1.052, 0.946),
+    (0.680, 0.108, 0.996, 0.932),
+]
+_TRON_BODY = [
+    (-0.520, 0.056, 0.740, 0.520), (-0.420, 0.112, 0.780, 0.470),
+    (-0.240, 0.168, 0.800, 0.432), (0.000, 0.192, 0.812, 0.415),
+    (0.220, 0.186, 0.806, 0.424), (0.380, 0.150, 0.780, 0.460),
+    (0.520, 0.066, 0.728, 0.520),
+]
+_TRON_BODY_B = [
+    (-0.560, 0.056, 0.735, 0.520), (-0.450, 0.116, 0.778, 0.468),
+    (-0.260, 0.172, 0.800, 0.430), (0.000, 0.198, 0.812, 0.412),
+    (0.240, 0.190, 0.806, 0.422), (0.410, 0.152, 0.780, 0.458),
+    (0.560, 0.066, 0.726, 0.520),
+]
+_NAKED_TANK = [
+    (-0.230, 0.110, 0.845, 0.640), (-0.100, 0.158, 0.860, 0.560),
+    (0.040, 0.186, 0.888, 0.520), (0.180, 0.200, 0.920, 0.502),
+    (0.320, 0.198, 0.930, 0.505), (0.460, 0.176, 0.906, 0.528),
+    (0.560, 0.140, 0.876, 0.570), (0.640, 0.090, 0.845, 0.630),
+]
+_NAKED_COWL = [
+    (0.600, 0.150, 0.880, 0.640), (0.690, 0.136, 0.874, 0.670),
+    (0.770, 0.096, 0.860, 0.700), (0.820, 0.062, 0.856, 0.744),
+]
+_NAKED_TAIL = [
+    (-0.800, 0.038, 0.950, 0.880), (-0.700, 0.070, 0.928, 0.830),
+    (-0.560, 0.100, 0.892, 0.780), (-0.400, 0.122, 0.856, 0.720),
+    (-0.280, 0.128, 0.848, 0.680), (-0.200, 0.124, 0.846, 0.640),
+]
+_NAKED_SUMP = [
+    (-0.060, 0.050, 0.320, 0.280), (0.020, 0.096, 0.300, 0.240),
+    (0.160, 0.110, 0.290, 0.225), (0.300, 0.090, 0.300, 0.240),
+    (0.380, 0.048, 0.330, 0.270),
+]
+_CHOP_TANK = [
+    (-0.160, 0.074, 0.790, 0.706), (-0.040, 0.128, 0.826, 0.660),
+    (0.100, 0.164, 0.846, 0.628), (0.240, 0.172, 0.854, 0.612),
+    (0.400, 0.166, 0.842, 0.620), (0.520, 0.126, 0.812, 0.652),
+    (0.600, 0.058, 0.778, 0.690),
+]
+
+
+def _st_at(stations, z):
+    """Return (half_width, top, bottom) interpolated from a loft station table."""
+    if z <= stations[0][0]:
+        return stations[0][1], stations[0][2], stations[0][3]
+    if z >= stations[-1][0]:
+        return stations[-1][1], stations[-1][2], stations[-1][3]
+    for i in range(len(stations) - 1):
+        z0, w0, t0, b0 = stations[i]
+        z1, w1, t1, b1 = stations[i + 1]
+        if z0 <= z <= z1:
+            t = (z - z0) / (z1 - z0)
+            return lerp(w0, w1, t), lerp(t0, t1, t), lerp(b0, b1, t)
+    return stations[-1][1], stations[-1][2], stations[-1][3]
+
+
+def _bike_mirror_pair(trim, glass, detail, x, y, z, w=0.080):
+    """Stalk mirror pair: carbon stem, carbon housing, reflective glass facing rearward."""
+    stem_s = 5 if detail else 3
+    for s in (-1.0, 1.0):
+        trim.add_tube([(s * x, y, z), (s * (x + 0.055), y + 0.032, z + 0.012),
+                       (s * (x + 0.100), y + 0.070, z + 0.020)],
+                      [0.018, 0.015, 0.014], stem_s, "Carbon", caps=True)
+        hc = (s * (x + 0.132), y + 0.082, z + 0.016)
+        trim.add_ellipsoid(hc, (w, 0.042, 0.050), 8 if detail else 4, 5 if detail else 3, "Carbon")
+        glass.add_ellipsoid((hc[0], hc[1] - 0.004, hc[2] - 0.046),
+                            (w * 0.80, 0.030, 0.022), 8 if detail else 4, 4 if detail else 3, "Glass")
+
+
+def _bike_stand(chassis, detail):
+    """Side stand folded up along the left lower frame rail."""
+    chassis.add_tube([(-0.140, 0.400, -0.120), (-0.210, 0.310, -0.240), (-0.225, 0.290, -0.270)],
+                     [0.018, 0.016, 0.014], 5 if detail else 3, "Alloy", caps=True)
+
+
+def _bike_tail_light(trim, brakes, tail, plate=None):
+    """Tail light cluster shaped from the rearmost tail station, with optional plate."""
+    tzw, tww, ttop, tbot = tail[0]
+    ym = (ttop + tbot) * 0.5
+    trim.add_obox((0.0, ym, tzw - 0.006), _AX,
+                  (max(0.046, tww * 1.5), 0.027, 0.024), "Carbon", taper=0.85)
+    brakes.add_obox((0.0, ym, tzw - 0.020), _AX,
+                    (max(0.036, tww * 1.25), 0.019, 0.022), "Brake", taper=0.82)
+    for s in (-1.0, 1.0):
+        brakes.add_obox((s * 0.058, ym - 0.006, tzw + 0.060), _yaw_axes(s * 0.5),
+                        (0.022, 0.013, 0.020), "Brake", taper=0.8)
+    if plate:
+        pa = (0.0, ym - 0.030, tzw + 0.020)
+        pb = (0.0, ym - 0.135, tzw - 0.050)
+        trim.add_obox(mul(add(pa, pb), 0.5), _seg_axes(pa, pb), (0.030, 0.014, 0.068),
+                      "Carbon", taper=0.8)
+        trim.add_obox((0.0, ym - 0.105, tzw - 0.080),
+                      ((1.0, 0.0, 0.0), (0.0, 0.94, 0.34), (0.0, -0.34, 0.94)),
+                      (0.078, 0.040, 0.007), plate, taper=0.96)
+
+
+def _bike_rear(chassis, trim, rr, rz, detail, *, swing_y=0.46, piv_z=-0.14,
+               peg=(0.195, 0.425, -0.160), chain=True, hugger=True, rhw=0.100, single_side=0):
+    """Swingarm, footpegs, axle, chain/sprocket and rear hugger shared by every bike."""
+    ss = 5 if detail else 3
+    px, py, pz = peg
+    for s in (-1.0, 1.0):
+        if single_side and s != single_side:
+            continue
+        p0 = (s * 0.112, swing_y, piv_z)
+        p1 = (s * 0.118, rr, rz)
+        L = length(sub(p1, p0))
+        trim.add_obox(mul(add(p0, p1), 0.5), _seg_axes(p0, p1),
+                      (0.030, 0.058, L * 0.5 + 0.055), "Trim", taper=0.86)
+        chassis.add_tube([(s * (px - 0.070), py + 0.055, pz + 0.020), (s * px, py, pz)],
+                         [0.020, 0.018], ss, "Carbon", caps=True)
+        chassis.add_tube([(s * (px - 0.010), py, pz), (s * (px + 0.070), py, pz)],
+                         [0.021, 0.019], 6 if detail else 4, "Alloy", caps=True)
+        chassis.add_cylinder((s * (px + 0.070), py, pz), (s * (px + 0.086), py, pz),
+                             0.021, 0.019, 6 if detail else 4, "Chrome", caps=True)
+        trim.add_obox((s * (px - 0.022), py + 0.075, pz - 0.012), _AX,
+                      (0.010, 0.060, 0.100), "Carbon", taper=0.85)
+    chassis.add_tube([(-0.135, swing_y + 0.030, piv_z - 0.06),
+                      (0.135, swing_y + 0.030, piv_z - 0.06)],
+                     0.026, ss, "Trim", caps=True)
+    chassis.add_cylinder((-0.132, rr, rz), (0.132, rr, rz), 0.022, 0.022,
+                         6 if detail else 4, "Alloy", caps=True)
+    for s in (-1.0, 1.0):
+        chassis.add_cylinder((s * 0.128, rr, rz), (s * 0.148, rr, rz), 0.036, 0.032,
+                             6 if detail else 4, "BrakeDisc", caps=True)
+    if chain:
+        add_cycle_chain(chassis, 0.148, piv_z + 0.02, rz + 0.010, swing_y, rr)
+        chassis.add_cylinder((0.128, rr, rz), (0.148, rr, rz), 0.088, 0.084,
+                             9 if detail else 5, "Alloy", caps=True)
+    if hugger:
+        add_fender(trim, rz, rr, rr, 112.0, 190.0, rhw + 0.012, "Carbon",
+                   thick=0.016, r_off=0.024, n=8 if detail else 5)
+
+
+def _bike_engine(chassis, detail, c, half, mat="BrakeDisc",
+                 header_y=0.265, header_z=0.0, header_x=0.095):
+    """Engine block plus twin chrome headers sweeping down to the collector."""
+    cx, cy, cz = c
+    hx, hy, hz = half
+    add_engine_block(chassis, c, half, detail, mat)
+    hs = 6 if detail else 4
+    for s in (-1.0, 1.0):
+        chassis.add_tube([
+            (s * hx * 0.48, cy + hy * 0.34, cz + hz * 0.66),
+            (s * hx * 0.56, cy - hy * 0.28, cz + hz * 1.10),
+            (s * hx * 0.62, header_y + 0.06, cz + hz * 1.28),
+            (s * header_x, header_y, header_z + 0.20),
+            (s * header_x, header_y, header_z),
+        ], [0.026, 0.026, 0.025, 0.025, 0.024], hs, "Chrome", caps=True)
+        if detail:
+            chassis.add_cylinder((s * header_x, header_y, header_z + 0.012),
+                                 (s * header_x, header_y, header_z - 0.018),
+                                 0.034, 0.030, 6, "Alloy", caps=True)
+
+
+def _bike_can(trim, accent, p0, p1, r0=0.050, r1=0.066, sides=8):
+    """Tapered muffler can: carbon body, chrome outlet ring and dark inner tip."""
+    ax = _seg_axes(p0, p1)[2]
+    mid = (lerp(p0[0], p1[0], 0.56), lerp(p0[1], p1[1], 0.56), lerp(p0[2], p1[2], 0.56))
+    trim.add_tube([p0, mid, p1], [r0, r1, r1 * 0.94], sides, "Carbon", caps=True)
+    trim.add_cylinder(add(p1, mul(ax, -0.035)), add(p1, mul(ax, 0.010)),
+                      r1 * 1.03, r1 * 0.98, sides, "Chrome", caps=True)
+    accent.add_cylinder(add(p1, mul(ax, 0.004)), add(p1, mul(ax, 0.014)),
+                        r1 * 0.72, r1 * 0.70, sides, "Interior", caps=True)
+
+
+def _bike_pipes(chassis, trim, accent, detail, mode, y=0.265, z=0.0, x=0.095,
+                can_r=(0.050, 0.066)):
+    """Exhaust routing per layout; returns the (left, right) outlet points."""
+    ps = 7 if detail else 4
+    ss = 8 if detail else 5
+    if mode == "right":
+        chassis.add_tube([(x, y, z), (0.125, 0.245, -0.12), (0.165, 0.33, -0.34),
+                          (0.190, 0.50, -0.56), (0.198, 0.60, -0.68)],
+                         [0.024, 0.024, 0.025, 0.026, 0.027], ps, "Chrome", caps=True)
+        chassis.add_tube([(-x, y, z), (-x * 0.4, y - 0.03, z + 0.02), (x * 0.8, y - 0.02, z)],
+                         [0.022, 0.022, 0.022], ps, "Chrome", caps=True)
+        _bike_can(trim, accent, (0.200, 0.625, -0.70), (0.206, 0.735, -0.92),
+                  can_r[0], can_r[1], ss)
+        return (-0.15, y - 0.02, z - 0.05), (0.21, 0.74, -0.93)
+    if mode == "twin":
+        for s in (-1.0, 1.0):
+            chassis.add_tube([(s * x, y, z), (s * 0.128, 0.25, -0.12),
+                              (s * 0.170, 0.36, -0.36), (s * 0.196, 0.52, -0.60)],
+                             [0.024, 0.024, 0.025, 0.026], ps, "Chrome", caps=True)
+            _bike_can(trim, accent, (s * 0.198, 0.545, -0.62), (s * 0.210, 0.685, -0.88),
+                      can_r[0], can_r[1], ss)
+        return (-0.21, 0.69, -0.89), (0.21, 0.69, -0.89)
+    if mode == "high":
+        for s in (-1.0, 1.0):
+            chassis.add_tube([(s * x, y, z), (s * 0.13, 0.27, -0.14),
+                              (s * 0.175, 0.46, -0.38), (s * 0.196, 0.62, -0.52)],
+                             [0.024, 0.024, 0.025, 0.026], ps, "Chrome", caps=True)
+            _bike_can(trim, accent, (s * 0.198, 0.64, -0.54), (s * 0.205, 0.80, -0.72),
+                      can_r[0], can_r[1], ss)
+        return (-0.21, 0.81, -0.73), (0.21, 0.81, -0.73)
+    # "under": stubby right-side muffler under the engine, linked on the left
+    chassis.add_tube([(x, y, z), (0.135, 0.24, -0.12), (0.185, 0.23, -0.26)],
+                     [0.024, 0.024, 0.025], ps, "Chrome", caps=True)
+    chassis.add_tube([(-x, y, z), (-x * 0.4, y - 0.035, z + 0.02), (0.14, 0.235, z - 0.04)],
+                     [0.022, 0.022, 0.022], ps, "Chrome", caps=True)
+    _bike_can(trim, accent, (0.190, 0.225, -0.28), (0.198, 0.212, -0.44), 0.042, 0.052, ss)
+    return (-0.19, 0.215, -0.46), (0.19, 0.215, -0.46)
+
+
+def _bike_frame(chassis, trim, detail, top=(0.905, 0.445), spars=True):
+    """Main frame spars, subframe rails and steering head tube on the steering axis."""
+    ty, tz = top
+    ts = 6 if detail else 4
+    ss = 4 if detail else 3
+    for s in (-1.0, 1.0):
+        if spars:
+            trim.add_tube([(s * 0.105, 0.83, 0.47), (s * 0.18, 0.66, 0.16),
+                           (s * 0.14, 0.46, -0.14)],
+                          [0.038, 0.036, 0.030], ts, "Trim", caps=True)
+        chassis.add_tube([(s * 0.105, 0.80, -0.20), (s * 0.085, 0.870, -0.84)],
+                         0.018, ss, "Carbon", caps=True)
+        chassis.add_tube([(s * 0.12, 0.58, -0.20), (s * 0.085, 0.82, -0.80)],
+                         0.016, ss, "Carbon", caps=True)
+    trim.add_tube([(0.0, ty - 0.060, tz + 0.060 * 0.51), (0.0, ty + 0.010, tz - 0.005)],
+                  0.045, ts, "Trim", caps=True)
+
+
+def _sport_bike(detail, *, wr=0.330, rr=0.340, fz=0.740, rz=-0.700, fhw=0.070, rhw=0.100,
+                wheel="star5", badged=False, body=None, tail=None, screen=None, exhaust="right",
+                mirrors=True, winglets=2, rider_kw=None, rider_hump=True,
+                engine_half=(0.150, 0.155, 0.20), engine_mat="BrakeDisc",
+                swing_y=0.46, peg=(0.195, 0.425, -0.160), chain=True, hugger=True,
+                fork_upper="Trim", fork_lower="Chrome", fork_top=(0.905, 0.445), head="slit",
+                plate="Whitewall", tail_stripe=True, can_r=(0.050, 0.066), seat_y=0.856,
+                seat_z=-0.470, screen_mat="Glass", glow=False, single_side=0):
+    """Full-fairing sport bike core: painted fairing/tail/screen, engine, USD fork, rider."""
     paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 16 if detail else 7
+    rn = 18 if detail else 10
+    rn2 = 16 if detail else 8
+    rns = 14 if detail else 7
     sides = 6 if detail else 4
-    wr, fz, rz = 0.33, 0.82, -0.78
-    pivot = (0.0, 0.82, 0.56)
-    loft(paint, [
-        (-0.93, 0.03, 0.975, 0.905), (-0.84, 0.08, 1.01, 0.87), (-0.6, 0.12, 0.96, 0.78),
-        (-0.36, 0.145, 0.87, 0.69), (-0.12, 0.165, 0.805, 0.615), (0.1, 0.19, 0.86, 0.575),
-        (0.34, 0.2, 0.905, 0.575), (0.58, 0.18, 0.88, 0.615), (0.78, 0.14, 0.81, 0.68),
-        (0.92, 0.085, 0.745, 0.7), (1.01, 0.035, 0.705, 0.68),
-    ], ring_n=rn, top_exp=0.60, bot_exp=0.55)
-    # saddle + pillion pad
-    trim.add_ellipsoid((0.0, 0.855, -0.30), (0.145, 0.050, 0.27), 11 if detail else 5, 3 if detail else 3, "Leather")
-    trim.add_ellipsoid((0.0, 0.900, -0.67), (0.078, 0.032, 0.12), 9 if detail else 4, 3, "Leather")
-    # ram-air intake + screen
-    trim.add_obox((0.0, 0.795, 0.945), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.050, 0.040, 0.048), "Carbon", taper=0.80)
-    panel(glass, (0.0, 0.990, 0.70), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
-    # frame spars + engine block
+    body = _SPORT_BODY if body is None else body
+    tail = _SPORT_TAIL if tail is None else tail
+    screen = _SPORT_SCREEN if screen is None else screen
+    pivot = (0.0, 0.885, 0.470)
+    ty, tz = fork_top
+    es = 11 if detail else 6
+    er = 6 if detail else 3
+    # painted shells + windscreen + belly pan
+    loft(paint, body, "Paint", rn, 0.60, 0.56)
+    loft(paint, tail, "Paint", rn2, 0.60, 0.56)
+    loft(glass, screen, screen_mat, rns, 0.62, 0.50)
+    loft(trim, _BELLY, "Carbon", 12 if detail else 7, 0.62, 0.60)
+    # rider seat, pillion pad and front mudguard
+    trim.add_ellipsoid((0.0, seat_y, seat_z), (0.132, 0.044, 0.215), es, er, "Leather")
+    pz = seat_z - 0.330
+    ptop = _st_at(tail, pz)[1]
+    trim.add_ellipsoid((0.0, ptop + 0.020, pz), (0.090, 0.028, 0.135),
+                       9 if detail else 5, 5 if detail else 3, "Leather")
+    add_fender(trim, fz, wr, wr, -52.0, 64.0, fhw + 0.016, "Carbon",
+               thick=0.018, r_off=0.020, n=9 if detail else 5)
+    _bike_frame(chassis, trim, detail, top=fork_top)
+    _bike_engine(chassis, detail, (0.0, 0.430, 0.160), engine_half, engine_mat)
+    _bike_rear(chassis, trim, rr, rz, detail, swing_y=swing_y, peg=peg, chain=chain,
+               hugger=hugger, rhw=rhw, single_side=single_side)
+    _bike_stand(chassis, detail)
+    # stacked aero winglets on the fairing shoulders
+    for wz, lift in ((0.712, 0.035), (0.648, 0.075))[:max(0, winglets)]:
+        fw, ftop, fbot = _st_at(body, wz)
+        wy = (ftop + fbot) * 0.5 - lift
+        for s in (-1.0, 1.0):
+            trim.add_obox((s * (fw + 0.014), wy, wz), _yaw_axes(s * 0.22),
+                          (0.060, 0.011, 0.086), "Carbon", taper=0.62)
+            if detail:
+                accent.add_obox((s * (fw + 0.070), wy + 0.002, wz - 0.004), _yaw_axes(s * 0.22),
+                                (0.006, 0.028, 0.066), "Accent", taper=0.8)
+    # dark side vents on the fairing flanks
+    gw, gtop, gbot = _st_at(body, 0.500)
+    gy = (gtop + gbot) * 0.5 - 0.020
     for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.09, 0.82, 0.48), (s * 0.17, 0.56, 0.06), (s * 0.13, 0.48, -0.22)], [0.036, 0.036, 0.030], 6, "Trim", caps=True)
-        # side winglets (two tier)
-        panel(accent, (s * 0.305, 0.745, 0.60), _yaw_axes(s * 0.10), (0.085, 0.018, 0.100), "Accent", taper=0.65)
-        panel(accent, (s * 0.310, 0.665, 0.50), _yaw_axes(s * 0.12), (0.068, 0.015, 0.080), "Accent", taper=0.65)
-        # side vent
-        panel(trim, (s * 0.262, 0.600, 0.34), _yaw_axes(s * 0.10), (0.018, 0.075, 0.150), "Carbon", taper=0.80)
-        panel(chassis, (s * 0.272, 0.600, 0.34), _yaw_axes(s * 0.10), (0.008, 0.050, 0.110), "Interior")
-    add_engine_block(chassis, (0.0, 0.47, 0.16), (0.175, 0.145, 0.26), detail)
-    # headers into the engine
-    for s in (-1.0, 1.0):
-        chassis.add_tube([(s * 0.07, 0.36, 0.40), (s * 0.08, 0.28, 0.18), (s * 0.09, 0.30, -0.02)], [0.028, 0.028, 0.030], 6, "Chrome", caps=True)
-    _bike_frame_ancillaries(chassis, trim, wr, rz, -0.16, detail, peg_z=-0.10, swing_z=-0.16)
-    # front mudguard + forks
-    add_fender(trim, fz, wr, wr, -60.0, 68.0, 0.076, "Carbon", thick=0.020, r_off=0.020, n=8 if detail else 4)
+        panel(trim, (s * (gw + 0.003), gy, 0.500), _yaw_axes(s * 0.14),
+              (0.006, 0.048, 0.112), "Carbon", 0.8)
+    # accent flanks along the tail
+    if tail_stripe:
+        tw, ttop, tbot = _st_at(tail, -0.560)
+        for s in (-1.0, 1.0):
+            panel(accent, (s * (tw + 0.002), (ttop + tbot) * 0.5, -0.560), _yaw_axes(s * 0.11),
+                  (0.008, 0.024, 0.170), "Accent", 0.88)
+    # fuel cap
+    top_at = _st_at(body, 0.215)[1]
+    chassis.add_cylinder((0.0, top_at - 0.015, 0.215), (0.0, top_at + 0.014, 0.215),
+                         0.044, 0.040, 10 if detail else 6, "Chrome", caps=True)
+    accent.add_cylinder((0.0, top_at + 0.012, 0.215), (0.0, top_at + 0.020, 0.215),
+                        0.028, 0.026, 8 if detail else 5, "Accent", caps=True)
+    # headlights recessed into the nose
+    tip_z = body[-1][0]
+    lw, ltop, lbot = body[-1][1], body[-1][2], body[-1][3]
+    ly = (ltop + lbot) * 0.5
+    lz = tip_z - 0.012
+    bz = tip_z - 0.045
+    by = _st_at(body, bz)[1] + 0.004
+    if head == "bar":
+        for s in (-1.0, 1.0):
+            trim.add_obox((s * 0.032, ly, lz - 0.020), _yaw_axes(s * 0.30),
+                          (0.050, 0.020, 0.030), "Carbon", taper=0.80)
+            lights.add_obox((s * 0.034, ly, lz - 0.002), _yaw_axes(s * 0.30),
+                            (0.042, 0.015, 0.026), "Headlight", taper=0.72)
+        lights.add_obox((0.0, by, bz), _AX, (0.050, 0.008, 0.026), "Headlight", taper=0.82)
+    else:
+        hx = max(0.036, lw * 0.62)
+        for s in (-1.0, 1.0):
+            trim.add_obox((s * hx, ly, lz - 0.018), _yaw_axes(s * 0.46),
+                          (0.046, 0.022, 0.030), "Carbon", taper=0.80)
+            lights.add_obox((s * hx, ly, lz + 0.002), _yaw_axes(s * 0.46),
+                            (0.040, 0.016, 0.028), "Headlight", taper=0.72)
+        lights.add_obox((0.0, by, bz), _AX, (0.046, 0.008, 0.022), "Headlight", taper=0.80)
+    if mirrors:
+        mx = min(0.200, _st_at(body, 0.575)[0] - 0.030)
+        _bike_mirror_pair(trim, glass, detail, mx, 0.935, 0.575, 0.080)
+    ex_l, ex_r = _bike_pipes(chassis, trim, accent, detail, exhaust, can_r=can_r)
+    _bike_tail_light(trim, brakes, tail, plate)
+    # USD fork, clip-ons, levers
     fork = Mesh()
     fork.offset = pivot
-    _sport_fork(fork, sides, wr, fz, pivot, 0.82, 0.50, top_y=0.905, top_z=0.455)
+    _sport_fork(fork, sides, wr, fz, pivot, 0.880, 0.452, upper=fork_upper, lower=fork_lower,
+                top_y=ty, top_z=tz, clamp_hw=0.138, cap="Alloy")
     for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.100, 0.862, 0.520), (s * 0.255, 0.842, 0.468)], 0.018, 5 if detail else 3, "Carbon", caps=True)
-        fork.add_tube([(s * 0.255, 0.842, 0.468), (s * 0.335, 0.832, 0.445)], 0.026, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.335, 0.832, 0.445), (s * 0.352, 0.830, 0.440)], 0.016, 4, "Accent", caps=True)
+        fork.add_tube([(s * 0.100, ty + 0.004, tz), (s * 0.190, ty - 0.006, tz - 0.030)],
+                      [0.018, 0.016], sides, "Carbon", caps=True)
+        fork.add_tube([(s * 0.190, ty - 0.006, tz - 0.030), (s * 0.288, ty - 0.010, tz - 0.042)],
+                      0.023, sides, "Leather", caps=True)
+        fork.add_cylinder((s * 0.288, ty - 0.010, tz - 0.042), (s * 0.312, ty - 0.010, tz - 0.044),
+                          0.021, 0.019, sides, "Chrome", caps=True)
         if detail:
-            fork.add_tube([(s * 0.250, 0.848, 0.494), (s * 0.335, 0.845, 0.482)], 0.011, 4, "Chrome", caps=True)
-            fork.add_tube([(s * 0.255, 0.830, 0.442), (s * 0.330, 0.820, 0.420)], 0.010, 4, "Chrome", caps=True)
-    # split slit LED headlights
-    for s in (-1.0, 1.0):
-        panel(lights, (s * 0.116, 0.855, 0.928), _yaw_axes(s * 0.55), (0.062, 0.021, 0.024), "Headlight", taper=0.65)
-        panel(trim, (s * 0.116, 0.876, 0.905), _yaw_axes(s * 0.55), (0.070, 0.009, 0.032), "Trim", taper=0.65)
-    panel(lights, (0.0, 0.812, 0.942), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.036, 0.016, 0.020), "Headlight", taper=0.7)
-    # tail light
-    panel(brakes, (0.0, 0.905, -0.972), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.052, 0.024, 0.018), "Brake", taper=0.8)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.070, 0.880, -0.935), _yaw_axes(s * 0.6), (0.028, 0.015, 0.018), "Brake")
-    # underseat right can
-    chassis.add_tube([(0.07, 0.36, 0.38), (0.11, 0.30, 0.16), (0.14, 0.32, -0.08), (0.17, 0.50, -0.38), (0.195, 0.66, -0.60)],
-                     [0.030, 0.032, 0.032, 0.034, 0.040], sides, "Chrome", caps=True)
-    trim.add_tube([(0.195, 0.66, -0.60), (0.205, 0.74, -0.80)], [0.056, 0.064], sides, "Carbon", caps=True)
-    trim.add_tube([(0.205, 0.74, -0.80), (0.210, 0.785, -0.93)], [0.064, 0.070], sides, "Chrome", caps=True)
-    trim.add_tube([(0.210, 0.785, -0.93), (0.212, 0.797, -0.962)], [0.070, 0.058], sides, "Trim", caps=True)
-    if detail:
-        panel(accent, (0.233, 0.715, -0.74), _yaw_axes(-0.2), (0.010, 0.045, 0.075), "Accent")
-    rider_off = (0.0, 0.93, -0.20)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.37, 0.28),
-                       grip=(0.305, 0.855, 0.455), elbow=(0.275, 1.08, 0.27),
-                       knee=(0.235, 0.72, 0.16), ankle=(0.210, 0.43, -0.06), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.110, "star5", detail=detail, badged=True), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.180, "star5", detail=detail, badged=True), (0.0, wr, rz)),
-    ]
+            fork.add_tube([(s * 0.165, ty - 0.004, tz + 0.030), (s * 0.262, ty - 0.012, tz + 0.075)],
+                          0.008, 5, "Chrome", caps=True)
+            fork.add_cylinder((s * 0.168, ty - 0.004, tz + 0.016), (s * 0.168, ty - 0.004, tz + 0.034),
+                              0.016, 0.016, 6, "Alloy", caps=True)
+    rk = dict(hip=(0.0, 0.905, -0.455), lean=(0.0, 0.295, 0.300),
+              grip=(0.288, ty - 0.012, tz - 0.040), elbow=(0.322, ty + 0.090, 0.110),
+              knee=(0.245, 0.700, 0.170), ankle=(0.205, 0.415, -0.150),
+              hump=rider_hump, stripe="Accent")
+    if rider_kw:
+        rk.update(rider_kw)
+    rider_off = rk["hip"]
+    rider = make_rider(rider_off, detail, **rk)
+    front = wheel_mesh(wr, fhw, wheel, detail=detail, glow=glow, badged=badged)
+    rear = wheel_mesh(rr, rhw, wheel, detail=detail, glow=glow, badged=badged)
+    wheels = [("Wheel_F", front, (0.0, wr, fz)), ("Wheel_R", rear, (0.0, rr, rz))]
     return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.205, 0.74, -0.80), (0.212, 0.797, -0.962))
+                       pivot, rider_off, ex_l, ex_r)
+
+
+def _naked_bike(detail, *, wheel="mesh9", exhaust="under", head="twin", fork_upper="Trim",
+                fork_lower="Chrome", wr=0.330, rr=0.340, fz=0.740, rz=-0.700, fhw=0.068,
+                rhw=0.096):
+    """Naked streetfighter core: exposed trellis frame, round headlights, upright rider."""
+    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
+    rn = 16 if detail else 9
+    rn2 = 14 if detail else 8
+    sides = 6 if detail else 4
+    pivot = (0.0, 0.885, 0.470)
+    ty, tz = 0.905, 0.445
+    tank, tail, cowl = _NAKED_TANK, _NAKED_TAIL, _NAKED_COWL
+    loft(paint, tank, "Paint", rn, 0.60, 0.56)
+    loft(paint, tail, "Paint", rn2, 0.60, 0.56)
+    loft(paint, cowl, "Paint", rn2, 0.60, 0.56)
+    trim.add_ellipsoid((0.0, 0.852, -0.440), (0.130, 0.046, 0.200), 11 if detail else 6,
+                       6 if detail else 3, "Leather")
+    add_fender(trim, fz, wr, wr, -52.0, 64.0, fhw + 0.016, "Carbon",
+               thick=0.018, r_off=0.020, n=9 if detail else 5)
+    for s in (-1.0, 1.0):
+        panel(paint, (s * 0.186, 0.640, 0.420), _yaw_axes(s * 0.10),
+              (0.014, 0.082, 0.108), "Paint", 0.72)
+        panel(chassis, (s * 0.190, 0.560, 0.300), _yaw_axes(s * 0.10),
+              (0.014, 0.050, 0.080), "Interior", 0.8)
+        A = (s * 0.105, 0.800, 0.440)
+        B = (s * 0.110, 0.470, 0.340)
+        C = (s * 0.132, 0.470, -0.120)
+        D = (s * 0.168, 0.640, 0.140)
+        for p, q in ((A, B), (A, D), (D, B), (B, C), (D, C)):
+            chassis.add_tube([p, q], 0.019, 4 if detail else 3, "Alloy", caps=True)
+    # radiator with slats, sump guard, frame, engine, rear, stand
+    chassis.add_obox((0.0, 0.505, 0.500), _AX, (0.148, 0.100, 0.024), "BrakeDisc", taper=0.94)
+    for yy in (0.440, 0.505, 0.570):
+        chassis.add_tube([(-0.138, yy, 0.526), (0.138, yy, 0.526)], 0.010,
+                         5 if detail else 3, "Alloy", caps=True)
+    loft(chassis, _NAKED_SUMP, "Carbon", 16 if detail else 9)
+    _bike_frame(chassis, trim, detail, spars=False)
+    _bike_engine(chassis, detail, (0.0, 0.430, 0.160), (0.165, 0.160, 0.205), "BrakeDisc")
+    _bike_rear(chassis, trim, rr, rz, detail, swing_y=0.46, peg=(0.195, 0.425, -0.160),
+               chain=True, hugger=True, rhw=rhw)
+    _bike_stand(chassis, detail)
+    ex_l, ex_r = _bike_pipes(chassis, trim, accent, detail, exhaust)
+    # round headlights
+    if head == "single":
+        trim.add_ellipsoid((0.0, 0.800, 0.752), (0.084, 0.084, 0.070), 14 if detail else 7,
+                           7 if detail else 4, "Carbon")
+        trim.add_cylinder((0.0, 0.802, 0.790), (0.0, 0.806, 0.858), 0.088, 0.084,
+                          16 if detail else 8, "Chrome", caps=True)
+        lights.add_cylinder((0.0, 0.806, 0.856), (0.0, 0.808, 0.874), 0.074, 0.066,
+                            16 if detail else 8, "Headlight", caps=True)
+    else:
+        for s in (-1.0, 1.0):
+            trim.add_ellipsoid((s * 0.060, 0.798, 0.756), (0.054, 0.054, 0.052),
+                               10 if detail else 5, 5 if detail else 3, "Carbon")
+            trim.add_cylinder((s * 0.060, 0.800, 0.790), (s * 0.060, 0.804, 0.850),
+                              0.056, 0.052, 12 if detail else 6, "Chrome", caps=True)
+            lights.add_cylinder((s * 0.060, 0.804, 0.848), (s * 0.060, 0.805, 0.864),
+                                0.044, 0.040, 12 if detail else 6, "Headlight", caps=True)
+    # smoked flyscreen, bar-end mirrors, tail light with plate
+    panel(glass, (0.0, 0.960, 0.615), ((1.0, 0.0, 0.0), (0.0, 0.661, 0.750), (0.0, 0.750, -0.661)),
+          (0.080, 0.010, 0.105), "Glass", 0.55)
+    _bike_mirror_pair(trim, glass, detail, 0.128, 0.940, 0.585, 0.074)
+    _bike_tail_light(trim, brakes, tail, "Whitewall")
+    # USD fork, risers, upright tapered bar, grips and levers
+    fork = Mesh()
+    fork.offset = pivot
+    _sport_fork(fork, sides, wr, fz, pivot, 0.880, 0.452, upper=fork_upper, lower=fork_lower,
+                top_y=ty, top_z=tz, clamp_hw=0.132, cap="Alloy")
+    for s in (-1.0, 1.0):
+        fork.add_tube([(s * 0.062, 0.898, 0.452), (s * 0.078, 0.982, 0.462)],
+                      [0.024, 0.022], sides, "Alloy", caps=True)
+        fork.add_tube([(s * 0.262, 0.984, 0.408), (s * 0.372, 0.968, 0.382)],
+                      0.026, sides, "Leather", caps=True)
+        fork.add_cylinder((s * 0.372, 0.968, 0.382), (s * 0.392, 0.965, 0.379),
+                          0.022, 0.020, sides, "Chrome", caps=True)
+        if detail:
+            fork.add_tube([(s * 0.210, 0.990, 0.448), (s * 0.320, 0.975, 0.462)],
+                          0.008, 5, "Chrome", caps=True)
+    fork.add_tube([(-0.300, 0.978, 0.398), (-0.190, 0.994, 0.428), (0.0, 1.000, 0.444),
+                   (0.190, 0.994, 0.428), (0.300, 0.978, 0.398)],
+                  0.019, sides, "Carbon", caps=True)
+    rk = dict(hip=(0.0, 0.915, -0.420), lean=(0.0, 0.395, 0.115),
+              grip=(0.330, 0.974, 0.392), elbow=(0.340, 1.080, 0.060),
+              knee=(0.245, 0.700, 0.140), ankle=(0.205, 0.425, -0.160),
+              hump=False, stripe="Accent")
+    rider_off = rk["hip"]
+    rider = make_rider(rider_off, detail, **rk)
+    front = wheel_mesh(wr, fhw, wheel, detail=detail)
+    rear = wheel_mesh(rr, rhw, wheel, detail=detail)
+    wheels = [("Wheel_F", front, (0.0, wr, fz)), ("Wheel_R", rear, (0.0, rr, rz))]
+    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
+                       pivot, rider_off, ex_l, ex_r)
+
+
+def _tron_bike(detail, *, wr=0.38, rr=0.39, fz=0.80, rz=-0.80, fhw=0.085, rhw=0.135,
+               body=None):
+    """Light cycle core: hull wrapped around hubless glowing wheels, LED bars front and rear."""
+    body = _TRON_BODY if body is None else body
+    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
+    rn = 18 if detail else 10
+    sides = 6 if detail else 4
+    pivot = (0.0, 0.880, 0.470)
+    loft(paint, body, "Paint", rn, 0.64, 0.58)
+    add_fender(paint, fz, wr, wr, 40.0, 120.0, fhw + 0.020, "Paint",
+               thick=0.016, r_off=0.010, n=9 if detail else 5)
+    add_fender(paint, rz, rr, rr, 58.0, 156.0, rhw + 0.016, "Paint",
+               thick=0.016, r_off=0.010, n=9 if detail else 5)
+    trim.add_ellipsoid((0.0, 0.822, -0.260), (0.105, 0.040, 0.190), 11 if detail else 6,
+                       6 if detail else 3, "Leather")
+    for s in (-1.0, 1.0):
+        chassis.add_tube([(s * 0.174, 0.660, 0.300), (s * 0.197, 0.628, 0.000),
+                          (s * 0.144, 0.668, -0.350)], 0.016, 5 if detail else 3,
+                         "GlowWhite", caps=True)
+        pts = []
+        for zz in (-0.40, -0.20, 0.0, 0.20, 0.40):
+            ww, tt, bb = _st_at(body, zz)
+            pts.append((s * ww * 0.98, (tt + bb) * 0.5 + 0.020, zz))
+        accent.add_tube(pts, 0.007, 4 if detail else 3, "Accent", caps=True)
+    # front and rear LED light bars
+    trim.add_obox((0.0, 0.624, 0.528), _AX, (0.062, 0.022, 0.026), "Carbon", taper=0.85)
+    lights.add_obox((0.0, 0.624, 0.548), _AX, (0.052, 0.015, 0.018), "Headlight", taper=0.75)
+    trim.add_obox((0.0, 0.630, -0.525), _AX, (0.056, 0.024, 0.026), "Carbon", taper=0.85)
+    brakes.add_obox((0.0, 0.630, -0.545), _AX, (0.046, 0.016, 0.018), "Brake", taper=0.80)
+    _bike_rear(chassis, trim, rr, rz, detail, swing_y=0.50, piv_z=-0.14,
+               peg=(0.195, 0.425, -0.160), chain=True, hugger=False, rhw=rhw)
+    _bike_stand(chassis, detail)
+    fork = Mesh()
+    fork.offset = pivot
+    for s in (-1.0, 1.0):
+        fork.add_tube([(s * 0.100, 0.880, 0.470), (s * 0.110, 0.640, 0.640)],
+                      [0.036, 0.034], sides, "Alloy", caps=True)
+        fork.add_tube([(s * 0.110, 0.640, 0.640), (s * 0.118, 0.385, 0.800)],
+                      [0.030, 0.028], sides, "Alloy", caps=True)
+        fork.add_obox((s * 0.118, 0.385, 0.800), _AX, (0.032, 0.055, 0.040), "Alloy", taper=0.85)
+        fork.add_tube([(s * 0.100, 0.885, 0.450), (s * 0.300, 0.865, 0.425)],
+                      [0.019, 0.017], sides, "Carbon", caps=True)
+        fork.add_tube([(s * 0.245, 0.870, 0.432), (s * 0.322, 0.862, 0.422)],
+                      0.024, sides, "Leather", caps=True)
+        fork.add_cylinder((s * 0.322, 0.862, 0.422), (s * 0.340, 0.860, 0.420),
+                          0.020, 0.018, sides, "Chrome", caps=True)
+    fork.add_obox((0.0, 0.880, 0.473), _AX, (0.136, 0.020, 0.050), "Alloy", taper=0.9)
+    fork.add_obox((0.0, 0.755, 0.560), _AX, (0.132, 0.018, 0.048), "Alloy", taper=0.9)
+    fork.add_tube([(0.0, 0.880, 0.474), (0.0, 0.755, 0.568)], 0.030, sides, "Chrome", caps=True)
+    rk = dict(hip=(0.0, 0.858, -0.300), lean=(0.0, 0.220, 0.340),
+              grip=(0.300, 0.865, 0.425), elbow=(0.305, 0.965, 0.220),
+              knee=(0.235, 0.655, 0.105), ankle=(0.200, 0.430, -0.155),
+              hump=False, stripe="Accent")
+    rider_off = rk["hip"]
+    rider = make_rider(rider_off, detail, **rk)
+    front = wheel_mesh(wr, fhw, "hubless", detail=detail, glow=True)
+    rear = wheel_mesh(rr, rhw, "hubless", detail=detail, glow=True)
+    wheels = [("Wheel_F", front, (0.0, wr, fz)), ("Wheel_R", rear, (0.0, rr, rz))]
+    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
+                       pivot, rider_off, (-0.10, 0.55, -0.45), (0.10, 0.55, -0.45))
+
+
+def _chopper_bike(detail):
+    """Long, low raked chopper: hardtail-style tubes, big front wheel, whitewalls, twin pipes."""
+    wr, rr = 0.315, 0.345
+    fz, rz = 0.980, -0.720
+    fhw, rhw = 0.048, 0.110
+    pivot = (0.0, 0.900, 0.500)
+    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
+    rn = 16 if detail else 8
+    ts = 6 if detail else 4
+    sides = 6 if detail else 4
+
+    def ay(t):
+        return 0.315 + 0.685 * t
+
+    def az(t):
+        return 0.980 - 0.560 * t
+
+    # long raked fork, triple clamps, risers, wide swept bars
+    fork = Mesh()
+    fork.offset = pivot
+    for s in (-1.0, 1.0):
+        fork.add_tube([(s * 0.098, ay(0.92), az(0.92)), (s * 0.104, 0.644, 0.711)],
+                      [0.036, 0.034], sides, "Chrome", caps=True)
+        fork.add_tube([(s * 0.104, 0.644, 0.711), (s * 0.100, 0.315, 0.980)],
+                      [0.030, 0.028], sides, "Alloy", caps=True)
+        fork.add_tube([(s * 0.098, ay(0.92), az(0.92)), (s * 0.098, ay(1.0), az(1.0))],
+                      [0.028, 0.026], sides, "Chrome", caps=True)
+        fork.add_obox((s * 0.100, 0.315, 0.980), _AX, (0.034, 0.050, 0.040), "Alloy", taper=0.85)
+        fork.add_tube([(s * 0.070, ay(0.92), az(0.92)), (s * 0.070, 1.055, 0.440)],
+                      [0.024, 0.022], sides, "Alloy", caps=True)
+        for ang in (20.0, -25.0):
+            ra = math.radians(ang)
+            fork.add_tube([(s * 0.090, 0.315, 0.985),
+                           (s * 0.064, 0.315 + 0.343 * math.sin(ra), 0.980 + 0.343 * math.cos(ra))],
+                          0.010, 5 if detail else 3, "Chrome", caps=True)
+    fork.add_obox((0.0, ay(0.92), az(0.92) + 0.003), _AX, (0.145, 0.022, 0.055), "Alloy", taper=0.9)
+    fork.add_obox((0.0, ay(0.80), az(0.80) + 0.003), _AX, (0.140, 0.020, 0.050), "Alloy", taper=0.9)
+    fork.add_tube([(0.0, ay(0.86), az(0.86)), (0.0, ay(0.94), az(0.94))],
+                  0.030, sides, "Chrome", caps=True)
+    fork.add_tube([(-0.345, 1.043, 0.330), (-0.220, 1.062, 0.398), (-0.070, 1.070, 0.438),
+                   (0.070, 1.070, 0.438), (0.220, 1.062, 0.398), (0.345, 1.043, 0.330)],
+                  0.019, sides, "Chrome", caps=True)
+    for s in (-1.0, 1.0):
+        fork.add_tube([(s * 0.270, 1.052, 0.368), (s * 0.380, 1.038, 0.312)],
+                      0.027, sides, "Leather", caps=True)
+        fork.add_cylinder((s * 0.380, 1.038, 0.312), (s * 0.398, 1.035, 0.304),
+                          0.022, 0.020, sides, "Chrome", caps=True)
+    # round chrome headlight
+    trim.add_cylinder((0.0, 0.885, 0.500), (0.0, 0.885, 0.585), 0.098, 0.104,
+                      12 if detail else 6, "Chrome", caps=True)
+    trim.add_cylinder((0.0, 0.885, 0.585), (0.0, 0.885, 0.612), 0.108, 0.106,
+                      12 if detail else 6, "Chrome", caps=True)
+    lights.add_cylinder((0.0, 0.885, 0.608), (0.0, 0.885, 0.626), 0.094, 0.088,
+                        12 if detail else 6, "Headlight", caps=True)
+    # teardrop tank, full fenders, solo seat
+    loft(paint, _CHOP_TANK, "Paint", rn, 0.60, 0.56)
+    add_fender(paint, rz, rr, rr, 100.0, 202.0, 0.118, "Paint",
+               thick=0.020, r_off=0.022, n=11 if detail else 6)
+    add_fender(paint, fz, wr, wr, 24.0, 112.0, 0.070, "Paint",
+               thick=0.020, r_off=0.020, n=8 if detail else 5)
+    trim.add_ellipsoid((0.0, 0.700, -0.460), (0.165, 0.045, 0.240), 11 if detail else 6,
+                       6 if detail else 3, "Leather")
+    # tank accent flash
+    tw = _st_at(_CHOP_TANK, 0.240)[0]
+    for s in (-1.0, 1.0):
+        accent.add_obox((s * (tw + 0.002), 0.732, 0.240), _yaw_axes(s * 0.10),
+                        (0.006, 0.030, 0.140), "Accent", taper=0.8)
+    # frame: backbone, downtubes, lower rails, seat rails
+    trim.add_tube([(0.0, 0.895, 0.500), (0.0, 0.850, 0.300), (0.0, 0.790, 0.020),
+                   (0.0, 0.745, -0.220)], [0.036, 0.034, 0.032, 0.030], ts, "Trim", caps=True)
+    for s in (-1.0, 1.0):
+        trim.add_tube([(s * 0.065, 0.870, 0.500), (s * 0.110, 0.700, 0.560),
+                       (s * 0.140, 0.520, 0.480), (s * 0.145, 0.390, 0.400)],
+                      [0.030, 0.030, 0.030, 0.030], ts, "Trim", caps=True)
+        trim.add_tube([(s * 0.145, 0.390, 0.400), (s * 0.150, 0.300, 0.180),
+                       (s * 0.145, 0.300, -0.100), (s * 0.130, 0.420, -0.240),
+                       (s * 0.112, 0.500, -0.160)],
+                      [0.028, 0.028, 0.028, 0.028, 0.028], ts, "Trim", caps=True)
+        trim.add_tube([(s * 0.130, 0.640, -0.140), (s * 0.125, 0.690, -0.450),
+                       (s * 0.112, 0.720, -0.740)],
+                      [0.024, 0.024, 0.024], ts, "Trim", caps=True)
+    # V-twin, round air cleaner, primary cover
+    add_engine_block(chassis, (0.0, 0.400, 0.200), (0.150, 0.175, 0.220), detail, "BrakeDisc")
+    chassis.add_cylinder((0.168, 0.470, 0.330), (0.215, 0.470, 0.330), 0.080, 0.072,
+                         12 if detail else 6, "Chrome", caps=True)
+    chassis.add_ellipsoid((-0.168, 0.390, 0.140), (0.036, 0.085, 0.150), 10 if detail else 5,
+                          5 if detail else 3, "Alloy")
+    # twin staggered straight pipes down the right side
+    pipe_a = [(0.085, 0.365, 0.415), (0.140, 0.300, 0.480), (0.185, 0.250, 0.360),
+              (0.195, 0.225, 0.050), (0.195, 0.235, -0.420), (0.190, 0.290, -0.780),
+              (0.188, 0.315, -0.930)]
+    pipe_b = [(0.085, 0.330, 0.400), (0.145, 0.240, 0.430), (0.185, 0.195, 0.300),
+              (0.195, 0.170, 0.050), (0.200, 0.180, -0.330), (0.198, 0.230, -0.690),
+              (0.186, 0.250, -0.850)]
+    chassis.add_tube(pipe_a, [0.026, 0.026, 0.028, 0.032, 0.038, 0.044, 0.050],
+                     7 if detail else 4, "Chrome", caps=True)
+    chassis.add_tube(pipe_b, [0.026, 0.026, 0.028, 0.030, 0.036, 0.040, 0.046],
+                     7 if detail else 4, "Chrome", caps=True)
+    _bike_rear(chassis, trim, rr, rz, detail, swing_y=0.500, piv_z=-0.160,
+               peg=(0.230, 0.400, 0.400), chain=True, hugger=False, rhw=rhw)
+    _bike_stand(chassis, detail)
+    # sissy bar hoop and brake light
+    chassis.add_tube([(-0.112, 0.722, -0.760), (-0.100, 0.920, -0.930), (-0.058, 1.045, -0.995),
+                      (0.0, 1.075, -1.012), (0.058, 1.045, -0.995), (0.100, 0.920, -0.930),
+                      (0.112, 0.722, -0.760)], 0.017, sides, "Chrome", caps=True)
+    trim.add_obox((0.0, 1.035, -1.020), _AX, (0.052, 0.030, 0.026), "Carbon", taper=0.85)
+    brakes.add_obox((0.0, 1.035, -1.042), _AX, (0.044, 0.022, 0.016), "Brake", taper=0.8)
+    rk = dict(hip=(0.0, 0.735, -0.440), lean=(0.0, 0.380, 0.040),
+              grip=(0.330, 1.045, 0.335), elbow=(0.325, 0.970, -0.030),
+              knee=(0.235, 0.720, 0.180), ankle=(0.225, 0.400, 0.400),
+              hump=False, stripe="Accent")
+    rider_off = rk["hip"]
+    rider = make_rider(rider_off, detail, **rk)
+    front = wheel_mesh(wr, fhw, "wire", detail=detail, whitewall=True)
+    rear = wheel_mesh(rr, rhw, "wire", detail=detail, whitewall=True)
+    wheels = [("Wheel_F", front, (0.0, wr, fz)), ("Wheel_R", rear, (0.0, rr, rz))]
+    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
+                       pivot, rider_off, (-0.14, 0.34, -1.05), (0.20, 0.345, -1.07))
+
+
+def build_superbike_ninja(detail=True):
+    """Apex Ninja - sharp full-fairing inline-four superbike, twin slit LEDs, right can."""
+    return _sport_bike(detail)
 
 
 def build_superbike_hayabusa(detail=True):
-    """Apex Hayabusa - bulbous hyper-sport with layered projectors and a huge right muffler."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 18 if detail else 7
-    sides = 6 if detail else 4
-    wr, fz, rz = 0.335, 0.92, -0.94
-    pivot = (0.0, 0.80, 0.62)
-    loft(paint, [
-        (-1.14, 0.045, 0.93, 0.86), (-1.02, 0.11, 0.965, 0.84), (-0.82, 0.175, 0.955, 0.76),
-        (-0.56, 0.215, 0.905, 0.67), (-0.28, 0.24, 0.865, 0.59), (0.02, 0.255, 0.935, 0.56),
-        (0.34, 0.25, 0.985, 0.565), (0.62, 0.22, 0.95, 0.62), (0.86, 0.17, 0.86, 0.69),
-        (1.0, 0.105, 0.79, 0.7), (1.085, 0.045, 0.735, 0.685),
-    ], ring_n=rn, top_exp=0.64, bot_exp=0.56)
-    # seat + tall rear hump cowl
-    trim.add_ellipsoid((0.0, 0.840, -0.30), (0.195, 0.058, 0.30), 11 if detail else 5, 3 if detail else 3, "Leather")
-    paint.add_ellipsoid((0.0, 0.985, -0.80), (0.105, 0.075, 0.25), 11 if detail else 5, 4 if detail else 3, "Paint")
-    trim.add_ellipsoid((0.0, 0.945, -0.90), (0.060, 0.036, 0.12), 8 if detail else 4, 4, "Carbon")
-    # big side scoops + rear vents
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.355, 0.600, 0.52), _yaw_axes(s * -0.12), (0.038, 0.115, 0.245), "Carbon", taper=0.80)
-        panel(chassis, (s * 0.382, 0.605, 0.54), _yaw_axes(s * -0.12), (0.010, 0.080, 0.185), "Interior")
-        panel(accent, (s * 0.392, 0.672, 0.48), _yaw_axes(s * -0.12), (0.012, 0.012, 0.170), "Accent")
-        panel(trim, (s * 0.322, 0.690, -0.36), _yaw_axes(s * 0.16), (0.024, 0.070, 0.165), "Carbon", taper=0.8)
-        panel(accent, (s * 0.340, 0.690, -0.36), _yaw_axes(s * 0.16), (0.008, 0.046, 0.130), "Interior")
-        panel(trim, (s * 0.300, 0.520, 0.24), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.022, 0.028, 0.50), "Carbon", taper=0.85)
-        # frame spar
-        trim.add_tube([(s * 0.10, 0.84, 0.52), (s * 0.19, 0.58, 0.10), (s * 0.15, 0.50, -0.24)], [0.038, 0.040, 0.034], 6, "Trim", caps=True)
-        # header stubs
-        chassis.add_tube([(s * 0.08, 0.36, 0.44), (s * 0.09, 0.27, 0.20), (s * 0.10, 0.29, -0.02)], [0.028, 0.030, 0.032], 6, "Chrome", caps=True)
-        # mirrors on the fairing
-        add_mirror(trim, glass, s, 0.29, 0.925, 0.845, w=0.078)
-    # ram-air duct + screen
-    trim.add_obox((0.0, 0.865, 1.005), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.070, 0.050, 0.050), "Carbon", taper=0.78)
-    chassis.add_obox((0.0, 0.865, 1.040), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.048, 0.034, 0.018), "Interior")
-    panel(glass, (0.0, 0.985, 0.75), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
-    # engine + ancillaries
-    add_engine_block(chassis, (0.0, 0.47, 0.18), (0.21, 0.15, 0.30), detail)
-    _bike_frame_ancillaries(chassis, trim, wr, rz, -0.18, detail, peg_z=-0.12, swing_z=-0.18, swing_y=0.50)
-    # front fender + forks
-    add_fender(trim, fz, wr, wr, -58.0, 68.0, 0.082, "Carbon", thick=0.022, r_off=0.022, n=8 if detail else 4)
-    fork = Mesh()
-    fork.offset = pivot
-    _sport_fork(fork, sides, wr, fz, pivot, 0.80, 0.56, top_y=0.905, top_z=0.50, clamp_hw=0.160, upper="Trim", lower="Alloy")
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.100, 0.865, 0.565), (s * 0.285, 0.845, 0.500)], 0.020, 5 if detail else 3, "Carbon", caps=True)
-        fork.add_tube([(s * 0.285, 0.845, 0.500), (s * 0.365, 0.835, 0.470)], 0.028, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.365, 0.835, 0.470), (s * 0.382, 0.833, 0.462)], 0.017, 4, "Accent", caps=True)
-        if detail:
-            fork.add_tube([(s * 0.280, 0.852, 0.528), (s * 0.368, 0.849, 0.512)], 0.011, 4, "Chrome", caps=True)
-    # stacked projector headlights + corner lamps
-    panel(lights, (0.0, 0.785, 1.050), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.118, 0.030, 0.036), "Headlight", taper=0.86)
-    panel(lights, (0.0, 0.722, 1.020), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.086, 0.026, 0.030), "Headlight", taper=0.86)
-    for s in (-1.0, 1.0):
-        panel(lights, (s * 0.185, 0.775, 0.975), _yaw_axes(s * 0.65), (0.045, 0.024, 0.030), "Headlight", taper=0.7)
-        panel(trim, (s * 0.150, 0.812, 1.010), _yaw_axes(s * 0.45), (0.060, 0.010, 0.030), "Trim", taper=0.7)
-    # tail light bar
-    panel(brakes, (0.0, 0.905, -1.150), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.062, 0.026, 0.018), "Brake", taper=0.82)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.080, 0.880, -1.105), _yaw_axes(s * 0.6), (0.030, 0.016, 0.020), "Brake")
-    # big single right muffler
-    chassis.add_tube([(0.08, 0.36, 0.44), (0.12, 0.29, 0.18), (0.16, 0.31, -0.14), (0.19, 0.38, -0.50), (0.205, 0.44, -0.68)],
-                     [0.032, 0.034, 0.036, 0.040, 0.046], sides, "Chrome", caps=True)
-    trim.add_tube([(0.205, 0.44, -0.68), (0.218, 0.47, -0.93)], [0.070, 0.082], sides, "Chrome", caps=True)
-    trim.add_tube([(0.218, 0.47, -0.93), (0.220, 0.478, -0.972)], [0.082, 0.066], 8, "Trim", caps=True)
-    if detail:
-        panel(accent, (0.283, 0.468, -0.805), _yaw_axes(-0.05), (0.012, 0.045, 0.120), "Accent", taper=0.8)
-    rider_off = (0.0, 0.92, -0.24)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.36, 0.30),
-                       grip=(0.330, 0.858, 0.492), elbow=(0.295, 1.08, 0.29),
-                       knee=(0.250, 0.73, 0.14), ankle=(0.220, 0.44, -0.08), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.115, "blade6", detail=detail), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.195, "blade6", detail=detail), (0.0, wr, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.215, 0.47, -0.90), (0.220, 0.478, -0.975))
+    """Hayabusa - wide hyperbike, bar headlight, twin cans."""
+    return _sport_bike(detail, body=_HYPER_BODY, wr=0.335, rr=0.350, fz=0.760, rz=-0.740,
+                       wheel="split7", exhaust="twin", can_r=(0.062, 0.074), head="bar",
+                       winglets=1, seat_z=-0.480,
+                       rider_kw=dict(lean=(0.0, 0.320, 0.260), elbow=(0.328, 0.995, 0.100)))
 
 
 def build_lightcycle_pulse(detail=True):
-    """Pulse light cycle - smooth low shell, enclosed tinted canopy, glow turbine wheels."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 14 if detail else 6
-    sides = 6 if detail else 3
-    wr, fz, rz = 0.35, 0.88, -0.86
-    pivot = (0.0, 0.66, 0.64)
-    loft(paint, [
-        (-0.98, 0.030, 0.860, 0.780), (-0.86, 0.085, 0.900, 0.720), (-0.62, 0.130, 0.895, 0.640),
-        (-0.34, 0.155, 0.855, 0.565), (-0.06, 0.170, 0.850, 0.520), (0.24, 0.180, 0.885, 0.520),
-        (0.54, 0.175, 0.885, 0.560), (0.78, 0.140, 0.850, 0.650), (0.92, 0.080, 0.800, 0.700),
-        (1.00, 0.030, 0.760, 0.710),
-    ], ring_n=rn, top_exp=0.58, bot_exp=0.52)
-    # pointed nose fairing + tail cowl
-    panel(paint, (0.0, 0.792, 0.985), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.090, 0.040, 0.085), "Paint", taper=0.45)
-    panel(trim, (0.0, 0.735, 1.000), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.060, 0.026, 0.050), "Carbon", taper=0.60)
-    panel(paint, (0.0, 0.905, -0.88), ((1, 0, 0), (0, 0.97, 0.24), (0, -0.24, 0.97)), (0.055, 0.030, 0.105), "Paint", taper=0.55)
-    # dark glass canopy over the cockpit
-    panel(glass, (0.0, 0.920, -0.05), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.112, 0.038, 0.270), "Glass", taper=0.62)
-    # glowing wheel-arch trims along the shell flanks
-    for s in (-1.0, 1.0):
-        panel(accent, (s * 0.178, 0.760, 0.00), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.010, 0.020, 0.44), "GlowWhite", taper=0.82)
-        panel(accent, (s * 0.164, 0.600, 0.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.010, 0.016, 0.36), "Accent", taper=0.84)
-        panel(trim, (s * 0.168, 0.640, 0.10), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.014, 0.055, 0.40), "Carbon", taper=0.86)
-    add_engine_block(chassis, (0.0, 0.54, 0.16), (0.120, 0.100, 0.26), detail)
-    for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.105, 0.58, -0.16), (s * 0.130, wr, rz + 0.04)], [0.034, 0.026], 5, "Trim", caps=True)
-    # light bars
-    panel(lights, (0.0, 0.800, 1.012), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.078, 0.020, 0.022), "Headlight", taper=0.62)
-    for s in (-1.0, 1.0):
-        panel(lights, (s * 0.118, 0.738, 0.978), _yaw_axes(s * 0.55), (0.034, 0.014, 0.020), "Headlight", taper=0.55)
-        panel(brakes, (s * 0.055, 0.845, -0.975), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.022, 0.022, 0.014), "Brake", taper=0.75)
-    panel(brakes, (0.0, 0.880, -0.985), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.050, 0.020, 0.014), "Brake", taper=0.75)
-    # fork
-    fork = Mesh()
-    fork.offset = pivot
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.132, 0.66, 0.64), (s * 0.142, wr + 0.055, fz - 0.15), (s * 0.146, wr, fz - 0.02)],
-                      [0.036, 0.030, 0.024], sides, "Trim", caps=True)
-        fork.add_obox((s * 0.146, wr, fz - 0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.026, 0.052, 0.052), "Accent", taper=0.8)
-        fork.add_tube([(s * 0.126, 0.700, 0.640), (s * 0.190, 0.792, 0.686)], 0.022, 5, "Carbon", caps=True)
-        fork.add_tube([(s * 0.190, 0.792, 0.686), (s * 0.232, 0.798, 0.684)], 0.026, 6, "Leather", caps=True)
-    fork.add_obox((0.0, 0.690, 0.650), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.148, 0.030, 0.058), "Trim", taper=0.86)
-    fork.add_tube([(0.0, 0.690, 0.650), (0.0, 0.600, 0.760)], 0.034, 6, "Chrome", caps=True)
-    rider_off = (0.0, 0.86, -0.32)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.17, 0.48),
-                       grip=(0.230, 0.798, 0.684), elbow=(0.232, 0.880, 0.36),
-                       knee=(0.205, 0.700, 0.02), ankle=(0.190, 0.44, -0.14), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.090, "hubless", detail=detail, glow=True), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.165, "hubless", detail=detail, glow=True), (0.0, wr, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.130, wr, rz + 0.04), (0.130, wr, rz + 0.04))
+    """Light Cycle Pulse - Tron-style hubless light cycle."""
+    return _tron_bike(detail)
 
 
 def build_motogp_redline(detail=True):
-    """Redline MotoGP prototype - razor high tail, number plates, biplane winglets, GP can."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 16 if detail else 7
-    sides = 6 if detail else 4
-    wr, fz, rz = 0.335, 0.84, -0.78
-    pivot = (0.0, 0.82, 0.56)
-    loft(paint, [
-        (-1.04, 0.025, 1.115, 1.02), (-0.94, 0.07, 1.13, 0.94), (-0.74, 0.105, 1.04, 0.81),
-        (-0.48, 0.13, 0.9, 0.66), (-0.2, 0.15, 0.835, 0.59), (0.1, 0.18, 0.91, 0.57),
-        (0.36, 0.19, 0.96, 0.585), (0.6, 0.17, 0.915, 0.64), (0.78, 0.13, 0.84, 0.7),
-        (0.905, 0.075, 0.76, 0.72), (0.985, 0.03, 0.715, 0.705),
-    ], ring_n=rn, top_exp=0.58, bot_exp=0.54)
-    trim.add_ellipsoid((0.0, 0.840, -0.26), (0.140, 0.045, 0.25), 11 if detail else 5, 3 if detail else 3, "Leather")
-    trim.add_ellipsoid((0.0, 0.930, -0.62), (0.092, 0.032, 0.17), 9 if detail else 4, 3, "Leather")
-    # tail number plates + winglets + endplates
-    for s in (-1.0, 1.0):
-        for deck, (yy, zz, hx, hy, hz) in enumerate(((0.775, 0.645, 0.108, 0.019, 0.125), (0.690, 0.625, 0.090, 0.017, 0.105))):
-            ax = ((1.0, 0.0, 0.0), (0.0, math.cos(-0.24 - deck * 0.06), math.sin(-0.24 - deck * 0.06)),
-                  (0.0, -math.sin(-0.24 - deck * 0.06), math.cos(-0.24 - deck * 0.06)))
-            panel(accent, (s * (0.305 - deck * 0.012), yy, zz), ax, (hx, hy, hz), "Accent", taper=0.62)
-            panel(trim, (s * (0.398 - deck * 0.012), yy - 0.005, zz + 0.01), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
-                  (0.012, 0.068 - deck * 0.012, 0.115), "Carbon", taper=0.7)
-        panel(trim, (s * 0.166, 0.950, -0.780), _yaw_axes(s * -0.10), (0.016, 0.090, 0.125), "Trim", taper=0.72)
-        panel(accent, (s * 0.180, 0.950, -0.780), _yaw_axes(s * -0.10), (0.010, 0.058, 0.084), "Accent", taper=0.8)
-        # frame + engine header stubs
-        trim.add_tube([(s * 0.09, 0.83, 0.48), (s * 0.18, 0.57, 0.06), (s * 0.14, 0.48, -0.22)], [0.038, 0.040, 0.034], 6, "Trim", caps=True)
-        chassis.add_tube([(s * 0.08, 0.36, 0.40), (s * 0.09, 0.28, 0.16), (s * 0.10, 0.30, -0.04)], [0.030, 0.032, 0.034], 6, "Chrome", caps=True)
-        # aerodynamic side scoop
-        panel(chassis, (s * 0.290, 0.640, 0.42), _yaw_axes(s * 0.10), (0.024, 0.100, 0.200), "Carbon", taper=0.78)
-        panel(accent, (s * 0.310, 0.670, 0.40), _yaw_axes(s * 0.10), (0.010, 0.016, 0.160), "Accent", taper=0.8)
-        # front brake duct cover on fork lower is added on the fork mesh below
-    add_engine_block(chassis, (0.0, 0.47, 0.16), (0.175, 0.145, 0.25), detail)
-    _bike_frame_ancillaries(chassis, trim, wr, rz, -0.16, detail, peg_z=-0.11, swing_z=-0.16, swing_y=0.50)
-    # front fender + forks
-    add_fender(trim, fz, wr, wr, -58.0, 66.0, 0.078, "Carbon", thick=0.020, r_off=0.020, n=8 if detail else 4)
-    fork = Mesh()
-    fork.offset = pivot
-    _sport_fork(fork, sides, wr, fz, pivot, 0.82, 0.50, top_y=0.905, top_z=0.455, upper="Trim", lower="Alloy")
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.100, 0.865, 0.520), (s * 0.250, 0.850, 0.472)], 0.018, 5 if detail else 3, "Carbon", caps=True)
-        fork.add_tube([(s * 0.250, 0.850, 0.472), (s * 0.330, 0.842, 0.452)], 0.026, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.330, 0.842, 0.452), (s * 0.347, 0.840, 0.447)], 0.016, 4, "Accent", caps=True)
-        if detail:
-            fork.add_tube([(s * 0.246, 0.856, 0.500), (s * 0.330, 0.853, 0.488)], 0.011, 4, "Chrome", caps=True)
-            fork.add_tube([(s * 0.246, 0.840, 0.446), (s * 0.325, 0.830, 0.424)], 0.010, 4, "Chrome", caps=True)
-    # tall bubble screen + projector + corner DRLs
-    panel(glass, (0.0, 1.000, 0.70), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
-    panel(trim, (0.0, 0.815, 0.955), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.075, 0.048, 0.050), "Carbon", taper=0.75)
-    panel(lights, (0.0, 0.842, 0.980), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.078, 0.028, 0.028), "Headlight", taper=0.8)
-    for s in (-1.0, 1.0):
-        panel(lights, (s * 0.160, 0.850, 0.925), _yaw_axes(s * 0.55), (0.020, 0.056, 0.026), "Headlight", taper=0.7)
-    # tail lights on tail sides
-    panel(brakes, (0.0, 0.975, -1.010), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.038, 0.022, 0.016), "Brake", taper=0.8)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.118, 0.930, -0.880), _yaw_axes(s * 0.45), (0.026, 0.018, 0.032), "Brake")
-    # stubby high GP can
-    chassis.add_tube([(0.07, 0.36, 0.44), (0.11, 0.31, 0.16), (0.15, 0.36, -0.12), (0.19, 0.60, -0.36), (0.225, 0.76, -0.52)],
-                     [0.030, 0.032, 0.034, 0.036, 0.042], sides, "Chrome", caps=True)
-    trim.add_tube([(0.225, 0.76, -0.52), (0.232, 0.818, -0.635)], [0.060, 0.072], sides, "Carbon", caps=True)
-    trim.add_tube([(0.232, 0.818, -0.635), (0.233, 0.828, -0.655)], [0.072, 0.056], 8, "Trim", caps=True)
-    panel(accent, (0.292, 0.790, -0.585), _yaw_axes(-0.30), (0.010, 0.040, 0.052), "Accent", taper=0.75)
-    rider_off = (0.0, 0.88, -0.26)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.12, 0.42),
-                       grip=(0.305, 0.858, 0.466), elbow=(0.285, 0.960, 0.34),
-                       knee=(0.285, 0.74, 0.16), ankle=(0.230, 0.44, -0.06), hump=True, stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.115, "motogp8", detail=detail), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.190, "motogp8", detail=detail), (0.0, wr, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.28, 0.76, -0.52), (0.233, 0.828, -0.66))
+    """Redline - full-fairing MotoGP prototype, race tail, no mirrors or plate."""
+    return _sport_bike(detail, tail=_RACE_TAIL, screen=_RACE_SCREEN, wr=0.325, rr=0.345,
+                       rz=-0.710, wheel="motogp8", exhaust="twin", mirrors=False, plate=None,
+                       seat_z=-0.490,
+                       rider_kw=dict(hip=(0.0, 0.905, -0.470), lean=(0.0, 0.260, 0.340),
+                                     elbow=(0.322, 0.985, 0.120)))
 
 
 def build_chopper_cruiser(detail=True):
-    """Chrome Cruiser chopper - long raked forks, V-twin, teardrop tank, whitewall tyres, shotguns."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    seg = 16 if detail else 7
-    sides = 6 if detail else 4
-    wr_f, fz = 0.36, 1.08
-    wr_r, rz = 0.33, -0.86
-    pivot = (0.0, 0.88, 0.60)
-    # teardrop fuel tank
-    loft(paint, [
-        (0.38, 0.045, 0.860, 0.790), (0.30, 0.125, 0.965, 0.740), (0.14, 0.180, 0.988, 0.700),
-        (-0.06, 0.182, 0.975, 0.690), (-0.22, 0.140, 0.940, 0.700), (-0.32, 0.075, 0.895, 0.740),
-    ], ring_n=seg, top_exp=0.66, bot_exp=0.70)
-    trim.add_ellipsoid((0.0, 0.995, 0.10), (0.050, 0.020, 0.16), 8 if detail else 4, 4, "Chrome")
-    if detail:
-        trim.add_cylinder((0.0, 0.995, 0.26), (0.0, 1.015, 0.26), 0.048, 0.044, 10, "Chrome")
-    # fenders (painted) + saddle
-    add_fender(paint, fz, wr_f, wr_f, -20.0, 36.0, 0.048, "Paint", thick=0.016, r_off=0.016, n=6 if detail else 4)
-    add_fender(paint, rz, wr_r, wr_r, 98.0, 196.0, 0.115, "Paint", thick=0.028, r_off=0.028, n=9 if detail else 4)
-    add_fender(trim, rz, wr_r, wr_r, 186.0, 214.0, 0.110, "Carbon", thick=0.022, r_off=0.028, n=5)
-    trim.add_ellipsoid((0.0, 0.815, -0.42), (0.155, 0.050, 0.205), 11 if detail else 5, 3 if detail else 3, "Leather")
-    for s in (-1.0, 1.0):
-        add_helix(trim, (s * 0.085, 0.745, -0.60), (s * 0.085, 0.660, -0.64), 0.034, 3 if detail else 2, 0.011, "Chrome", sides=5, per_turn=8)
-        # tank strap + side badge
-        panel(accent, (s * 0.186, 0.840, 0.06), _yaw_axes(s * 0.04), (0.010, 0.050, 0.100), "Accent", taper=0.65)
-    # hardtail loop frame
-    for s in (-1.0, 1.0):
-        rod(chassis, [(s * 0.055, 0.915, 0.640), (s * 0.070, 0.560, 0.560), (s * 0.085, 0.420, 0.400), (s * 0.095, 0.385, 0.050),
-                      (s * 0.105, 0.385, -0.400), (s * 0.115, wr_r, rz)], 0.026, sides, "Trim")
-        rod(chassis, [(s * 0.105, 0.385, -0.400), (s * 0.105, 0.720, -0.400), (s * 0.100, 0.800, -0.520)], 0.024, sides, "Trim")
-        rod(chassis, [(s * 0.100, 0.800, -0.520), (s * 0.060, 0.880, -0.200), (s * 0.055, 0.915, 0.640)], 0.028, sides, "Trim")
-        rod(chassis, [(s * 0.070, 0.700, 0.580), (s * 0.100, 0.640, 0.180), (s * 0.095, 0.520, 0.020)], 0.024, sides, "Trim")
-    # V-twin engine: crankcase, two finned cylinders, primary cover
-    chassis.add_obox((0.0, 0.470, 0.040), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.125, 0.105, 0.190), "BrakeDisc", taper=0.86)
-    trim.add_tube([(0.0, 0.440, 0.000), (0.0, 0.690, 0.180)], [0.086, 0.080], sides, "Chrome", caps=True)
-    trim.add_tube([(0.0, 0.440, -0.020), (0.0, 0.700, -0.150)], [0.086, 0.080], sides, "Chrome", caps=True)
-    if detail:
-        add_fin_stack(chassis, (0.0, 0.500, 0.075), (0.0, 0.675, 0.172), 0.094, 4, 0.016, "Alloy", seg=10)
-        add_fin_stack(chassis, (0.0, 0.500, -0.055), (0.0, 0.682, -0.136), 0.094, 4, 0.016, "Alloy", seg=10)
-    chassis.add_obox((0.0, 0.672, 0.174), _seg_axes((0.0, 0.640, 0.150), (0.0, 0.720, 0.192)), (0.080, 0.030, 0.050), "Chrome", taper=0.85)
-    chassis.add_obox((0.0, 0.690, -0.146), _seg_axes((0.0, 0.660, -0.130), (0.0, 0.735, -0.168)), (0.080, 0.030, 0.050), "Chrome", taper=0.85)
-    accent.add_tube([(0.055, 0.500, 0.060), (0.055, 0.670, 0.150)], 0.014, 5, "Accent", caps=True)
-    accent.add_tube([(-0.055, 0.500, -0.070), (-0.055, 0.675, -0.135)], 0.014, 5, "Accent", caps=True)
-    trim.add_ellipsoid((0.150, 0.455, 0.010), (0.055, 0.110, 0.165), 9 if detail else 5, 4 if detail else 3, "Chrome")
-    trim.add_ellipsoid((-0.145, 0.470, 0.020), (0.045, 0.085, 0.130), 8 if detail else 4, 4, "Chrome")
-    # chrome exhaust headers sweeping to the rear
-    trim.add_tube([(0.075, 0.570, 0.185), (0.125, 0.370, 0.235), (0.175, 0.320, 0.090), (0.190, 0.300, -0.250),
-                   (0.195, 0.315, -0.560), (0.198, 0.350, -0.760)], [0.032, 0.032, 0.034, 0.034, 0.036, 0.040], sides, "Alloy", caps=True)
-    trim.add_tube([(0.075, 0.620, -0.150), (0.130, 0.360, -0.070), (0.185, 0.290, -0.120), (0.200, 0.268, -0.300),
-                   (0.205, 0.282, -0.620), (0.208, 0.320, -0.820)], [0.030, 0.032, 0.034, 0.034, 0.036, 0.042], sides, "Alloy", caps=True)
-    accent.add_tube([(0.197, 0.340, -0.690), (0.198, 0.350, -0.770)], 0.046, sides, "Chrome", caps=True)
-    accent.add_tube([(0.207, 0.308, -0.740), (0.208, 0.320, -0.830)], 0.048, sides, "Chrome", caps=True)
-    # headlight nacelle: chrome bucket + bezel + lens
-    trim.add_ellipsoid((0.0, 0.900, 0.790), (0.092, 0.100, 0.095), 11 if detail else 6, 6 if detail else 3, "Chrome")
-    trim.add_ellipsoid((0.0, 0.900, 0.872), (0.112, 0.112, 0.036), 12 if detail else 6, 4 if detail else 3, "Chrome")
-    lights.add_ellipsoid((0.0, 0.900, 0.900), (0.094, 0.094, 0.055), 11 if detail else 6, 5 if detail else 3, "Headlight")
-    # rear brake light + plate bracket
-    panel(brakes, (0.0, 0.720, -0.870), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.070, 0.030, 0.022), "Brake", taper=0.8)
-    panel(trim, (0.0, 0.660, -0.900), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.090, 0.055, 0.008), "Carbon")
-    # long raked chrome fork, triple trees, wide swept bars, mirrors
-    fork = Mesh()
-    fork.offset = pivot
-    for s in (-1.0, 1.0):
-        top = (s * 0.085, 0.985, 0.625)
-        bot = (s * 0.100, wr_f, fz)
-        fork.add_tube([top, bot], [0.036, 0.030], sides, "Chrome", caps=True)
-        mid = (lerp(top[0], bot[0], 0.62), lerp(top[1], bot[1], 0.62), lerp(top[2], bot[2], 0.62))
-        fork.add_tube([mid, bot], [0.044, 0.038], sides, "Chrome", caps=True)
-        fork.add_obox((s * 0.030, 0.985, 0.628), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.060, 0.020, 0.042), "Chrome", taper=0.85)
-        fork.add_obox((s * 0.035, 0.845, 0.760), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.060, 0.020, 0.042), "Chrome", taper=0.85)
-    fork.add_tube([(0.0, 0.985, 0.630), (0.0, 0.820, 0.790)], 0.030, 6, "Chrome", caps=True)
-    # fork brace
-    fork.add_obox((0.0, 0.760, 0.855), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.110, 0.016, 0.030), "Trim", taper=0.8)
-    # risers + wide swept bars + grips + levers
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.045, 0.985, 0.625), (s * 0.060, 1.100, 0.600)], 0.024, 6, "Chrome", caps=True)
-    fork.add_tube([(-0.400, 1.120, 0.455), (-0.300, 1.195, 0.510), (-0.120, 1.220, 0.560), (0.120, 1.220, 0.560),
-                   (0.300, 1.195, 0.510), (0.400, 1.120, 0.455)], [0.024, 0.024, 0.024, 0.024, 0.024, 0.024], sides, "Chrome", caps=True)
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.400, 1.120, 0.455), (s * 0.470, 1.090, 0.430)], 0.030, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.470, 1.090, 0.430), (s * 0.486, 1.084, 0.424)], 0.020, 5, "Chrome", caps=True)
-        if detail:
-            fork.add_tube([(s * 0.360, 1.128, 0.470), (s * 0.455, 1.104, 0.452)], 0.011, 4, "Chrome", caps=True)
-    add_mirror(trim, glass, -1.0, 0.245, 1.225, 0.545, w=0.062)
-    add_mirror(trim, glass, 1.0, 0.245, 1.225, 0.545, w=0.062)
-    # footboards + brake pedal
-    for s in (-1.0, 1.0):
-        chassis.add_obox((s * 0.215, 0.335, 0.240), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.060, 0.016, 0.130), "Trim", taper=0.8)
-        chassis.add_tube([(s * 0.120, 0.385, 0.260), (s * 0.230, 0.350, 0.240)], 0.020, 5, "Trim", caps=True)
-    chassis.add_tube([(0.200, 0.360, 0.180), (0.260, 0.400, 0.300)], 0.014, 4, "Chrome", caps=True)
-    rider_off = (0.0, 0.86, -0.42)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.42, -0.02),
-                       grip=(0.440, 1.102, 0.444), elbow=(0.330, 1.105, 0.240),
-                       knee=(0.240, 0.760, 0.210), ankle=(0.220, 0.385, 0.230), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr_f, 0.080, "wire", detail=detail, whitewall=True), (0.0, wr_f, fz)),
-        ("Wheel_R", wheel_mesh(wr_r, 0.195, "wire", detail=detail, whitewall=True), (0.0, wr_r, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.210, 0.335, -1.200), (0.215, 0.340, -1.250))
-
-def _trellis(mesh, pairs, r, sides, mat="Accent"):
-    for a, b in pairs:
-        mesh.add_tube([a, b], r, sides, mat, caps=True)
+    """Cruiser - long, low raked chopper with whitewall wire wheels and twin pipes."""
+    return _chopper_bike(detail)
 
 
 def build_streetfighter_raven(detail=True):
-    """Raven streetfighter - exposed accent trellis, twin-pod LED eyes, underslung twin cans."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    seg = 14 if detail else 7
-    sides = 6 if detail else 4
-    wr, fz, rz = 0.33, 0.82, -0.78
-    pivot = (0.0, 0.84, 0.54)
-    # angular tank
-    loft(paint, [
-        (0.46, 0.070, 0.915, 0.830), (0.35, 0.165, 0.995, 0.720), (0.15, 0.205, 1.015, 0.675),
-        (-0.07, 0.195, 0.990, 0.700), (-0.26, 0.115, 0.940, 0.770),
-    ], ring_n=seg, top_exp=0.50, bot_exp=0.66)
-    # short tail
-    loft(paint, [
-        (-0.86, 0.040, 0.925, 0.860), (-0.76, 0.100, 0.955, 0.815), (-0.58, 0.145, 0.940, 0.760),
-        (-0.40, 0.155, 0.905, 0.740),
-    ], ring_n=seg - 2, top_exp=0.52, bot_exp=0.60)
-    trim.add_ellipsoid((0.0, 0.885, -0.20), (0.140, 0.042, 0.235), 11 if detail else 5, 3 if detail else 3, "Leather")
-    trim.add_ellipsoid((0.0, 0.930, -0.58), (0.085, 0.028, 0.10), 8 if detail else 4, 3, "Leather")
-    # exposed trellis frame (accent tubes)
-    ts = 4 if detail else 3
-    for s in (-1.0, 1.0):
-        a = (s * 0.085, 0.875, 0.450)
-        b = (s * 0.165, 0.660, 0.250)
-        c = (s * 0.155, 0.520, 0.000)
-        d = (s * 0.105, 0.855, 0.430)
-        e = (s * 0.140, 0.800, -0.180)
-        f = (s * 0.085, 0.600, 0.040)
-        _trellis(accent, [(a, b), (b, c), (c, d), (a, d), (b, f), (c, e), (d, e), (f, e), (a, f)], 0.017, ts)
-        trim.add_tube([(s * 0.125, 0.805, -0.200), (s * 0.100, 0.875, -0.620)], [0.024, 0.020], 4 if detail else 3, "Trim", caps=True)
-        trim.add_tube([(s * 0.150, 0.520, 0.020), (s * 0.120, 0.800, -0.480)], [0.026, 0.020], 4 if detail else 3, "Trim", caps=True)
-    # engine: crankcase + twin cylinders with accent cam covers
-    chassis.add_obox((0.0, 0.455, 0.110), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.185, 0.150, 0.235), "Trim", taper=0.88)
-    for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.085, 0.380, 0.140), (s * 0.105, 0.590, 0.220)], [0.078, 0.072], sides, "Trim", caps=True)
-        if detail:
-            add_fin_stack(chassis, (s * 0.092, 0.420, 0.165), (s * 0.103, 0.565, 0.212), 0.086, 4, 0.015, "Carbon", seg=10)
-        panel(accent, (s * 0.105, 0.606, 0.227), _seg_axes((0.0, 0.56, 0.20), (0.0, 0.64, 0.24)), (0.078, 0.020, 0.056), "Accent", taper=0.78)
-        # header to underslung can
-        chassis.add_tube([(s * 0.098, 0.470, 0.270), (s * 0.128, 0.330, 0.215), (s * 0.148, 0.270, 0.030), (s * 0.150, 0.278, -0.200)],
-                         [0.030, 0.030, 0.032, 0.036], sides, "Chrome", caps=True)
-    # twin symmetric underslung cans
-    for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.150, 0.278, -0.200), (s * 0.152, 0.290, -0.290)], [0.050, 0.062], sides, "Carbon", caps=True)
-        trim.add_tube([(s * 0.152, 0.290, -0.290), (s * 0.152, 0.322, -0.470)], [0.062, 0.070], sides, "Chrome", caps=True)
-        trim.add_tube([(s * 0.152, 0.322, -0.470), (s * 0.152, 0.330, -0.498)], [0.070, 0.055], 8, "Trim", caps=True)
-        if detail:
-            panel(accent, (s * 0.216, 0.300, -0.390), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.008, 0.032, 0.090), "Accent")
-    _bike_frame_ancillaries(chassis, trim, wr, rz, -0.14, detail, peg_z=-0.04, swing_z=-0.14, swing_y=0.47)
-    # front fender + forks
-    add_fender(trim, fz, wr, wr, -44.0, 50.0, 0.078, "Carbon", thick=0.020, r_off=0.020, n=8 if detail else 4)
-    fork = Mesh()
-    fork.offset = pivot
-    _sport_fork(fork, sides, wr, fz, pivot, 0.84, 0.48, top_y=0.875, top_z=0.445, clamp_hw=0.150)
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.075, 0.878, 0.450), (s * 0.060, 1.010, 0.432)], 0.024, 5 if detail else 3, "Trim", caps=True)
-    fork.add_tube([(-0.360, 1.005, 0.392), (-0.200, 1.022, 0.436), (0.0, 1.032, 0.458), (0.200, 1.022, 0.436),
-                   (0.360, 1.005, 0.392)], 0.019, sides, "Carbon", caps=True)
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.360, 1.005, 0.392), (s * 0.430, 0.996, 0.374)], 0.026, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.430, 0.996, 0.374), (s * 0.446, 0.994, 0.370)], 0.016, 4, "Accent", caps=True)
-        if detail:
-            fork.add_tube([(s * 0.300, 1.010, 0.410), (s * 0.420, 0.990, 0.382)], 0.010, 4, "Chrome", caps=True)
-    # twin-pod LED headlight housing + strips + flyscreen
-    panel(trim, (0.0, 0.865, 0.640), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.140, 0.088, 0.070), "Carbon", taper=0.80)
-    for s in (-1.0, 1.0):
-        trim.add_cylinder((s * 0.072, 0.888, 0.686), (s * 0.072, 0.888, 0.712), 0.054, 0.050, 9 if detail else 5, "Chrome", caps=True)
-        lights.add_cylinder((s * 0.072, 0.888, 0.700), (s * 0.072, 0.888, 0.724), 0.046, 0.040, 9 if detail else 5, "Headlight", caps=True)
-        panel(lights, (s * 0.088, 0.806, 0.694), _yaw_axes(s * 0.22), (0.046, 0.014, 0.020), "Headlight", taper=0.6)
-        panel(trim, (s * 0.150, 0.815, 0.600), _yaw_axes(s * 0.55), (0.020, 0.055, 0.045), "Carbon", taper=0.7)
-    panel(glass, (0.0, 0.962, 0.600), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
-    # bar-end mirrors
-    add_mirror(trim, glass, -1.0, 0.365, 1.008, 0.396, w=0.058)
-    add_mirror(trim, glass, 1.0, 0.365, 1.008, 0.396, w=0.058)
-    # tail light + plate hanger
-    panel(brakes, (0.0, 0.912, -0.868), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.056, 0.020, 0.016), "Brake", taper=0.8)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.075, 0.885, -0.840), _yaw_axes(s * 0.6), (0.028, 0.014, 0.018), "Brake")
-    panel(trim, (0.0, 0.755, -0.885), _seg_axes((0.0, 0.80, -0.78), (0.0, 0.70, -0.94)), (0.040, 0.010, 0.090), "Carbon", taper=0.8)
-    rider_off = (0.0, 0.90, -0.16)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.40, 0.14),
-                       grip=(0.345, 1.010, 0.410), elbow=(0.305, 1.150, 0.215),
-                       knee=(0.245, 0.725, 0.145), ankle=(0.215, 0.425, -0.055), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.115, "mesh9", detail=detail), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.185, "mesh9", detail=detail), (0.0, wr, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.152, 0.330, -0.500), (0.152, 0.330, -0.500))
+    """Raven - naked streetfighter, twin round headlights, under-engine can."""
+    return _naked_bike(detail, wheel="mesh9", exhaust="under", head="twin", fork_upper="Trim")
 
 
 def build_motogp_solar(detail=True):
-    """Solar GP prototype - gold fork tubes, wide biplane front wing, twin high megaphones."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 20 if detail else 7
-    sides = 6 if detail else 4
-    wr, fz, rz = 0.33, 0.86, -0.80
-    pivot = (0.0, 0.82, 0.58)
-    loft(paint, [
-        (-1.0, 0.045, 0.985, 0.9), (-0.9, 0.105, 1.005, 0.86), (-0.68, 0.15, 0.97, 0.76),
-        (-0.44, 0.18, 0.895, 0.63), (-0.18, 0.2, 0.845, 0.58), (0.1, 0.22, 0.93, 0.555),
-        (0.36, 0.225, 0.985, 0.57), (0.6, 0.2, 0.955, 0.63), (0.8, 0.16, 0.88, 0.69),
-        (0.94, 0.105, 0.8, 0.7), (1.02, 0.05, 0.755, 0.71),
-    ], ring_n=rn, top_exp=0.58, bot_exp=0.54)
-    paint.add_ellipsoid((0.0, 1.045, -0.840), (0.095, 0.048, 0.200), 11 if detail else 5, 4 if detail else 3, "Paint")
-    trim.add_ellipsoid((0.0, 0.840, -0.280), (0.140, 0.045, 0.255), 11 if detail else 5, 3 if detail else 3, "Leather")
-    trim.add_ellipsoid((0.0, 0.895, -0.610), (0.085, 0.030, 0.135), 9 if detail else 4, 3, "Leather")
-    for s in (-1.0, 1.0):
-        # wide biplane front wing with endplates
-        for deck, (yy, zz, hx, hy, hz) in enumerate(((0.712, 0.735, 0.125, 0.019, 0.108), (0.622, 0.700, 0.104, 0.017, 0.092))):
-            ang = -0.20 - deck * 0.07
-            ax = ((1.0, 0.0, 0.0), (0.0, math.cos(ang), -math.sin(ang)), (0.0, math.sin(ang), math.cos(ang)))
-            panel(accent, (s * (0.318 - deck * 0.010), yy, zz), ax, (hx, hy, hz), "Accent", taper=0.60)
-            panel(trim, (s * (0.318 - deck * 0.010), yy + 0.010, zz - 0.005), ax, (hx * 0.92, hy * 0.6, hz * 0.86), "Carbon", taper=0.7)
-        panel(trim, (s * 0.438, 0.668, 0.730), _yaw_axes(s * 0.06), (0.011, 0.090, 0.120), "Carbon", taper=0.66)
-        panel(lights, (s * 0.452, 0.700, 0.732), _yaw_axes(s * 0.06), (0.007, 0.022, 0.085), "GlowWhite", taper=0.7)
-        # side scoop + frame + header
-        panel(chassis, (s * 0.296, 0.640, 0.42), _yaw_axes(s * 0.10), (0.024, 0.100, 0.205), "Carbon", taper=0.78)
-        panel(accent, (s * 0.314, 0.672, 0.40), _yaw_axes(s * 0.10), (0.010, 0.016, 0.160), "Accent", taper=0.8)
-        trim.add_tube([(s * 0.09, 0.83, 0.50), (s * 0.18, 0.57, 0.07), (s * 0.14, 0.48, -0.22)], [0.038, 0.040, 0.034], 6, "Trim", caps=True)
-        trim.add_tube([(s * 0.166, 0.975, -0.760), (s * 0.190, 1.005, -0.880)], [0.040, 0.024], 5, "Chrome", caps=True)
-        # header into high megaphone
-        chassis.add_tube([(s * 0.08, 0.37, 0.42), (s * 0.12, 0.29, 0.15), (s * 0.148, 0.38, -0.20), (s * 0.155, 0.74, -0.52)],
-                         [0.030, 0.032, 0.034, 0.040], sides, "Chrome", caps=True)
-        trim.add_tube([(s * 0.155, 0.74, -0.52), (s * 0.150, 0.84, -0.76)], [0.050, 0.066], sides, "Chrome", caps=True)
-        trim.add_tube([(s * 0.150, 0.84, -0.76), (s * 0.145, 0.905, -0.875)], [0.066, 0.080], sides, "Chrome", caps=True)
-        trim.add_tube([(s * 0.145, 0.905, -0.875), (s * 0.144, 0.916, -0.897)], [0.080, 0.060], 8, "Trim", caps=True)
-        if detail:
-            panel(accent, (s * 0.205, 0.790, -0.640), _yaw_axes(-0.30), (0.010, 0.036, 0.082), "Accent", taper=0.8)
-    chassis.add_obox((0.0, 0.47, 0.17), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.175, 0.145, 0.25), "Trim", taper=0.9)
-    # nose centre winglet
-    panel(trim, (0.0, 0.665, 0.905), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.085, 0.016, 0.055), "Carbon", taper=0.7)
-    _bike_frame_ancillaries(chassis, trim, wr, rz, -0.16, detail, peg_z=-0.11, swing_z=-0.16, swing_y=0.50)
-    add_fender(trim, fz, wr, wr, -58.0, 66.0, 0.078, "Carbon", thick=0.020, r_off=0.020, n=8 if detail else 4)
-    fork = Mesh()
-    fork.offset = pivot
-    _sport_fork(fork, sides, wr, fz, pivot, 0.82, 0.52, top_y=0.920, top_z=0.480, clamp_hw=0.152, upper="Accent", lower="Alloy")
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.100, 0.880, 0.545), (s * 0.250, 0.862, 0.495)], 0.018, 5 if detail else 3, "Carbon", caps=True)
-        fork.add_tube([(s * 0.250, 0.862, 0.495), (s * 0.330, 0.853, 0.474)], 0.026, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.330, 0.853, 0.474), (s * 0.347, 0.851, 0.469)], 0.016, 4, "Accent", caps=True)
-        if detail:
-            fork.add_tube([(s * 0.246, 0.868, 0.524), (s * 0.330, 0.865, 0.512)], 0.011, 4, "Chrome", caps=True)
-            fork.add_tube([(s * 0.246, 0.852, 0.468), (s * 0.325, 0.842, 0.446)], 0.010, 4, "Chrome", caps=True)
-    panel(glass, (0.0, 1.008, 0.68), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
-    panel(trim, (0.0, 0.815, 0.980), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.085, 0.048, 0.048), "Carbon", taper=0.75)
-    panel(lights, (0.0, 0.836, 1.004), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.090, 0.024, 0.026), "Headlight", taper=0.78)
-    for s in (-1.0, 1.0):
-        panel(lights, (s * 0.150, 0.852, 0.945), _yaw_axes(s * 0.55), (0.032, 0.020, 0.026), "Headlight", taper=0.65)
-    panel(brakes, (0.0, 1.000, -0.968), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.040, 0.022, 0.016), "Brake", taper=0.8)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.112, 0.920, -0.880), _yaw_axes(s * 0.5), (0.028, 0.016, 0.034), "Brake")
-    rider_off = (0.0, 0.88, -0.24)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.12, 0.42),
-                       grip=(0.305, 0.868, 0.488), elbow=(0.285, 0.970, 0.34),
-                       knee=(0.285, 0.74, 0.16), ankle=(0.230, 0.44, -0.06), hump=True, stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.115, "split7", detail=detail), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.190, "split7", detail=detail), (0.0, wr, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.168, 0.74, -0.52), (0.144, 0.916, -0.900))
+    """Solar - MotoGP prototype with race screen and single right can."""
+    return _sport_bike(detail, tail=_RACE_TAIL, screen=_RACE_SCREEN, wheel="star5",
+                       exhaust="right", mirrors=False, plate=None,
+                       rider_kw=dict(lean=(0.0, 0.275, 0.310), elbow=(0.322, 0.990, 0.115)))
 
 
 def build_lightcycle_2099(detail=True):
-    """Neo light cycle - angular armoured prow, tall dorsal fin, twin blade LEDs, hubless wheels."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 14 if detail else 6
-    sides = 6 if detail else 3
-    wr_f, fz = 0.37, 0.92
-    wr_r, rz = 0.35, -0.86
-    pivot = (0.0, 0.68, 0.64)
-    loft(paint, [
-        (-1.02, 0.040, 1.000, 0.900), (-0.92, 0.110, 1.035, 0.830), (-0.68, 0.165, 0.975, 0.730),
-        (-0.38, 0.190, 0.890, 0.610), (-0.06, 0.200, 0.895, 0.520), (0.26, 0.205, 0.950, 0.510),
-        (0.58, 0.190, 0.935, 0.550), (0.82, 0.150, 0.870, 0.640), (1.00, 0.090, 0.800, 0.700),
-        (1.06, 0.035, 0.760, 0.710),
-    ], ring_n=rn, top_exp=0.42, bot_exp=0.40)
-    # armoured prow shield + dorsal fin + twin tail fins
-    panel(trim, (0.0, 0.862, 0.995), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.150, 0.048, 0.060), "Carbon", taper=0.62)
-    panel(paint, (0.0, 0.905, 0.930), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.120, 0.036, 0.080), "Paint", taper=0.70)
-    panel(paint, (0.0, 1.060, -0.90), ((1, 0, 0), (0, 0.97, 0.24), (0, -0.24, 0.97)), (0.022, 0.115, 0.095), "Paint", taper=0.50)
-    for s in (-1.0, 1.0):
-        panel(trim, (s * 0.115, 1.005, -0.895), ((1, 0, 0), (0, 0.97, 0.24), (0, -0.24, 0.97)), (0.016, 0.070, 0.085), "Carbon", taper=0.55)
-        panel(accent, (s * 0.205, 0.740, 0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.010, 0.028, 0.46), "Accent", taper=0.84)
-        panel(accent, (s * 0.196, 0.760, 0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.008, 0.010, 0.42), "GlowWhite", taper=0.84)
-        panel(trim, (s * 0.192, 0.600, 0.14), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.014, 0.050, 0.36), "Carbon", taper=0.86)
-    # glass visor
-    panel(glass, (0.0, 0.925, 0.46), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.105, 0.016, 0.150), "Glass", taper=0.58)
-    chassis.add_obox((0.0, 0.54, 0.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.135, 0.105, 0.27), "Trim", taper=0.9)
-    for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.115, 0.58, -0.16), (s * 0.140, wr_r, rz + 0.04)], [0.034, 0.026], 5, "Trim", caps=True)
-    # prow LEDs: twin vertical blades + corner fangs
-    panel(lights, (0.0, 0.870, 1.008), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.115, 0.020, 0.022), "Headlight", taper=0.72)
-    for s in (-1.0, 1.0):
-        panel(lights, (s * 0.085, 0.812, 1.012), ((1, 0, 0), (0, 0.96, -0.28), (0, 0.28, 0.96)), (0.018, 0.014, 0.050), "Headlight", taper=0.55)
-        panel(lights, (s * 0.148, 0.788, 0.972), _yaw_axes(s * 0.55), (0.036, 0.014, 0.020), "Headlight", taper=0.55)
-    panel(brakes, (0.0, 0.975, -1.005), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.040, 0.016, 0.016), "Brake", taper=0.80)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.085, 0.905, -1.005), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.024, 0.018, 0.016), "Brake", taper=0.70)
-    fork = Mesh()
-    fork.offset = pivot
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.140, 0.68, 0.64), (s * 0.154, wr_f + 0.05, fz - 0.15), (s * 0.160, wr_f, fz - 0.02)],
-                      [0.040, 0.034, 0.028], sides, "Trim", caps=True)
-        fork.add_obox((s * 0.160, wr_f, fz - 0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.030, 0.058, 0.058), "Carbon", taper=0.8)
-        fork.add_tube([(s * 0.138, 0.720, 0.640), (s * 0.204, 0.820, 0.690)], 0.024, 5, "Carbon", caps=True)
-        fork.add_tube([(s * 0.204, 0.820, 0.690), (s * 0.246, 0.824, 0.688)], 0.027, 6, "Leather", caps=True)
-    fork.add_obox((0.0, 0.700, 0.650), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.158, 0.032, 0.060), "Trim", taper=0.86)
-    fork.add_tube([(0.0, 0.700, 0.650), (0.0, 0.610, 0.760)], 0.036, 6, "Chrome", caps=True)
-    rider_off = (0.0, 0.88, -0.30)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.14, 0.46),
-                       grip=(0.244, 0.824, 0.688), elbow=(0.244, 0.910, 0.36),
-                       knee=(0.215, 0.700, 0.02), ankle=(0.200, 0.44, -0.14), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr_f, 0.105, "hubless", detail=detail, glow=True), (0.0, wr_f, fz)),
-        ("Wheel_R", wheel_mesh(wr_r, 0.180, "hubless", detail=detail, glow=True), (0.0, wr_r, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.138, wr_r, rz + 0.04), (0.138, wr_r, rz + 0.04))
+    """Light Cycle 2099 - wider, larger-wheeled second-gen light cycle."""
+    return _tron_bike(detail, wr=0.40, rr=0.41, fz=0.84, rz=-0.84, fhw=0.090, rhw=0.145,
+                      body=_TRON_BODY_B)
 
 
 def build_superbike_valkyrie(detail=True):
-    """Valkyrie sport-tourer - tall screen, eagle headlights, single-sided swingarm, underbelly cans."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 18 if detail else 7
-    sides = 6 if detail else 4
-    wr, fz, rz = 0.34, 0.90, -0.88
-    pivot = (0.0, 0.86, 0.60)
-    loft(paint, [
-        (-1.1, 0.03, 1.06, 0.96), (-1.0, 0.08, 1.095, 0.89), (-0.78, 0.12, 1.02, 0.79),
-        (-0.52, 0.155, 0.9, 0.68), (-0.22, 0.17, 0.84, 0.6), (0.08, 0.195, 0.91, 0.57),
-        (0.38, 0.2, 0.96, 0.575), (0.64, 0.175, 0.915, 0.62), (0.84, 0.135, 0.84, 0.69),
-        (0.99, 0.08, 0.76, 0.715), (1.06, 0.032, 0.715, 0.7),
-    ], ring_n=rn, top_exp=0.60, bot_exp=0.55)
-    # seats + pillion + grab rails
-    trim.add_ellipsoid((0.0, 0.865, -0.28), (0.165, 0.055, 0.30), 11 if detail else 5, 3 if detail else 3, "Leather")
-    trim.add_ellipsoid((0.0, 0.940, -0.68), (0.118, 0.042, 0.165), 11 if detail else 5, 3 if detail else 3, "Leather")
-    for s in (-1.0, 1.0):
-        accent.add_tube([(s * 0.170, 0.920, -0.52), (s * 0.186, 0.962, -0.72), (s * 0.150, 0.975, -0.92), (s * 0.100, 0.940, -1.000)],
-                        [0.024, 0.022, 0.022, 0.020], 5 if detail else 3, "Accent", caps=True)
-        # carbon winglets + side vents
-        panel(trim, (s * 0.335, 0.700, 0.60), _yaw_axes(s * 0.12), (0.075, 0.016, 0.090), "Carbon", taper=0.60)
-        panel(accent, (s * 0.412, 0.705, 0.60), _yaw_axes(s * 0.12), (0.008, 0.010, 0.070), "Accent", taper=0.7)
-        panel(chassis, (s * 0.326, 0.620, 0.34), _yaw_axes(s * -0.10), (0.022, 0.082, 0.180), "Carbon", taper=0.80)
-        panel(accent, (s * 0.348, 0.645, 0.34), _yaw_axes(s * -0.10), (0.009, 0.014, 0.150), "Accent", taper=0.84)
-        trim.add_tube([(s * 0.10, 0.86, 0.50), (s * 0.185, 0.58, 0.09), (s * 0.145, 0.50, -0.24)], [0.038, 0.040, 0.034], 6, "Trim", caps=True)
-        chassis.add_tube([(s * 0.08, 0.37, 0.42), (s * 0.10, 0.28, 0.16), (s * 0.112, 0.27, -0.10)], [0.030, 0.032, 0.036], sides, "Chrome", caps=True)
-        # mirrors
-        add_mirror(trim, glass, s, 0.295, 0.975, 0.835, w=0.085)
-        # underbelly twin can tips
-        trim.add_tube([(s * 0.113, 0.272, -0.10), (s * 0.118, 0.302, -0.89)], [0.060, 0.070], sides, "Carbon", caps=True) if False else None
-    # underbelly twin cans
-    for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.113, 0.272, -0.10), (s * 0.116, 0.286, -0.22)], [0.050, 0.060], sides, "Carbon", caps=True)
-        trim.add_tube([(s * 0.116, 0.286, -0.22), (s * 0.118, 0.302, -0.46)], [0.060, 0.068], sides, "Chrome", caps=True)
-        trim.add_tube([(s * 0.118, 0.302, -0.46), (s * 0.118, 0.305, -0.490)], [0.068, 0.052], 8, "Trim", caps=True)
-        if detail:
-            panel(accent, (s * 0.182, 0.290, -0.350), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.008, 0.030, 0.082), "Accent")
-    chassis.add_obox((0.0, 0.48, 0.19), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.20, 0.15, 0.30), "Trim", taper=0.9)
-    # single-sided left swingarm + right chain
-    _bike_frame_ancillaries(chassis, trim, wr, rz, -0.18, detail, peg_z=-0.12, swing_z=-0.18, swing_y=0.50, chain=False, single_side=-1.0)
-    for s in (-1.0, 1.0):
-        chassis.add_obox((s * 0.140, 0.50 if s < 0 else 0.50, -0.02), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.010, 0.050, 0.20), "Carbon", taper=0.85) if s < 0 else None
-    chassis.add_obox((-0.168, 0.50, -0.02), _seg_axes((-0.140, 0.50, -0.18), (-0.130, wr, rz)), (0.040, 0.070, 0.24), "Trim", taper=0.86)
-    chassis.add_cylinder((-0.170, wr, rz), (-0.205, wr, rz), 0.118, 0.104, 11 if detail else 5, "Trim", caps=True)
-    accent.add_tube([(-0.205, wr, rz), (-0.225, wr, rz)], 0.050, 6 if detail else 4, "Accent", caps=True)
-    add_cycle_chain(chassis, 0.145, -0.16, rz + 0.01, 0.50, wr)
-    chassis.add_cylinder((0.146, wr, rz), (0.160, wr, rz), 0.090, 0.086, 9 if detail else 5, "Alloy", caps=True)
-    # rear hugger
-    add_fender(trim, rz, wr, wr, 140.0, 208.0, 0.085, "Carbon", thick=0.018, r_off=0.022, n=6 if detail else 4)
-    # front fender + forks
-    add_fender(trim, fz, wr, wr, -60.0, 68.0, 0.082, "Carbon", thick=0.020, r_off=0.022, n=8 if detail else 4)
-    fork = Mesh()
-    fork.offset = pivot
-    _sport_fork(fork, sides, wr, fz, pivot, 0.86, 0.53, top_y=0.925, top_z=0.470, clamp_hw=0.156)
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.100, 0.898, 0.530), (s * 0.270, 0.930, 0.472)], 0.020, 5 if detail else 3, "Carbon", caps=True)
-        fork.add_tube([(s * 0.270, 0.930, 0.472), (s * 0.350, 0.936, 0.446)], 0.028, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.350, 0.936, 0.446), (s * 0.367, 0.937, 0.440)], 0.017, 4, "Accent", caps=True)
-        if detail:
-            fork.add_tube([(s * 0.262, 0.938, 0.502), (s * 0.352, 0.950, 0.474)], 0.011, 4, "Chrome", caps=True)
-            fork.add_tube([(s * 0.262, 0.922, 0.446), (s * 0.345, 0.918, 0.420)], 0.010, 4, "Chrome", caps=True)
-    # tall touring screen
-    panel(glass, (0.0, 1.020, 0.68), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
-    # eagle twin headlights
-    panel(trim, (0.0, 0.858, 0.965), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.185, 0.060, 0.060), "Carbon", taper=0.78)
-    for s in (-1.0, 1.0):
-        panel(lights, (s * 0.108, 0.862, 1.002), _yaw_axes(s * 0.32), (0.070, 0.032, 0.030), "Headlight", taper=0.58)
-        panel(lights, (s * 0.072, 0.812, 1.008), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.040, 0.012, 0.018), "Headlight", taper=0.7)
-        panel(trim, (s * 0.108, 0.895, 0.985), _yaw_axes(s * 0.32), (0.076, 0.010, 0.036), "Trim", taper=0.6)
-    # tail light cluster
-    panel(brakes, (0.0, 0.955, -1.090), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.060, 0.026, 0.016), "Brake", taper=0.8)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.085, 0.930, -1.045), _yaw_axes(s * 0.55), (0.032, 0.018, 0.020), "Brake")
-    panel(trim, (0.0, 0.775, -1.020), _seg_axes((0.0, 0.82, -0.95), (0.0, 0.72, -1.10)), (0.040, 0.010, 0.085), "Carbon", taper=0.8)
-    rider_off = (0.0, 0.93, -0.22)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.41, 0.24),
-                       grip=(0.335, 0.936, 0.456), elbow=(0.305, 1.140, 0.300),
-                       knee=(0.255, 0.740, 0.160), ankle=(0.220, 0.440, -0.060), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.115, "split7", detail=detail, badged=True), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.195, "split7", detail=detail, badged=True), (0.0, wr, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.118, 0.300, -0.500), (0.118, 0.305, -0.500))
+    """Valkyrie - winglet superbike with high twin cans and bar headlight."""
+    return _sport_bike(detail, screen=_RACE_SCREEN, exhaust="high", wheel="blade6",
+                       mirrors=True, can_r=(0.046, 0.060), head="bar",
+                       rider_kw=dict(lean=(0.0, 0.300, 0.290)))
 
 
 def build_streetfighter_tsunami(detail=True):
-    """Tsunami super-streetfighter - trellis truss, round LED lamp, hand guards, high twin shotguns."""
-    paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    seg = 14 if detail else 7
-    sides = 6 if detail else 4
-    wr, fz, rz = 0.335, 0.84, -0.80
-    pivot = (0.0, 0.86, 0.56)
-    # tall narrow tank
-    loft(paint, [
-        (0.42, 0.050, 0.940, 0.860), (0.32, 0.135, 1.020, 0.740), (0.14, 0.165, 1.035, 0.700),
-        (-0.08, 0.160, 1.000, 0.720), (-0.28, 0.100, 0.950, 0.780),
-    ], ring_n=seg, top_exp=0.58, bot_exp=0.62)
-    # stubby tail
-    loft(paint, [
-        (-0.80, 0.045, 0.960, 0.880), (-0.70, 0.100, 0.975, 0.830), (-0.54, 0.145, 0.950, 0.770),
-        (-0.42, 0.150, 0.920, 0.740),
-    ], ring_n=seg - 2, top_exp=0.56, bot_exp=0.58)
-    trim.add_ellipsoid((0.0, 0.895, -0.22), (0.135, 0.042, 0.225), 11 if detail else 5, 3 if detail else 3, "Leather")
-    trim.add_ellipsoid((0.0, 0.935, -0.58), (0.075, 0.026, 0.10), 8 if detail else 4, 3, "Leather")
-    # accent trellis truss
-    ts = 4 if detail else 3
-    for s in (-1.0, 1.0):
-        a = (s * 0.085, 0.885, 0.470)
-        b = (s * 0.175, 0.690, 0.280)
-        c = (s * 0.165, 0.540, 0.020)
-        d = (s * 0.100, 0.870, 0.450)
-        e = (s * 0.150, 0.820, -0.180)
-        f = (s * 0.090, 0.610, 0.070)
-        g = (s * 0.130, 0.600, -0.100)
-        _trellis(accent, [(a, b), (b, c), (c, d), (a, d), (b, f), (c, g), (d, e), (e, f), (f, g), (a, f)], 0.018, ts)
-        trim.add_tube([(s * 0.130, 0.820, -0.190), (s * 0.105, 0.890, -0.620)], [0.024, 0.020], 5, "Trim", caps=True)
-        trim.add_tube([(s * 0.160, 0.540, 0.030), (s * 0.125, 0.810, -0.480)], [0.026, 0.020], 5, "Trim", caps=True)
-    # exposed twin engine with cam covers
-    chassis.add_obox((0.0, 0.465, 0.120), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.195, 0.155, 0.255), "Trim", taper=0.88)
-    for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.090, 0.390, 0.150), (s * 0.108, 0.605, 0.235)], [0.080, 0.074], sides, "Trim", caps=True)
-        if detail:
-            add_fin_stack(chassis, (s * 0.096, 0.430, 0.175), (s * 0.106, 0.580, 0.226), 0.088, 4, 0.015, "Carbon", seg=10)
-        panel(accent, (s * 0.110, 0.622, 0.243), _seg_axes((0.0, 0.58, 0.21), (0.0, 0.66, 0.26)), (0.082, 0.022, 0.058), "Accent", taper=0.76)
-        # header up to high shotgun can
-        chassis.add_tube([(s * 0.095, 0.480, 0.290), (s * 0.105, 0.380, 0.240), (s * 0.118, 0.400, 0.020), (s * 0.126, 0.600, -0.300),
-                          (s * 0.130, 0.720, -0.500)], [0.030, 0.030, 0.032, 0.034, 0.038], sides, "Chrome", caps=True)
-    # high-mount twin shotgun cans
-    for s in (-1.0, 1.0):
-        trim.add_tube([(s * 0.130, 0.720, -0.500), (s * 0.132, 0.760, -0.580)], [0.046, 0.058], sides, "Carbon", caps=True)
-        trim.add_tube([(s * 0.132, 0.760, -0.580), (s * 0.132, 0.870, -0.790)], [0.058, 0.064], sides, "Chrome", caps=True)
-        trim.add_tube([(s * 0.132, 0.870, -0.790), (s * 0.132, 0.885, -0.825)], [0.064, 0.050], 8, "Trim", caps=True)
-        if detail:
-            panel(accent, (s * 0.196, 0.820, -0.690), _yaw_axes(-0.28), (0.008, 0.032, 0.090), "Accent", taper=0.8)
-    # visible accent monoshock + chrome coil
-    accent.add_tube([(0.0, 0.810, -0.255), (0.0, 0.500, -0.345)], 0.030, sides, "Accent", caps=True)
-    add_helix(trim, (0.0, 0.790, -0.261), (0.0, 0.530, -0.337), 0.040, 4 if detail else 3, 0.011, "Chrome", sides=5, per_turn=8)
-    trim.add_ellipsoid((0.0, 0.815, -0.253), (0.050, 0.045, 0.050), 6 if detail else 4, 4, "Trim")
-    _bike_frame_ancillaries(chassis, trim, wr, rz, -0.16, detail, peg_z=-0.05, swing_z=-0.16, swing_y=0.49)
-    # front fender + forks
-    add_fender(trim, fz, wr, wr, -48.0, 54.0, 0.086, "Carbon", thick=0.020, r_off=0.020, n=8 if detail else 4)
-    fork = Mesh()
-    fork.offset = pivot
-    _sport_fork(fork, sides, wr, fz, pivot, 0.86, 0.50, top_y=0.900, top_z=0.465, clamp_hw=0.150)
-    # round LED headlight with chrome bezel
-    trim.add_ellipsoid((0.0, 0.870, 0.775), (0.100, 0.105, 0.070), 11 if detail else 5, 5 if detail else 3, "Carbon")
-    trim.add_cylinder((0.0, 0.870, 0.790), (0.0, 0.870, 0.836), 0.108, 0.104, 14 if detail else 6, "Chrome", caps=True)
-    trim.add_cylinder((0.0, 0.870, 0.836), (0.0, 0.870, 0.856), 0.114, 0.110, 14 if detail else 6, "Chrome", caps=True)
-    lights.add_cylinder((0.0, 0.870, 0.838), (0.0, 0.870, 0.864), 0.096, 0.088, 14 if detail else 6, "Headlight", caps=True)
-    if detail:
-        trim.add_cylinder((0.0, 0.870, 0.864), (0.0, 0.870, 0.870), 0.040, 0.036, 12, "Chrome", caps=True)
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.060, 0.868, 0.780), (s * 0.070, 0.900, 0.480)], 0.016, 5, "Trim", caps=True)
-        # risers + supermoto bars + hand guards
-        fork.add_tube([(s * 0.060, 0.902, 0.480), (s * 0.075, 0.985, 0.462)], 0.022, 5 if detail else 3, "Trim", caps=True)
-    fork.add_tube([(-0.370, 1.000, 0.380), (-0.240, 1.014, 0.428), (0.0, 1.020, 0.455), (0.240, 1.014, 0.428),
-                   (0.370, 1.000, 0.380)], 0.020, sides, "Carbon", caps=True)
-    for s in (-1.0, 1.0):
-        fork.add_tube([(s * 0.370, 1.000, 0.380), (s * 0.442, 0.992, 0.362)], 0.027, 5 if detail else 3, "Leather", caps=True)
-        fork.add_tube([(s * 0.442, 0.992, 0.362), (s * 0.458, 0.990, 0.358)], 0.017, 4, "Accent", caps=True)
-        panel(fork, (s * 0.408, 0.994, 0.424), _yaw_axes(s * 0.35), (0.014, 0.064, 0.086), "Carbon", taper=0.72)
-        if detail:
-            panel(fork, (s * 0.420, 0.994, 0.426), _yaw_axes(s * 0.35), (0.007, 0.048, 0.064), "Accent", taper=0.78)
-            fork.add_tube([(s * 0.310, 1.002, 0.400), (s * 0.430, 0.982, 0.370)], 0.010, 4, "Chrome", caps=True)
-    # small flyscreen
-    panel(glass, (0.0, 0.950, 0.620), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
-    # tail light + plate hanger
-    panel(brakes, (0.0, 0.925, -0.808), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.052, 0.020, 0.016), "Brake", taper=0.8)
-    for s in (-1.0, 1.0):
-        panel(brakes, (s * 0.072, 0.895, -0.782), _yaw_axes(s * 0.6), (0.026, 0.014, 0.018), "Brake")
-    panel(trim, (0.0, 0.745, -0.845), _seg_axes((0.0, 0.80, -0.74), (0.0, 0.68, -0.90)), (0.042, 0.010, 0.092), "Carbon", taper=0.8)
-    rider_off = (0.0, 0.91, -0.18)
-    rider = make_rider(rider_off, detail, hip=rider_off, lean=(0.0, 0.41, 0.10),
-                       grip=(0.360, 1.000, 0.396), elbow=(0.315, 1.160, 0.220),
-                       knee=(0.245, 0.730, 0.145), ankle=(0.215, 0.430, -0.055), stripe="Accent")
-    wheels = [
-        ("Wheel_F", wheel_mesh(wr, 0.110, "star5", detail=detail), (0.0, wr, fz)),
-        ("Wheel_R", wheel_mesh(wr, 0.200, "star5", detail=detail), (0.0, wr, rz)),
-    ]
-    return _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
-                       pivot, rider_off, (-0.132, 0.885, -0.830), (0.132, 0.885, -0.830))
+    """Tsunami - naked streetfighter with a big single round headlight and twin cans."""
+    return _naked_bike(detail, wheel="split7", exhaust="twin", head="single", fork_upper="Alloy")
+
 
 # ---------------------------------------------------------------------------
 # GLB writer
