@@ -2,230 +2,10 @@
   "generator": "tools/generate_vehicle_assets.py",
   "assets": [
     {
-      "file": "supercar_firestorm_lod0.glb",
-      "bytes": 142092,
-      "triangles": 4404,
-      "vertices": 4946,
-      "nodes": 13,
-      "path": "vehicles/cars/supercar_firestorm_lod0.glb",
-      "lod": 0,
-      "style": "SUPERCAR",
-      "variantId": "firestorm_crimson"
-    },
-    {
-      "file": "supercar_firestorm_lod1.glb",
-      "bytes": 93296,
-      "triangles": 2272,
-      "vertices": 3052,
-      "nodes": 13,
-      "path": "vehicles/cars/supercar_firestorm_lod1.glb",
-      "lod": 1,
-      "style": "SUPERCAR",
-      "variantId": "firestorm_crimson"
-    },
-    {
-      "file": "hypercar_volt_lod0.glb",
-      "bytes": 138376,
-      "triangles": 4500,
-      "vertices": 4448,
-      "nodes": 13,
-      "path": "vehicles/cars/hypercar_volt_lod0.glb",
-      "lod": 0,
-      "style": "HYPERCAR",
-      "variantId": "volt_electric_cyan"
-    },
-    {
-      "file": "hypercar_volt_lod1.glb",
-      "bytes": 84748,
-      "triangles": 2032,
-      "vertices": 2580,
-      "nodes": 13,
-      "path": "vehicles/cars/hypercar_volt_lod1.glb",
-      "lod": 1,
-      "style": "HYPERCAR",
-      "variantId": "volt_electric_cyan"
-    },
-    {
-      "file": "coupe_phantom_lod0.glb",
-      "bytes": 154960,
-      "triangles": 4908,
-      "vertices": 5553,
-      "nodes": 13,
-      "path": "vehicles/cars/coupe_phantom_lod0.glb",
-      "lod": 0,
-      "style": "COUPE",
-      "variantId": "phantom_obsidian"
-    },
-    {
-      "file": "coupe_phantom_lod1.glb",
-      "bytes": 97756,
-      "triangles": 2502,
-      "vertices": 3304,
-      "nodes": 13,
-      "path": "vehicles/cars/coupe_phantom_lod1.glb",
-      "lod": 1,
-      "style": "COUPE",
-      "variantId": "phantom_obsidian"
-    },
-    {
-      "file": "speedster_sunburst_lod0.glb",
-      "bytes": 155008,
-      "triangles": 4868,
-      "vertices": 5357,
-      "nodes": 13,
-      "path": "vehicles/cars/speedster_sunburst_lod0.glb",
-      "lod": 0,
-      "style": "SPEEDSTER",
-      "variantId": "sunburst_amber"
-    },
-    {
-      "file": "speedster_sunburst_lod1.glb",
-      "bytes": 97396,
-      "triangles": 2480,
-      "vertices": 3091,
-      "nodes": 13,
-      "path": "vehicles/cars/speedster_sunburst_lod1.glb",
-      "lod": 1,
-      "style": "SPEEDSTER",
-      "variantId": "sunburst_amber"
-    },
-    {
-      "file": "supercar_viper_lod0.glb",
-      "bytes": 154292,
-      "triangles": 4828,
-      "vertices": 5336,
-      "nodes": 13,
-      "path": "vehicles/cars/supercar_viper_lod0.glb",
-      "lod": 0,
-      "style": "SUPERCAR",
-      "variantId": "viper_venom_green"
-    },
-    {
-      "file": "supercar_viper_lod1.glb",
-      "bytes": 94644,
-      "triangles": 2272,
-      "vertices": 3168,
-      "nodes": 13,
-      "path": "vehicles/cars/supercar_viper_lod1.glb",
-      "lod": 1,
-      "style": "SUPERCAR",
-      "variantId": "viper_venom_green"
-    },
-    {
-      "file": "coupe_cobalt_lod0.glb",
-      "bytes": 200184,
-      "triangles": 6184,
-      "vertices": 7022,
-      "nodes": 13,
-      "path": "vehicles/cars/coupe_cobalt_lod0.glb",
-      "lod": 0,
-      "style": "COUPE",
-      "variantId": "cobalt_sapphire"
-    },
-    {
-      "file": "coupe_cobalt_lod1.glb",
-      "bytes": 131004,
-      "triangles": 3398,
-      "vertices": 4435,
-      "nodes": 13,
-      "path": "vehicles/cars/coupe_cobalt_lod1.glb",
-      "lod": 1,
-      "style": "COUPE",
-      "variantId": "cobalt_sapphire"
-    },
-    {
-      "file": "muscle_inferno_lod0.glb",
-      "bytes": 178360,
-      "triangles": 5208,
-      "vertices": 6502,
-      "nodes": 13,
-      "path": "vehicles/cars/muscle_inferno_lod0.glb",
-      "lod": 0,
-      "style": "MUSCLE",
-      "variantId": "inferno_orange"
-    },
-    {
-      "file": "muscle_inferno_lod1.glb",
-      "bytes": 106276,
-      "triangles": 2618,
-      "vertices": 3685,
-      "nodes": 13,
-      "path": "vehicles/cars/muscle_inferno_lod1.glb",
-      "lod": 1,
-      "style": "MUSCLE",
-      "variantId": "inferno_orange"
-    },
-    {
-      "file": "hypercar_polaris_lod0.glb",
-      "bytes": 147128,
-      "triangles": 4852,
-      "vertices": 4798,
-      "nodes": 13,
-      "path": "vehicles/cars/hypercar_polaris_lod0.glb",
-      "lod": 0,
-      "style": "HYPERCAR",
-      "variantId": "polaris_pearl_white"
-    },
-    {
-      "file": "hypercar_polaris_lod1.glb",
-      "bytes": 88948,
-      "triangles": 2144,
-      "vertices": 2768,
-      "nodes": 13,
-      "path": "vehicles/cars/hypercar_polaris_lod1.glb",
-      "lod": 1,
-      "style": "HYPERCAR",
-      "variantId": "polaris_pearl_white"
-    },
-    {
-      "file": "supercar_ronin_lod0.glb",
-      "bytes": 183468,
-      "triangles": 5448,
-      "vertices": 6432,
-      "nodes": 13,
-      "path": "vehicles/cars/supercar_ronin_lod0.glb",
-      "lod": 0,
-      "style": "SUPERCAR",
-      "variantId": "ronin_violet"
-    },
-    {
-      "file": "supercar_ronin_lod1.glb",
-      "bytes": 126032,
-      "triangles": 3090,
-      "vertices": 4323,
-      "nodes": 13,
-      "path": "vehicles/cars/supercar_ronin_lod1.glb",
-      "lod": 1,
-      "style": "SUPERCAR",
-      "variantId": "ronin_violet"
-    },
-    {
-      "file": "speedster_retro_lod0.glb",
-      "bytes": 171780,
-      "triangles": 5228,
-      "vertices": 6099,
-      "nodes": 13,
-      "path": "vehicles/cars/speedster_retro_lod0.glb",
-      "lod": 0,
-      "style": "SPEEDSTER",
-      "variantId": "retro_synth_magenta"
-    },
-    {
-      "file": "speedster_retro_lod1.glb",
-      "bytes": 107400,
-      "triangles": 2542,
-      "vertices": 3722,
-      "nodes": 13,
-      "path": "vehicles/cars/speedster_retro_lod1.glb",
-      "lod": 1,
-      "style": "SPEEDSTER",
-      "variantId": "retro_synth_magenta"
-    },
-    {
       "file": "superbike_ninja_lod0.glb",
-      "bytes": 151436,
-      "triangles": 3744,
-      "vertices": 5209,
+      "bytes": 130032,
+      "triangles": 4252,
+      "vertices": 5670,
       "nodes": 13,
       "path": "vehicles/bikes/superbike_ninja_lod0.glb",
       "lod": 0,
@@ -234,9 +14,9 @@
     },
     {
       "file": "superbike_ninja_lod1.glb",
-      "bytes": 96684,
-      "triangles": 1906,
-      "vertices": 3028,
+      "bytes": 80892,
+      "triangles": 1996,
+      "vertices": 3118,
       "nodes": 13,
       "path": "vehicles/bikes/superbike_ninja_lod1.glb",
       "lod": 1,
@@ -245,9 +25,9 @@
     },
     {
       "file": "superbike_hayabusa_lod0.glb",
-      "bytes": 166436,
-      "triangles": 4446,
-      "vertices": 5738,
+      "bytes": 141084,
+      "triangles": 4954,
+      "vertices": 6199,
       "nodes": 13,
       "path": "vehicles/bikes/superbike_hayabusa_lod0.glb",
       "lod": 0,
@@ -256,9 +36,9 @@
     },
     {
       "file": "superbike_hayabusa_lod1.glb",
-      "bytes": 110948,
-      "triangles": 2370,
-      "vertices": 3603,
+      "bytes": 91096,
+      "triangles": 2460,
+      "vertices": 3693,
       "nodes": 13,
       "path": "vehicles/bikes/superbike_hayabusa_lod1.glb",
       "lod": 1,
@@ -267,9 +47,9 @@
     },
     {
       "file": "lightcycle_pulse_lod0.glb",
-      "bytes": 127288,
-      "triangles": 3384,
-      "vertices": 4191,
+      "bytes": 113728,
+      "triangles": 3892,
+      "vertices": 4652,
       "nodes": 13,
       "path": "vehicles/bikes/lightcycle_pulse_lod0.glb",
       "lod": 0,
@@ -278,9 +58,9 @@
     },
     {
       "file": "lightcycle_pulse_lod1.glb",
-      "bytes": 79216,
-      "triangles": 1504,
-      "vertices": 2301,
+      "bytes": 69744,
+      "triangles": 1594,
+      "vertices": 2391,
       "nodes": 13,
       "path": "vehicles/bikes/lightcycle_pulse_lod1.glb",
       "lod": 1,
@@ -289,9 +69,9 @@
     },
     {
       "file": "motogp_redline_lod0.glb",
-      "bytes": 152868,
-      "triangles": 3902,
-      "vertices": 5402,
+      "bytes": 130892,
+      "triangles": 4410,
+      "vertices": 5863,
       "nodes": 13,
       "path": "vehicles/bikes/motogp_redline_lod0.glb",
       "lod": 0,
@@ -300,9 +80,9 @@
     },
     {
       "file": "motogp_redline_lod1.glb",
-      "bytes": 101024,
-      "triangles": 2048,
-      "vertices": 3306,
+      "bytes": 84420,
+      "triangles": 2138,
+      "vertices": 3396,
       "nodes": 13,
       "path": "vehicles/bikes/motogp_redline_lod1.glb",
       "lod": 1,
@@ -311,9 +91,9 @@
     },
     {
       "file": "chopper_cruiser_lod0.glb",
-      "bytes": 190632,
-      "triangles": 5576,
-      "vertices": 6901,
+      "bytes": 149664,
+      "triangles": 5560,
+      "vertices": 6891,
       "nodes": 13,
       "path": "vehicles/bikes/chopper_cruiser_lod0.glb",
       "lod": 0,
@@ -322,7 +102,7 @@
     },
     {
       "file": "chopper_cruiser_lod1.glb",
-      "bytes": 120436,
+      "bytes": 96804,
       "triangles": 3016,
       "vertices": 4059,
       "nodes": 13,
@@ -333,7 +113,7 @@
     },
     {
       "file": "streetfighter_raven_lod0.glb",
-      "bytes": 192252,
+      "bytes": 149112,
       "triangles": 4752,
       "vertices": 7163,
       "nodes": 13,
@@ -344,7 +124,7 @@
     },
     {
       "file": "streetfighter_raven_lod1.glb",
-      "bytes": 120124,
+      "bytes": 95296,
       "triangles": 2530,
       "vertices": 4112,
       "nodes": 13,
@@ -355,7 +135,7 @@
     },
     {
       "file": "motogp_solar_lod0.glb",
-      "bytes": 161752,
+      "bytes": 127404,
       "triangles": 4140,
       "vertices": 5707,
       "nodes": 13,
@@ -366,7 +146,7 @@
     },
     {
       "file": "motogp_solar_lod1.glb",
-      "bytes": 107120,
+      "bytes": 86028,
       "triangles": 2140,
       "vertices": 3505,
       "nodes": 13,
@@ -377,7 +157,7 @@
     },
     {
       "file": "lightcycle_2099_lod0.glb",
-      "bytes": 128728,
+      "bytes": 104660,
       "triangles": 3432,
       "vertices": 4287,
       "nodes": 13,
@@ -388,7 +168,7 @@
     },
     {
       "file": "lightcycle_2099_lod1.glb",
-      "bytes": 80756,
+      "bytes": 68044,
       "triangles": 1552,
       "vertices": 2397,
       "nodes": 13,
@@ -399,7 +179,7 @@
     },
     {
       "file": "superbike_valkyrie_lod0.glb",
-      "bytes": 169284,
+      "bytes": 133264,
       "triangles": 4368,
       "vertices": 5999,
       "nodes": 13,
@@ -410,7 +190,7 @@
     },
     {
       "file": "superbike_valkyrie_lod1.glb",
-      "bytes": 109680,
+      "bytes": 88004,
       "triangles": 2378,
       "vertices": 3620,
       "nodes": 13,
@@ -421,7 +201,7 @@
     },
     {
       "file": "streetfighter_tsunami_lod0.glb",
-      "bytes": 197380,
+      "bytes": 153216,
       "triangles": 4990,
       "vertices": 7360,
       "nodes": 13,
@@ -432,7 +212,7 @@
     },
     {
       "file": "streetfighter_tsunami_lod1.glb",
-      "bytes": 119464,
+      "bytes": 95120,
       "triangles": 2544,
       "vertices": 4085,
       "nodes": 13,
@@ -442,113 +222,12 @@
       "variantId": "streetfighter_tsunami"
     }
   ],
-  "liveries": [
-    {
-      "path": "vehicles/materials/livery_supercar_firestorm_1k.webp",
-      "bytes": 960,
-      "variant": "firestorm_crimson"
-    },
-    {
-      "path": "vehicles/materials/livery_hypercar_volt_1k.webp",
-      "bytes": 836,
-      "variant": "volt_electric_cyan"
-    },
-    {
-      "path": "vehicles/materials/livery_coupe_phantom_1k.webp",
-      "bytes": 914,
-      "variant": "phantom_obsidian"
-    },
-    {
-      "path": "vehicles/materials/livery_speedster_sunburst_1k.webp",
-      "bytes": 914,
-      "variant": "sunburst_amber"
-    },
-    {
-      "path": "vehicles/materials/livery_supercar_viper_1k.webp",
-      "bytes": 966,
-      "variant": "viper_venom_green"
-    },
-    {
-      "path": "vehicles/materials/livery_coupe_cobalt_1k.webp",
-      "bytes": 812,
-      "variant": "cobalt_sapphire"
-    },
-    {
-      "path": "vehicles/materials/livery_muscle_inferno_1k.webp",
-      "bytes": 934,
-      "variant": "inferno_orange"
-    },
-    {
-      "path": "vehicles/materials/livery_hypercar_polaris_1k.webp",
-      "bytes": 914,
-      "variant": "polaris_pearl_white"
-    },
-    {
-      "path": "vehicles/materials/livery_supercar_ronin_1k.webp",
-      "bytes": 864,
-      "variant": "ronin_violet"
-    },
-    {
-      "path": "vehicles/materials/livery_speedster_retro_1k.webp",
-      "bytes": 860,
-      "variant": "retro_synth_magenta"
-    },
-    {
-      "path": "vehicles/materials/livery_superbike_ninja_1k.webp",
-      "bytes": 826,
-      "variant": "ninja_lime"
-    },
-    {
-      "path": "vehicles/materials/livery_superbike_hayabusa_1k.webp",
-      "bytes": 870,
-      "variant": "hayabusa_scarlet"
-    },
-    {
-      "path": "vehicles/materials/livery_lightcycle_pulse_1k.webp",
-      "bytes": 934,
-      "variant": "lightcycle_cyan"
-    },
-    {
-      "path": "vehicles/materials/livery_motogp_ducati_1k.webp",
-      "bytes": 856,
-      "variant": "motogp_rosso"
-    },
-    {
-      "path": "vehicles/materials/livery_chopper_ghost_1k.webp",
-      "bytes": 856,
-      "variant": "chopper_chrome_pearl"
-    },
-    {
-      "path": "vehicles/materials/livery_streetfighter_raven_1k.webp",
-      "bytes": 882,
-      "variant": "streetfighter_matte_amber"
-    },
-    {
-      "path": "vehicles/materials/livery_motogp_solar_1k.webp",
-      "bytes": 914,
-      "variant": "motogp_solar_gold"
-    },
-    {
-      "path": "vehicles/materials/livery_lightcycle_2099_1k.webp",
-      "bytes": 928,
-      "variant": "lightcycle_neo_magenta"
-    },
-    {
-      "path": "vehicles/materials/livery_superbike_valkyrie_1k.webp",
-      "bytes": 906,
-      "variant": "superbike_valkyrie"
-    },
-    {
-      "path": "vehicles/materials/livery_streetfighter_tsunami_1k.webp",
-      "bytes": 1004,
-      "variant": "streetfighter_tsunami"
-    }
-  ],
+  "liveries": [],
   "totals": {
-    "glb_bytes": 5336656,
-    "glb_files": 40,
-    "lod0_triangles": 93162,
-    "lod1_triangles": 47338,
-    "livery_bytes": 17950
+    "glb_bytes": 2188504,
+    "glb_files": 20,
+    "lod0_triangles": 44750,
+    "lod1_triangles": 22348,
+    "livery_bytes": 0
   }
 }

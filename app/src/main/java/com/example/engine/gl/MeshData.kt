@@ -197,6 +197,88 @@ class MeshBuilder(initialVertices: Int = 2048, initialIndices: Int = 4096) {
         emitFace(x0, z0, x0, z1, 0.93f)
     }
 
+    fun addCone(
+        cx: Float, cy: Float, cz: Float,
+        radiusBottom: Float, radiusTop: Float, height: Float,
+        sides: Int, r: Float, g: Float, b: Float,
+        matMode: Float,
+        uMin: Float = 0f, vMin: Float = 0f, uMax: Float = 1f, vMax: Float = 1f,
+        topR: Float = r, topG: Float = g, topB: Float = b
+    ) {
+        val n = sides.coerceIn(4, 16)
+        val y0 = cy
+        val y1 = cy + height
+        val slope = (radiusBottom - radiusTop) / height.coerceAtLeast(0.01f)
+        for (k in 0 until n) {
+            val a0 = (k.toFloat() / n) * (Math.PI.toFloat() * 2f)
+            val a1 = ((k + 1).toFloat() / n) * (Math.PI.toFloat() * 2f)
+            val c0 = kotlin.math.cos(a0); val s0 = kotlin.math.sin(a0)
+            val c1 = kotlin.math.cos(a1); val s1 = kotlin.math.sin(a1)
+            val nx = (c0 + c1) * 0.5f
+            val nz = (s0 + s1) * 0.5f
+            val nl = sqrt(nx * nx + nz * nz + slope * slope).coerceAtLeast(1e-5f)
+            val shade = 0.86f + 0.14f * ((k % 3) / 2f)
+            val b0x = cx + c0 * radiusBottom; val b0z = cz + s0 * radiusBottom
+            val b1x = cx + c1 * radiusBottom; val b1z = cz + s1 * radiusBottom
+            val t0x = cx + c0 * radiusTop; val t0z = cz + s0 * radiusTop
+            val t1x = cx + c1 * radiusTop; val t1z = cz + s1 * radiusTop
+            val vnX = nx / nl; val vnY = slope / nl; val vnZ = nz / nl
+            val i0 = addVertex(b0x, y0, b0z, vnX, vnY, vnZ, uMin, vMax, r * shade, g * shade, b * shade, matMode)
+            val i1 = addVertex(b1x, y0, b1z, vnX, vnY, vnZ, uMax, vMax, r * shade, g * shade, b * shade, matMode)
+            val i2 = addVertex(t1x, y1, t1z, vnX, vnY, vnZ, uMax, vMin, topR * shade, topG * shade, topB * shade, matMode)
+            val i3 = addVertex(t0x, y1, t0z, vnX, vnY, vnZ, uMin, vMin, topR * shade, topG * shade, topB * shade, matMode)
+            if (radiusTop > 0.001f) {
+                addTriangle(i0, i1, i2); addTriangle(i0, i2, i3)
+                addTriangle(i2, i1, i0); addTriangle(i3, i2, i0)
+            } else {
+                addTriangle(i0, i1, i2)
+                addTriangle(i2, i1, i0)
+            }
+        }
+    }
+
+    fun addEllipsoid(
+        cx: Float, cy: Float, cz: Float,
+        rx: Float, ry: Float, rz: Float,
+        r: Float, g: Float, b: Float,
+        matMode: Float,
+        slices: Int = 8, rings: Int = 5,
+        uMin: Float = 0f, vMin: Float = 0f, uMax: Float = 1f, vMax: Float = 1f,
+        topR: Float = r, topG: Float = g, topB: Float = b
+    ) {
+        val ns = slices.coerceIn(4, 16)
+        val nr = rings.coerceIn(3, 8)
+        fun px(i: Int, j: Int): FloatArray {
+            val phi = (j.toFloat() / nr) * Math.PI.toFloat()
+            val th = (i.toFloat() / ns) * Math.PI.toFloat() * 2f
+            val sy = kotlin.math.cos(phi); val sr = kotlin.math.sin(phi)
+            val x = kotlin.math.cos(th) * sr; val z = kotlin.math.sin(th) * sr
+            val nx = x / rx; val ny = sy / ry; val nz = z / rz
+            val nl = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(1e-5f)
+            val shaft = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz)
+            val mixT = ((sy + 1f) * 0.5f).coerceIn(0f, 1f)
+            return floatArrayOf(
+                cx + x * rx, cy + sy * ry, cz + z * rz,
+                nx / nl, ny / nl, nz / nl,
+                (uMin + (uMax - uMin) * i / ns), (vMin + (vMax - vMin) * j / nr),
+                r + (topR - r) * mixT, g + (topG - g) * mixT, b + (topB - b) * mixT,
+                shaft
+            )
+        }
+        for (j in 0 until nr) {
+            for (i in 0 until ns) {
+                val v00 = px(i, j); val v10 = px(i + 1, j)
+                val v11 = px(i + 1, j + 1); val v01 = px(i, j + 1)
+                val idx = IntArray(4) { q ->
+                    val v = when (q) { 0 -> v00; 1 -> v10; 2 -> v11; else -> v01 }
+                    addVertex(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], matMode)
+                }
+                addTriangle(idx[0], idx[1], idx[2]); addTriangle(idx[0], idx[2], idx[3])
+                addTriangle(idx[2], idx[1], idx[0]); addTriangle(idx[3], idx[2], idx[0])
+            }
+        }
+    }
+
     fun build(): CpuMeshData {
         val vSlice = floats.copyOf(vertexCount * FLOATS_PER_VERTEX)
         val iSlice = indices.copyOf(indexCount)

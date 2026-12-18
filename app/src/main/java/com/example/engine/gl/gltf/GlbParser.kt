@@ -528,6 +528,10 @@ object GlbParser {
             return floatArrayOf(0.08f, 0.12f, 0.18f, 0.96f)
         }
         val glossMode = (0.3f + mat.metallicFactor * 0.45f + (1f - mat.roughnessFactor) * 0.25f).coerceIn(0.15f, 0.96f)
+        if (slot == GlbTintSlot.NONE && mat.name == "Accent") {
+            val c = vehicle.accentColor
+            return floatArrayOf(c.red, c.green, c.blue, maxOf(glossMode, 0.62f))
+        }
         if (!useCatalogColors || slot == GlbTintSlot.NONE) {
             return floatArrayOf(
                 mat.baseColorFactor[0].coerceIn(0f, 1f),
@@ -671,7 +675,8 @@ object GlbParser {
         val metallicFactor: Float,
         val roughnessFactor: Float,
         val emissiveFactor: FloatArray,
-        val baseColorImageIndex: Int
+        val baseColorImageIndex: Int,
+        val name: String
     )
 
     private class ImagePayload(val bytes: ByteArray, val mimeType: String?)
@@ -704,7 +709,7 @@ object GlbParser {
         fun resolveMaterial(matIndex: Int): GlbMaterialInfo {
             val mObj = if (matIndex >= 0) materials.optJSONObject(matIndex) else null
             if (mObj == null) {
-                return GlbMaterialInfo(floatArrayOf(0.85f, 0.85f, 0.88f, 1f), 0.4f, 0.35f, floatArrayOf(0f, 0f, 0f), -1)
+                return GlbMaterialInfo(floatArrayOf(0.85f, 0.85f, 0.88f, 1f), 0.4f, 0.35f, floatArrayOf(0f, 0f, 0f), -1, "Default")
             }
             val pbr = mObj.optJSONObject("pbrMetallicRoughness")
             val bcf = pbr?.optJSONArray("baseColorFactor")
@@ -717,7 +722,7 @@ object GlbParser {
             val texIdx = pbr?.optJSONObject("baseColorTexture")?.optInt("index", -1) ?: -1
             val imgIdx = if (texIdx >= 0) textures.optJSONObject(texIdx)?.optInt("source", -1) ?: -1 else -1
 
-            return GlbMaterialInfo(baseColor, metallic, roughness, emissive, imgIdx)
+            return GlbMaterialInfo(baseColor, metallic, roughness, emissive, imgIdx, mObj.optString("name", ""))
         }
 
         fun extractImagePayload(imageIndex: Int): ImagePayload? {

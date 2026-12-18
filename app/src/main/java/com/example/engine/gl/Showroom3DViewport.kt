@@ -243,7 +243,7 @@ private class ShowroomGlRenderer(
         val baseDist = when {
             isBoat -> 6.65f
             isAircraft -> 6.85f
-            isBike -> 4.65f
+            isBike -> 3.45f
             else -> 5.85f
         }
         val easedDist = baseDist + (1f - switchEase) * 0.65f
@@ -253,7 +253,7 @@ private class ShowroomGlRenderer(
         val lookY = when {
             isBoat -> 0.55f
             isAircraft -> 0.85f
-            isBike -> 0.62f
+            isBike -> 0.78f
             else -> 0.54f
         }
 

@@ -70,6 +70,7 @@ android {
             ?: "https://maven-central.storage-download.googleapis.com/maven2"
         )
         it.systemProperty("robolectric.dependency.repo.id", "gcs-maven-central")
+        it.maxHeapSize = "3g"
       }
     }
   }

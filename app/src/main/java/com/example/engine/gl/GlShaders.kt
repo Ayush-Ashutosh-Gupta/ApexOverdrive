@@ -131,7 +131,7 @@ object GlShaders {
             } else {
                 vec3 N = normalize(vWorldNormal);
                 vec3 L = normalize(uSunDir);
-                float ndl = max(dot(N, L), 0.0);
+                float ndl = max(dot(Nsoft, L), 0.0);
                 float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
                 vec3 ambient = mix(uGroundAmbient, uSkyAmbient, hemi);
 
@@ -155,6 +155,8 @@ object GlShaders {
             float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.85));
             fogFactor = clamp(fogFactor, 0.0, 0.96);
             vec3 finalColor = mix(litColor, uFogColor + vec3(uLightningFlash * 0.35), fogFactor);
+            // Highlight shoulder: keeps whites readable instead of clipping to flat 1.0.
+            finalColor = min(finalColor, vec3(0.72)) + 0.28 * (1.0 - exp(-max(finalColor - vec3(0.72), vec3(0.0)) / 0.28));
             gl_FragColor = vec4(finalColor, uAlpha);
         }
     """
@@ -198,7 +200,7 @@ object GlShaders {
 
             // Sun / Moon Glow Halo
             float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
-            sky += uSunColor * (pow(sunAmt, 8.0) * 0.38 + pow(sunAmt, 140.0) * 0.95);
+            sky += uSunColor * (pow(sunAmt, 8.0) * 0.22 + pow(sunAmt, 180.0) * 0.52);
 
             // Retro Synthwave Horizon Striped Sun
             if (uRetroSun > 0.5 && dir.y > -0.04 && dir.y < 0.38) {
@@ -233,7 +235,17 @@ object GlShaders {
                 sky += vec3(0.08, 0.92, 0.58) * band * 0.45;
             }
 
-            // Subtle cloud / horizon softness or lightning
+            // Thin wind-streaked cirrus bands on daytime skies
+            if (uNightStars < 0.5) {
+                float az = atan(dir.z, dir.x);
+                float bandY = dir.y * 7.5 + sin(az * 2.0 + uTime * 0.02) * 0.35;
+                float n = sin(az * 6.0 + bandY * 1.7) * sin(az * 4.0 - bandY * 2.1 + 1.3);
+                float streak = smoothstep(0.25, 0.75, n) * smoothstep(0.02, 0.16, dir.y) * (1.0 - smoothstep(0.34, 0.62, dir.y));
+                vec3 cloudCol = mix(uSkyBottom, vec3(1.0), 0.55);
+                sky = mix(sky, cloudCol, streak * 0.26);
+            }
+
+            // Subtle horizon softness or lightning
             sky += vec3(uLightningFlash * 0.48) * (1.0 - h * 0.5);
             gl_FragColor = vec4(sky, 1.0);
         }
@@ -327,30 +339,33 @@ object GlShaders {
             vec3 V = toCam / max(dist, 0.0001);
 
             // Distance-damped micro-ripple normal detail for close-up crispness
-            float detailFade = clamp(1.0 - dist / 260.0, 0.0, 1.0);
+            float detailFade = clamp(1.0 - dist / 420.0, 0.0, 1.0);
             float rx = cos(vWorldPos.x * 0.42 + uTime * 2.2) * 0.08 * detailFade;
             float rz = sin(vWorldPos.z * 0.48 - uTime * 2.5) * 0.08 * detailFade;
             vec3 N = normalize(vec3(vNormal.x + rx, vNormal.y, vNormal.z + rz));
 
             vec3 L = normalize(uSunDir);
             vec3 H = normalize(L + V);
+            vec3 Nsoft = normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.94));
 
-            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-            float crestBlend = clamp(vWaveHeight / max(uFoamThreshold, 0.2) * 0.5 + 0.45, 0.0, 1.0);
-            vec3 waterBase = mix(uDeepColor, uShallowColor, crestBlend * 0.85);
+            float fresnel = pow(1.0 - max(dot(Nsoft, V), 0.0), 3.4);
+            float crestRaw = clamp(vWaveHeight / max(uFoamThreshold, 0.2) * 0.35 + 0.45, 0.0, 1.0);
+            float crestBlend = crestRaw * crestRaw * (3.0 - 2.0 * crestRaw);
+            float patch = sin(vWorldPos.x * 0.031 + vWorldPos.z * 0.017 + uTime * 0.5) * sin(vWorldPos.x * 0.023 - vWorldPos.z * 0.041 - uTime * 0.4);
+            vec3 waterBase = mix(uDeepColor, uShallowColor, crestBlend * (0.14 + 0.09 * patch));
 
-            float ndl = max(dot(N, L), 0.0);
-            vec3 waterLit = waterBase * (0.58 + 0.52 * ndl);
+            float ndl = max(dot(Nsoft, L), 0.0);
+            vec3 waterLit = waterBase * (0.62 + 0.46 * ndl);
 
             // Sky reflection + sparkling sun specular highlight
-            vec3 reflected = mix(waterLit, uSkyHorizon * 0.92, clamp(fresnel * 0.82, 0.0, 0.88));
-            float spec = pow(max(dot(N, H), 0.0), 86.0) * 1.15 * (0.4 + 0.6 * detailFade);
+            vec3 reflected = mix(waterLit, uSkyHorizon * 0.90, clamp(fresnel * 0.64, 0.0, 0.62));
+            float spec = pow(max(dot(Nsoft, H), 0.0), 220.0) * 0.26 * (0.35 + 0.65 * detailFade);
             vec3 color = reflected + uSunColor * spec;
 
             // Whitecap crest foam
             float foamWave = sin(vWorldPos.x * 0.18 + vWorldPos.z * 0.22 + uTime * 1.6);
-            float foamMask = smoothstep(uFoamThreshold * 0.58, uFoamThreshold * 1.12, vWaveHeight + foamWave * 0.12);
-            color = mix(color, vec3(0.92, 0.97, 1.0), foamMask * 0.58 * detailFade);
+            float foamMask = smoothstep(uFoamThreshold * 0.70, uFoamThreshold * 1.25, vWaveHeight + foamWave * 0.10);
+            color = mix(color, vec3(0.92, 0.97, 1.0), foamMask * 0.32 * detailFade);
 
             float fog = 1.0 - exp(-pow(dist * 0.00145, 1.8));
             fog = clamp(fog, 0.0, 0.97);

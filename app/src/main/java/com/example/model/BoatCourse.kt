@@ -180,9 +180,9 @@ object BoatCourseCatalog {
                 amp3 = 0.16f, freq3X = 0.072f, freq3Z = -0.062f, speed3 = 3.55f,
                 foamThreshold = 0.64f
             ),
-            skyTopColor = Color(0xFF14213D),
-            skyBottomColor = Color(0xFFF59E0B),
-            fogColor = Color(0xFF6B85A6),
+            skyTopColor = Color(0xFF0F2A4A),
+            skyBottomColor = Color(0xFFE0A56A),
+            fogColor = Color(0xFF9DB7CC),
             deepWaterColor = Color(0xFF0A3248),
             shallowWaterColor = Color(0xFF156178),
             accentColor = Color(0xFFF59E0B),

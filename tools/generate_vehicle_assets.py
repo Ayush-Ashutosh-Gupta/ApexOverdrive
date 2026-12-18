@@ -1072,8 +1072,47 @@ def make_rider(off, detail, **kw):
     return m
 
 
+def _split_tinted(mesh, tint_mats):
+    """Return (tinted, native): tinted faces use catalog tint colours, native keep material base colours."""
+    tinted, native = Mesh(), Mesh()
+    tinted.offset, native.offset = mesh.offset, mesh.offset
+    for dst, want in ((tinted, True), (native, False)):
+        keep = []
+        for f in mesh.faces:
+            mname = MATERIALS[f[3]][0]
+            if (mname in tint_mats) == want:
+                keep.append(f)
+        if not keep:
+            continue
+        remap = {}
+        for f in keep:
+            nf = []
+            for vi in f[:3]:
+                if vi not in remap:
+                    remap[vi] = len(dst.verts)
+                    dst.verts.append(mesh.verts[vi])
+                nf.append(remap[vi])
+            dst.faces.append((nf[0], nf[1], nf[2], f[3]))
+    return tinted, native
+
+
+def _merge_mesh(dst, src):
+    base = len(dst.verts)
+    dst.verts.extend(src.verts)
+    for f in src.faces:
+        dst.faces.append((f[0] + base, f[1] + base, f[2] + base, f[3]))
+
+
 def _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider, wheels,
                 pivot, rider_off, ex_l, ex_r):
+    # Only catalogue-tinted panels belong in the tinted nodes; carbon, leather, chrome and alloy
+    # parts of the trim mesh must keep their own material colour (fenders, seats, frame tubes).
+    paint, paint_native = _split_tinted(paint, {"Paint"})
+    trim, trim_native = _split_tinted(trim, {"Trim"})
+    accent, accent_native = _split_tinted(accent, {"Accent"})
+    _merge_mesh(chassis, paint_native)
+    _merge_mesh(chassis, trim_native)
+    _merge_mesh(chassis, accent_native)
     nodes = [
         {"name": "BodyPaint", "mesh": paint},
         {"name": "Chassis", "mesh": chassis},
@@ -1090,6 +1129,26 @@ def _bike_nodes(paint, chassis, trim, accent, glass, lights, brakes, fork, rider
     nodes.append({"name": "Exhaust_L", "translation": tuple(ex_l)})
     nodes.append({"name": "Exhaust_R", "translation": tuple(ex_r)})
     return nodes
+
+
+def add_engine_block(mesh, c, half, detail=True, mat="BrakeDisc"):
+    """Rounded crankcase, canted finned cylinder bank and round side covers (replaces flat box)."""
+    cx, cy, cz = c
+    hx, hy, hz = half
+    seg = 14 if detail else 7
+    mesh.add_ellipsoid((cx, cy - hy * 0.08, cz - hz * 0.10), (hx * 0.98, hy * 0.92, hz * 0.86),
+                       seg, 8 if detail else 4, mat)
+    mesh.add_obox((cx, cy + hy * 0.50, cz + hz * 0.24), ((1, 0, 0), (0, 0.93, 0.36), (0, -0.36, 0.93)),
+                  (hx * 0.70, hy * 0.60, hz * 0.56), "Carbon", taper=0.68)
+    if detail:
+        for i in range(3):
+            t = -0.30 + 0.30 * i
+            y = cy + hy * (0.50 + t * 0.85)
+            z = cz + hz * (0.24 - t * 0.30)
+            mesh.add_tube([(cx - hx * 0.76, y, z), (cx + hx * 0.76, y, z)], 0.011, 6, "Alloy", caps=True)
+    for s in (-1.0, 1.0):
+        mesh.add_ellipsoid((cx + s * hx * 0.86, cy - hy * 0.05, cz - hz * 0.14),
+                           (hx * 0.30, hy * 0.60, hz * 0.42), 12 if detail else 6, 6 if detail else 3, "Alloy")
 
 
 def _sport_fork(fork, sides, wr, fz, pivot, steer_y, steer_z, *, upper="Trim", lower="Alloy",
@@ -1164,7 +1223,7 @@ def build_superbike_ninja(detail=True):
         # side vent
         panel(trim, (s * 0.262, 0.600, 0.34), _yaw_axes(s * 0.10), (0.018, 0.075, 0.150), "Carbon", taper=0.80)
         panel(chassis, (s * 0.272, 0.600, 0.34), _yaw_axes(s * 0.10), (0.008, 0.050, 0.110), "Interior")
-    chassis.add_obox((0.0, 0.47, 0.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.175, 0.145, 0.26), "Trim", taper=0.9)
+    add_engine_block(chassis, (0.0, 0.47, 0.16), (0.175, 0.145, 0.26), detail)
     # headers into the engine
     for s in (-1.0, 1.0):
         chassis.add_tube([(s * 0.07, 0.36, 0.40), (s * 0.08, 0.28, 0.18), (s * 0.09, 0.30, -0.02)], [0.028, 0.028, 0.030], 6, "Chrome", caps=True)
@@ -1246,7 +1305,7 @@ def build_superbike_hayabusa(detail=True):
     chassis.add_obox((0.0, 0.865, 1.040), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.048, 0.034, 0.018), "Interior")
     panel(glass, (0.0, 0.985, 0.75), ((1, 0, 0), (0, 0.90, -0.44), (0, 0.44, 0.90)), (0.10, 0.014, 0.165), "Glass", taper=0.55)
     # engine + ancillaries
-    chassis.add_obox((0.0, 0.47, 0.18), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.21, 0.15, 0.30), "Trim", taper=0.9)
+    add_engine_block(chassis, (0.0, 0.47, 0.18), (0.21, 0.15, 0.30), detail)
     _bike_frame_ancillaries(chassis, trim, wr, rz, -0.18, detail, peg_z=-0.12, swing_z=-0.18, swing_y=0.50)
     # front fender + forks
     add_fender(trim, fz, wr, wr, -58.0, 68.0, 0.082, "Carbon", thick=0.022, r_off=0.022, n=8 if detail else 4)
@@ -1312,7 +1371,7 @@ def build_lightcycle_pulse(detail=True):
         panel(accent, (s * 0.178, 0.760, 0.00), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.010, 0.020, 0.44), "GlowWhite", taper=0.82)
         panel(accent, (s * 0.164, 0.600, 0.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.010, 0.016, 0.36), "Accent", taper=0.84)
         panel(trim, (s * 0.168, 0.640, 0.10), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.014, 0.055, 0.40), "Carbon", taper=0.86)
-    chassis.add_obox((0.0, 0.54, 0.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.120, 0.100, 0.26), "Trim", taper=0.9)
+    add_engine_block(chassis, (0.0, 0.54, 0.16), (0.120, 0.100, 0.26), detail)
     for s in (-1.0, 1.0):
         trim.add_tube([(s * 0.105, 0.58, -0.16), (s * 0.130, wr, rz + 0.04)], [0.034, 0.026], 5, "Trim", caps=True)
     # light bars
@@ -1376,7 +1435,7 @@ def build_motogp_redline(detail=True):
         panel(chassis, (s * 0.290, 0.640, 0.42), _yaw_axes(s * 0.10), (0.024, 0.100, 0.200), "Carbon", taper=0.78)
         panel(accent, (s * 0.310, 0.670, 0.40), _yaw_axes(s * 0.10), (0.010, 0.016, 0.160), "Accent", taper=0.8)
         # front brake duct cover on fork lower is added on the fork mesh below
-    chassis.add_obox((0.0, 0.47, 0.16), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.175, 0.145, 0.25), "Trim", taper=0.9)
+    add_engine_block(chassis, (0.0, 0.47, 0.16), (0.175, 0.145, 0.25), detail)
     _bike_frame_ancillaries(chassis, trim, wr, rz, -0.16, detail, peg_z=-0.11, swing_z=-0.16, swing_y=0.50)
     # front fender + forks
     add_fender(trim, fz, wr, wr, -58.0, 66.0, 0.078, "Carbon", thick=0.020, r_off=0.020, n=8 if detail else 4)
@@ -1451,12 +1510,12 @@ def build_chopper_cruiser(detail=True):
         rod(chassis, [(s * 0.100, 0.800, -0.520), (s * 0.060, 0.880, -0.200), (s * 0.055, 0.915, 0.640)], 0.028, sides, "Trim")
         rod(chassis, [(s * 0.070, 0.700, 0.580), (s * 0.100, 0.640, 0.180), (s * 0.095, 0.520, 0.020)], 0.024, sides, "Trim")
     # V-twin engine: crankcase, two finned cylinders, primary cover
-    chassis.add_obox((0.0, 0.470, 0.040), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.125, 0.105, 0.190), "Trim", taper=0.86)
+    chassis.add_obox((0.0, 0.470, 0.040), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0.125, 0.105, 0.190), "BrakeDisc", taper=0.86)
     trim.add_tube([(0.0, 0.440, 0.000), (0.0, 0.690, 0.180)], [0.086, 0.080], sides, "Chrome", caps=True)
     trim.add_tube([(0.0, 0.440, -0.020), (0.0, 0.700, -0.150)], [0.086, 0.080], sides, "Chrome", caps=True)
     if detail:
-        add_fin_stack(chassis, (0.0, 0.500, 0.075), (0.0, 0.675, 0.172), 0.094, 4, 0.016, "Trim", seg=10)
-        add_fin_stack(chassis, (0.0, 0.500, -0.055), (0.0, 0.682, -0.136), 0.094, 4, 0.016, "Trim", seg=10)
+        add_fin_stack(chassis, (0.0, 0.500, 0.075), (0.0, 0.675, 0.172), 0.094, 4, 0.016, "Alloy", seg=10)
+        add_fin_stack(chassis, (0.0, 0.500, -0.055), (0.0, 0.682, -0.136), 0.094, 4, 0.016, "Alloy", seg=10)
     chassis.add_obox((0.0, 0.672, 0.174), _seg_axes((0.0, 0.640, 0.150), (0.0, 0.720, 0.192)), (0.080, 0.030, 0.050), "Chrome", taper=0.85)
     chassis.add_obox((0.0, 0.690, -0.146), _seg_axes((0.0, 0.660, -0.130), (0.0, 0.735, -0.168)), (0.080, 0.030, 0.050), "Chrome", taper=0.85)
     accent.add_tube([(0.055, 0.500, 0.060), (0.055, 0.670, 0.150)], 0.014, 5, "Accent", caps=True)
@@ -1975,6 +2034,12 @@ def write_glb(path: Path, nodes: list[dict]) -> dict:
             gl_node["translation"] = [float(v) for v in node["translation"]]
         if mesh_obj is not None and mesh_obj.faces:
             mesh = mesh_obj
+            node_scale = 0.0
+            for p, _n, _t in mesh.verts:
+                node_scale = max(node_scale, abs(p[0]), abs(p[1]), abs(p[2]))
+            if node_scale < 1e-4:
+                node_scale = 1.0
+            gl_node["scale"] = [node_scale, node_scale, node_scale]
             by_mat: dict[int, list[tuple[int, int, int]]] = {}
             for a, b, c, m in mesh.faces:
                 by_mat.setdefault(m, []).append((a, b, c))
@@ -1998,7 +2063,10 @@ def write_glb(path: Path, nodes: list[dict]) -> dict:
                 maxp = [float("-inf")] * 3
                 for vi in order:
                     p, n, t = mesh.verts[vi]
-                    pos += struct.pack("<3f", *p)
+                    qx = int(round(clamp(p[0] / node_scale, -1.0, 1.0) * 32767))
+                    qy = int(round(clamp(p[1] / node_scale, -1.0, 1.0) * 32767))
+                    qz = int(round(clamp(p[2] / node_scale, -1.0, 1.0) * 32767))
+                    pos += struct.pack("<3h", qx, qy, qz)
                     n = norm(n)
                     nrm += struct.pack("<3b", int(clamp(n[0], -1, 1) * 127), int(clamp(n[1], -1, 1) * 127), int(clamp(n[2], -1, 1) * 127))
                     uv += struct.pack("<2H", int(clamp(t[0], 0.0, 1.0) * 65535), int(clamp(t[1], 0.0, 1.0) * 65535))
@@ -2010,7 +2078,7 @@ def write_glb(path: Path, nodes: list[dict]) -> dict:
                 vn = add_view(bytes(nrm), 34962)
                 vu = add_view(bytes(uv), 34962)
                 viw = add_view(idx_bytes, 34963)
-                accessors.append({"bufferView": vp, "componentType": 5126, "count": len(order), "type": "VEC3", "min": minp, "max": maxp})
+                accessors.append({"bufferView": vp, "componentType": 5122, "normalized": True, "count": len(order), "type": "VEC3", "min": [v / node_scale for v in minp], "max": [v / node_scale for v in maxp]})
                 acc_p = len(accessors) - 1
                 accessors.append({"bufferView": vn, "componentType": 5120, "normalized": True, "count": len(order), "type": "VEC3"})
                 acc_n = len(accessors) - 1

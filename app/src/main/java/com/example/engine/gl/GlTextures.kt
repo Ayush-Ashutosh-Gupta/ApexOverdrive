@@ -27,12 +27,33 @@ class GlTexturePack(
  * Generates crisp procedural mipmapped GPU textures once on GL surface creation,
  * then immediately recycles temporary CPU bitmaps to minimize heap memory.
  */
+class TrackBitmapSet(
+    val road: Bitmap,
+    val atlas: Bitmap,
+    val particle: Bitmap
+) {
+    fun recycle() {
+        road.recycle()
+        atlas.recycle()
+        particle.recycle()
+    }
+}
+
 object GlTextures {
 
+    fun createTrackBitmaps(track: Track): TrackBitmapSet {
+        return TrackBitmapSet(
+            road = generateRoadBitmap(track),
+            atlas = generateAtlasBitmap(track),
+            particle = generateSoftRadialBitmap()
+        )
+    }
+
     fun createTrackTextures(track: Track): GlTexturePack {
-        val roadBmp = generateRoadBitmap(track)
-        val atlasBmp = generateAtlasBitmap(track)
-        val particleBmp = generateSoftRadialBitmap()
+        val bitmaps = createTrackBitmaps(track)
+        val roadBmp = bitmaps.road
+        val atlasBmp = bitmaps.atlas
+        val particleBmp = bitmaps.particle
 
         val roadTex = uploadMipmappedTexture(roadBmp, repeatU = false, repeatV = true)
         val atlasTex = uploadMipmappedTexture(atlasBmp, repeatU = true, repeatV = true)
@@ -78,10 +99,12 @@ object GlTextures {
     }
 
     private fun generateRoadBitmap(track: Track): Bitmap {
+        // Drawn in a 512 unit design space, rasterised at 256 px to halve texture memory and upload cost.
         val w = 512
         val h = 512
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
+        canvas.scale(0.5f, 0.5f)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         // Base neutral grey asphalt so vertex tinting controls exact hue
@@ -149,10 +172,12 @@ object GlTextures {
     }
 
     private fun generateAtlasBitmap(track: Track): Bitmap {
+        // Design space stays 512 units (4x4 tiles of 128); output atlas is 256 px to cut texture memory.
         val size = 512
         val tile = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
+        canvas.scale(0.5f, 0.5f)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val rng = Random(1337)
 
