@@ -420,7 +420,7 @@ class LandscapeLayoutRobolectricTest {
         composeRule.onNodeWithTag("btn_quick_orientation").assertIsDisplayed()
 
         // Navigate to Garage in Landscape
-        composeRule.onNodeWithTag("btn_main_garage").performClick()
+        composeRule.onNodeWithTag("btn_main_garage").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("tab_bikes").performClick()
         composeRule.waitForIdle()
