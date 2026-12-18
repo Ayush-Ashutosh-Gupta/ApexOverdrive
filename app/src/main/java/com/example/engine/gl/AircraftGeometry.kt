@@ -709,6 +709,16 @@ internal object AircraftGeometry {
             glows.add(floatArrayOf(x, y, zEnd - 0.12f))
         }
 
+        /** Under-wing pylon with a slim airshow practice missile (non-combat jets). */
+        fun wingMissile(x: Float, y: Float, z: Float, len: Float, r: Float, wingY: Float) {
+            val top = maxOf(y + r * 1.7f, wingY)
+            body.addBox(x, (y + top) * 0.5f, z - len * 0.35f, r * 0.55f, maxOf((top - y) * 0.5f, r * 0.6f), len * 0.28f, 0.72f, 0.75f, 0.80f, MAT_METAL)
+            addTube(body, cols[4], MAT_METAL, x, y, z, x, y, z - len, r, r, 8, true, true)
+            addTube(body, cols[2], MAT_PAINT, x, y, z, x, y, z + r * 2.4f, r * 0.96f, r * 0.05f, 8, false, false)
+            body.addBox(x, y, z - len * 0.98f, r * 2.4f, r * 0.28f, len * 0.09f, 0.80f, 0.83f, 0.88f, MAT_METAL)
+            body.addBox(x, y, z - len * 0.98f, r * 0.28f, r * 2.4f, len * 0.09f, 0.80f, 0.83f, 0.88f, MAT_METAL)
+        }
+
         fun turbopropNacelle(x: Float, y: Float, zFront: Float, len: Float, r: Float, mainIdx: Int, accentIdx: Int, mountZ: Float = zFront + 0.12f) {
             val zs = floatArrayOf(
                 zFront, zFront - len * 0.02f, zFront - len * 0.08f, zFront - len * 0.22f,
@@ -1073,6 +1083,10 @@ internal object AircraftGeometry {
             }
             windows(halfLen * 0.34f, -halfLen * 0.32f, 4, 0.16f, 0.11f)
             doorPanel(halfLen * 0.42f, -0.04f, 0.20f, fuseRad * 0.20f)
+            val tipY = wy + halfSpan * 0.14f + 0.06f
+            navLight(-halfSpan + 0.06f, tipY, wz - 0.45f, 1f, 0.15f, 0.12f)
+            navLight(halfSpan - 0.06f, tipY, wz - 0.45f, 0.15f, 1f, 0.3f)
+            navLight(0f, finBaseY + finH * 0.98f, finBaseZ - 0.55f, 1f, 0.95f, 0.85f)
             gearTricycle(-halfLen * 0.02f, fuseRad * 1.48f, fuseRad * 0.27f, fuseRad * 1.82f, halfLen * 0.66f)
         }
 
@@ -1332,12 +1346,13 @@ internal object AircraftGeometry {
                 )
                 break
             }
-            fin(
-                0f, fuseRad * 0.60f, -halfLen * 0.42f, 2.05f, 2.35f, 0.78f,
-                sweep = -1.20f, cant = 0f, thick = 0.09f, stations = 6,
-                colorAt = { s, _ -> if (s > 0.84f) 2 else 0 }
-            )
             for (side in floatArrayOf(-1f, 1f)) {
+                fin(
+                    side * fuseRad * 0.50f, fuseRad * 0.52f, -halfLen * 0.46f, 1.85f, 2.00f, 0.70f,
+                    sweep = -1.05f, cant = side * 0.26f, thick = 0.08f, stations = 6,
+                    colorAt = { s, _ -> if (s > 0.82f) 2 else 0 }
+                )
+                wingMissile(side * halfSpan * 0.56f, wy - fuseRad * 0.34f, wz - halfLen * 0.44f, 2.05f, 0.105f * fuseRad, wy)
                 val ix = side * fuseRad * 1.12f
                 val iy = -fuseRad * 0.05f
                 val iz = halfLen * 0.14f
@@ -1405,6 +1420,7 @@ internal object AircraftGeometry {
                     ), 0f, 0f, 1f
                 )
                 fighterNozzle(side * fuseRad * 0.60f, fuseRad * 0.04f, -halfLen * 0.84f, -halfLen * 1.04f, fuseRad * 0.40f, 8)
+                wingMissile(side * halfSpan * 0.55f, wy - fuseRad * 0.32f, wz + halfLen * 0.34f * 0.55f, 1.95f, 0.095f * fuseRad, wy)
                 navLight(side * (halfSpan * 0.97f - 0.08f), wy + 0.3f, wz + halfLen * 0.34f - 0.5f, if (side < 0) 1f else 0.15f, if (side < 0) 0.15f else 1f, 0.3f)
             }
             gearTricycle(-halfLen * 0.02f, fuseRad * 1.12f, fuseRad * 0.25f, fuseRad * 1.68f, halfLen * 0.60f)
@@ -1449,6 +1465,7 @@ internal object AircraftGeometry {
                     ), 0f, 0f, 1f
                 )
                 fighterNozzle(side * fuseRad * 0.85f, fuseRad * 0.02f, -halfLen * 0.82f, -halfLen * 1.01f, fuseRad * 0.42f, 6)
+                wingMissile(side * halfSpan * 0.50f, wy - fuseRad * 0.30f, wz - halfLen * 0.64f * 0.62f, 2.15f, 0.10f * fuseRad, wy)
                 navLight(side * (halfSpan * 0.99f - 0.08f), wy - 0.02f, wz - halfLen * 0.64f - 0.4f, if (side < 0) 1f else 0.15f, if (side < 0) 0.15f else 1f, 0.3f)
             }
             gearTricycle(-halfLen * 0.02f, fuseRad * 1.30f, fuseRad * 0.24f, fuseRad * 1.60f, halfLen * 0.58f)

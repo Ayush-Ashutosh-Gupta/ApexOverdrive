@@ -90,9 +90,9 @@ object TrackMeshBuilder {
         }
 
         // Brightness boost so textured asphalt shows rich surface texture rather than pure black
-        val roadTintR = (rc1R * 1.45f + 0.16f).coerceIn(0.28f, 0.92f)
-        val roadTintG = (rc1G * 1.45f + 0.16f).coerceIn(0.28f, 0.92f)
-        val roadTintB = (rc1B * 1.45f + 0.16f).coerceIn(0.28f, 0.96f)
+        val roadTintR = (rc1R * 1.50f + 0.08f).coerceIn(0.18f, 0.93f)
+        val roadTintG = (rc1G * 1.50f + 0.08f).coerceIn(0.18f, 0.93f)
+        val roadTintB = (rc1B * 1.50f + 0.08f).coerceIn(0.18f, 0.96f)
 
         val distStep = spline.segmentStepMeters
 
@@ -387,9 +387,21 @@ object TrackMeshBuilder {
                     hcR, hcG, hcB, gc1R, gc1G, gc1B
                 )
 
+                // 7. SIGNATURE LANDMARKS (large per-theme set pieces visible from the cockpit)
+                if (s % 42 == 21) {
+                    emitSignatureLandmark(
+                        envMb, track.scenery, track.isNight, s,
+                        px0, py0, pz0,
+                        rx0, ry0, rz0, ux0, uy0, uz0,
+                        spline.tanX[s], spline.tanY[s], spline.tanZ[s],
+                        hw0 + kerbW + shoulderW,
+                        hcR, hcG, hcB, gc1R, gc1G, gc1B
+                    )
+                }
+
                 // Expand chunk bounds generously for roadside scenery height/width
-                expandBounds(px0 - rx0 * 50f, py0 + 40f, pz0 - rz0 * 50f)
-                expandBounds(px0 + rx0 * 50f, py0 - 16f, pz0 + rz0 * 50f)
+                expandBounds(px0 - rx0 * 80f, py0 + 78f, pz0 - rz0 * 80f)
+                expandBounds(px0 + rx0 * 80f, py0 - 16f, pz0 + rz0 * 80f)
             }
 
             val cx = (minBx + maxBx) * 0.5f
@@ -926,6 +938,159 @@ object TrackMeshBuilder {
         }
     }
 
+    /**
+     * Large per-theme set pieces (18-60 m tall) placed every ~42 spline samples.
+     * They give each circuit a distinct silhouette from the chase camera while
+     * costing only a handful of boxes/cones per chunk.
+     */
+    private fun emitSignatureLandmark(
+        mb: MeshBuilder,
+        scenery: SceneryType,
+        isNight: Boolean,
+        s: Int,
+        px: Float, py: Float, pz: Float,
+        rx: Float, ry: Float, rz: Float,
+        ux: Float, uy: Float, uz: Float,
+        fx: Float, fy: Float, fz: Float,
+        outerOffset: Float,
+        hcR: Float, hcG: Float, hcB: Float,
+        gcR: Float, gcG: Float, gcB: Float
+    ) {
+        val phase = (s / 42) % 3
+        val side = if ((s / 42) % 2 == 0) 1f else -1f
+        val dist = outerOffset + 27f + phase * 7f
+        val bx = px + rx * (side * dist)
+        val by = py
+        val bz = pz + rz * (side * dist)
+        val glow = if (isNight) 1.55f else 0.75f
+        val sb = TILE_SOLID
+        val st = TILE_STEEL
+        val rk = TILE_ROCK
+
+        when (scenery) {
+            SceneryType.CITY_SKYSCRAPERS, SceneryType.TOKYO_SIGNS, SceneryType.CYBER_TUNNEL -> {
+                if (phase == 0) {
+                    // Observation / broadcast needle tower
+                    mb.addBox(bx, by + 22f, bz, 2.6f, 22f, 2.6f, 0.34f, 0.38f, 0.46f, 0.35f, TILE_BUILDING[0], TILE_BUILDING[1], TILE_BUILDING[2], TILE_BUILDING[3])
+                    mb.addBox(bx, by + 47f, bz, 4.4f, 3.2f, 4.4f, hcR * 0.6f + 0.25f, hcG * 0.6f + 0.25f, hcB * 0.6f + 0.28f, glow, TILE_BUILDING[0], TILE_BUILDING[1], TILE_BUILDING[2], TILE_BUILDING[3])
+                    mb.addBox(bx, by + 52f, bz, 2.2f, 1.8f, 2.2f, 0.22f, 0.25f, 0.32f, 0.3f, TILE_STEEL[0], TILE_STEEL[1], TILE_STEEL[2], TILE_STEEL[3])
+                    mb.addCone(bx, by + 53.5f, bz, 0.85f, 0.05f, 14f, 6, hcR + 0.2f, hcG + 0.2f, hcB + 0.2f, 1.55f)
+                } else {
+                    val h = 40f + phase * 14f
+                    val w = 5.0f + phase * 1.2f
+                    mb.addBox(bx, by + h * 0.5f, bz, w, h * 0.5f, w, 0.22f, 0.26f, 0.34f, 0.3f, TILE_BUILDING[0], TILE_BUILDING[1], TILE_BUILDING[2], TILE_BUILDING[3])
+                    mb.addBox(bx, by + h * 0.5f, bz, w * 0.62f, h * 0.5f + 4f, w * 0.62f, 0.30f, 0.35f, 0.44f, 0.35f, TILE_BUILDING[0], TILE_BUILDING[1], TILE_BUILDING[2], TILE_BUILDING[3])
+                    mb.addBox(bx, by + h + 5f, bz, 0.35f, 6f, 0.35f, hcR, hcG, hcB, glow, sb[0], sb[1], sb[2], sb[3])
+                    mb.addBox(bx, by + h * 0.75f, bz, w + 0.15f, 0.35f, w + 0.15f, hcR, hcG, hcB, glow, sb[0], sb[1], sb[2], sb[3])
+                }
+            }
+            SceneryType.NEON_GRID, SceneryType.RETRO_SYNTHWAVE -> {
+                // Giant neon arch spanning over the road
+                val halfSpan = outerOffset + 2.4f
+                val archH = 11.5f + phase * 1.5f
+                for (sgn in floatArrayOf(-1f, 1f)) {
+                    val ax = px + rx * (sgn * halfSpan) + ux * (archH * 0.5f)
+                    val ay = py + ry * (sgn * halfSpan) + uy * (archH * 0.5f)
+                    val az = pz + rz * (sgn * halfSpan) + uz * (archH * 0.5f)
+                    mb.addOrientedBox(ax, ay, az, rx, ry, rz, ux, uy, uz, fx, fy, fz, 0.42f, archH * 0.5f, 0.42f, 0.14f, 0.16f, 0.24f, 0.3f, st[0], st[1], st[2], st[3])
+                    mb.addOrientedBox(ax, ay, az, rx, ry, rz, ux, uy, uz, fx, fy, fz, 0.16f, archH * 0.5f - 0.4f, 0.16f, hcR, hcG, hcB, 1.6f, sb[0], sb[1], sb[2], sb[3])
+                }
+                mb.addOrientedBox(px + ux * archH, py + uy * archH, pz + uz * archH, rx, ry, rz, ux, uy, uz, fx, fy, fz, halfSpan + 0.5f, 0.55f, 0.5f, 0.16f, 0.18f, 0.26f, 0.3f, st[0], st[1], st[2], st[3])
+                mb.addOrientedBox(px + ux * (archH - 0.55f), py + uy * (archH - 0.55f), pz + uz * (archH - 0.55f), rx, ry, rz, ux, uy, uz, fx, fy, fz, halfSpan, 0.16f, 0.16f, hcR + 0.1f, hcG + 0.1f, hcB + 0.1f, 1.85f, sb[0], sb[1], sb[2], sb[3])
+            }
+            SceneryType.STORMY_RIDGE -> {
+                val h = 20f + phase * 6f
+                mb.addCone(bx, by - 1f, bz, 9f, 1.0f, h, 5, 0.24f, 0.27f, 0.34f, 0.06f, rk[0], rk[1], rk[2], rk[3], 0.44f, 0.48f, 0.58f)
+                mb.addCone(bx + rx * 8f, by - 1f, bz + rz * 8f, 5.5f, 0.6f, h * 0.6f, 5, 0.20f, 0.23f, 0.30f, 0.06f, rk[0], rk[1], rk[2], rk[3], 0.40f, 0.44f, 0.54f)
+                mb.addBox(bx, by + h + 5f, bz, 0.3f, 5.5f, 0.3f, hcR + 0.3f, hcG + 0.3f, hcB + 0.3f, glow, sb[0], sb[1], sb[2], sb[3])
+                mb.addEllipsoid(bx, by + h + 10.6f, bz, 0.9f, 0.9f, 0.9f, 1f, 0.94f, 0.62f, 1.9f, 6, 4)
+            }
+            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES -> {
+                val baseH = if (phase == 0) 26f else 18f
+                val baseW = baseH * 1.25f
+                mb.addPyramid(bx, by - 0.5f, bz, baseW, baseH, 0.80f + gcR * 0.08f, 0.68f + gcG * 0.08f, 0.46f + gcB * 0.06f, 0.10f)
+                mb.addBox(bx, by + baseH * 0.5f, bz, 0.35f, 0.35f, 0.35f, 1f, 0.95f, 0.75f, glow, sb[0], sb[1], sb[2], sb[3])
+                if (phase != 0) {
+                    mb.addBox(bx + rx * 9f, by + 8f, bz + rz * 9f, 1.1f, 8f, 1.1f, 0.76f, 0.62f, 0.40f, 0.1f, rk[0], rk[1], rk[2], rk[3])
+                    mb.addPyramid(bx + rx * 9f, by + 15.5f, bz + rz * 9f, 1.2f, 2.0f, hcR, hcG, hcB, glow)
+                }
+            }
+            SceneryType.ARCTIC_GLACIERS -> {
+                val h = 16f + phase * 5f
+                mb.addCone(bx, by - 0.5f, bz, 7.5f, 1.4f, h, 6, 0.72f, 0.84f, 0.94f, 0.22f, TILE_ICE[0], TILE_ICE[1], TILE_ICE[2], TILE_ICE[3], 0.94f, 0.97f, 1.0f)
+                mb.addCone(bx + rx * 6f, by - 0.5f, bz + rz * 6f, 4.2f, 0.8f, h * 0.62f, 5, 0.62f, 0.78f, 0.92f, 0.25f, TILE_ICE[0], TILE_ICE[1], TILE_ICE[2], TILE_ICE[3], 0.9f, 0.96f, 1.0f)
+                if (phase == 0) {
+                    for (sgn in floatArrayOf(-1f, 1f)) {
+                        val ax = px + rx * (sgn * (outerOffset + 1.4f)) + ux * 5.5f
+                        val ay = py + ry * (sgn * (outerOffset + 1.4f)) + uy * 5.5f
+                        val az = pz + rz * (sgn * (outerOffset + 1.4f)) + uz * 5.5f
+                        mb.addOrientedBox(ax, ay, az, rx, ry, rz, ux, uy, uz, fx, fy, fz, 0.9f, 5.5f, 0.7f, 0.66f, 0.84f, 0.96f, glow, TILE_ICE[0], TILE_ICE[1], TILE_ICE[2], TILE_ICE[3])
+                    }
+                }
+            }
+            SceneryType.ALPINE_PINES -> {
+                val h = 24f + phase * 6f
+                mb.addCone(bx, by - 0.5f, bz, 14f, 1.6f, h, 7, 0.32f, 0.38f, 0.42f, 0.08f, TILE_ROCK[0], TILE_ROCK[1], TILE_ROCK[2], TILE_ROCK[3], 0.92f, 0.95f, 0.98f)
+                mb.addCone(bx + rx * 11f, by - 0.5f, bz + rz * 11f, 8.5f, 1.0f, h * 0.7f, 6, 0.28f, 0.34f, 0.38f, 0.08f, rk[0], rk[1], rk[2], rk[3], 0.88f, 0.92f, 0.96f)
+            }
+            SceneryType.SUNSET_PALMS, SceneryType.COASTAL_CLIFFS -> {
+                if (phase == 0) {
+                    // Tall striped lighthouse
+                    val lx = bx; val lz = bz
+                    mb.addCone(lx, by - 0.5f, lz, 3.0f, 2.1f, 16f, 8, 0.94f, 0.92f, 0.86f, 0.2f)
+                    mb.addCone(lx, by + 5f, lz, 2.75f, 2.45f, 3.0f, 8, 0.82f, 0.18f, 0.20f, 0.2f)
+                    mb.addCone(lx, by + 10.5f, lz, 2.4f, 2.2f, 3.0f, 8, 0.82f, 0.18f, 0.20f, 0.2f)
+                    mb.addCone(lx, by + 15.5f, lz, 2.6f, 1.8f, 2.2f, 8, 1.0f, 0.86f, 0.45f, 1.85f)
+                    mb.addCone(lx, by + 17.6f, lz, 2.0f, 0.1f, 3.0f, 8, 0.30f, 0.16f, 0.16f, 0.2f)
+                } else {
+                    // Tall palm cluster
+                    val th = 13f + phase * 3f
+                    mb.addCone(bx, by, bz, 0.45f, 0.28f, th, 6, 0.42f, 0.30f, 0.18f, 0.05f)
+                    for (k in 0 until 6) {
+                        val ang = k * (Math.PI.toFloat() * 2f / 6f)
+                        mb.addEllipsoid(bx + cos(ang) * 2.4f, by + th, bz + sin(ang) * 2.4f, 3.0f, 0.32f, 0.7f, 0.16f, 0.48f, 0.20f, 0.08f, 5, 3)
+                    }
+                }
+            }
+            SceneryType.VOLCANO_LAVA -> {
+                val h = 26f + phase * 8f
+                mb.addCone(bx, by - 1f, bz, 17f, 3.2f, h, 9, 0.20f, 0.16f, 0.16f, 0.06f, rk[0], rk[1], rk[2], rk[3], 0.42f, 0.22f, 0.16f)
+                mb.addCone(bx, by + h - 0.6f, bz, 3.2f, 2.4f, 1.2f, 8, 1.0f, 0.42f, 0.10f, 2.0f)
+                mb.addBox(bx, by + h + 5f, bz, 1.2f, 5f, 1.2f, 0.55f, 0.20f, 0.12f, 1.3f, sb[0], sb[1], sb[2], sb[3])
+            }
+            SceneryType.GALAXY_STARS -> {
+                // Ringed planet + star gate
+                mb.addEllipsoid(bx, by + 27f, bz, 9f, 9f, 9f, 0.66f, 0.50f, 0.90f, 0.35f, 12, 7, 0f, 0f, 1f, 1f, 0.36f, 0.28f, 0.68f)
+                mb.addEllipsoid(bx, by + 27f, bz, 15f, 0.45f, 15f, 0.94f, 0.82f, 0.58f, glow, 12, 3)
+                for (sgn in floatArrayOf(-1f, 1f)) {
+                    val ax = px + rx * (sgn * (outerOffset + 1.6f)) + ux * 7f
+                    val ay = py + ry * (sgn * (outerOffset + 1.6f)) + uy * 7f
+                    val az = pz + rz * (sgn * (outerOffset + 1.6f)) + uz * 7f
+                    mb.addOrientedBox(ax, ay, az, rx, ry, rz, ux, uy, uz, fx, fy, fz, 0.5f, 7f, 0.5f, 0.45f, 0.34f, 0.82f, 1.2f, sb[0], sb[1], sb[2], sb[3])
+                }
+                mb.addOrientedBox(px + ux * 14f, py + uy * 14f, pz + uz * 14f, rx, ry, rz, ux, uy, uz, fx, fy, fz, outerOffset + 2f, 0.55f, 0.55f, hcR, hcG, hcB, 1.7f, sb[0], sb[1], sb[2], sb[3])
+            }
+            SceneryType.EMERALD_WINDMILLS -> {
+                val h = 22f + phase * 4f
+                mb.addCone(bx, by - 0.5f, bz, 1.6f, 0.85f, h, 8, 0.92f, 0.93f, 0.90f, 0.2f)
+                val hubY = by + h
+                mb.addBox(bx, hubY, bz, 1.1f, 1.1f, 1.4f, 0.30f, 0.28f, 0.26f, 0.2f, st[0], st[1], st[2], st[3])
+                val hubAng = (s % 360) * 0.04f
+                for (k in 0 until 3) {
+                    val ang = hubAng + k * 2.094f
+                    mb.addBox(bx + cos(ang) * 5.5f, hubY + sin(ang) * 5.5f, bz + 1.2f, 5.2f, 0.38f, 0.16f, 0.96f, 0.97f, 0.94f, 0.85f, sb[0], sb[1], sb[2], sb[3])
+                }
+            }
+            else -> {
+                // Tropical / lakeside watchtower or rock stack
+                val h = 14f + phase * 4f
+                mb.addCone(bx, by - 0.5f, bz, 5.0f, 2.2f, h, 7, 0.48f, 0.44f, 0.38f, 0.08f, rk[0], rk[1], rk[2], rk[3], 0.62f, 0.60f, 0.52f)
+                mb.addBox(bx, by + h + 1.3f, bz, 2.8f, 0.5f, 2.8f, hcR * 0.7f + 0.2f, hcG * 0.7f + 0.2f, hcB * 0.7f + 0.2f, glow, sb[0], sb[1], sb[2], sb[3])
+                mb.addCone(bx, by + h + 1.7f, bz, 3.4f, 0.2f, 2.6f, 6, 0.72f, 0.28f, 0.20f, 0.2f)
+            }
+        }
+    }
+
     private fun emitSceneryPropsForSample(
         mb: MeshBuilder,
         s: Int,
@@ -951,13 +1116,16 @@ object TrackMeshBuilder {
             val uvGs = TILE_GRANDSTAND
             val side = if ((s / 6) % 2 == 0) -1f else 1f
             val dist = outerOffset + 6.5f
+            val gsR = (0.58f + hcR * 0.30f) * 0.72f
+            val gsG = (0.58f + hcG * 0.30f) * 0.72f
+            val gsB = (0.60f + hcB * 0.30f) * 0.74f
             mb.addOrientedBox(
                 px + rx * (side * dist) + ux * 3.8f,
                 py + ry * (side * dist) + uy * 3.8f,
                 pz + rz * (side * dist) + uz * 3.8f,
                 rx, ry, rz, ux, uy, uz, fx, fy, fz,
                 3.4f, 3.8f, 9.5f,
-                0.88f, 0.90f, 0.94f, 0.25f,
+                gsR, gsG, gsB, 0.25f,
                 uvGs[0], uvGs[1], uvGs[2], uvGs[3]
             )
             mb.addOrientedBox(
@@ -966,7 +1134,7 @@ object TrackMeshBuilder {
                 pz + rz * (side * (dist - 0.8f)) + uz * 8.1f,
                 rx, ry, rz, ux, uy, uz, fx, fy, fz,
                 4.2f, 0.35f, 9.8f,
-                0.92f, 0.12f, 0.16f, 0.4f,
+                hcR * 0.85f + 0.10f, hcG * 0.85f + 0.10f, hcB * 0.85f + 0.10f, 0.4f,
                 TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3]
             )
             if (detailLevel >= 1) {

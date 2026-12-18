@@ -475,6 +475,22 @@ object BoatMeshBuilder {
             beam(mb, -0.70f, 1.86f, -1.72f, 0.70f, 1.86f, -1.72f, 0.05f, 0.05f, CUSHION, 0.86f)
             mb.addBox(0f, 1.935f, -1.72f, 0.16f, 0.045f, 0.07f, acc.r, acc.g, acc.b, 1.60f)
             beam(mb, 0.55f, 1.88f, -1.75f, 0.62f, 2.75f, -1.85f, 0.012f, 0.012f, DARK, 0.60f)
+            // Stainless wake tower with tow point and board racks (detailed LOD only)
+            if (detailed) {
+                val td = hullAt(full, -1.05f * kz)
+                val ty = td.deckY
+                for (side in -1..1 step 2) {
+                    val x = side.toFloat()
+                    beam(mb, x * (td.halfW * td.deckW - 0.10f * kw), ty, -1.05f * kz, x * 0.80f * kw, ty + 1.75f, -1.42f * kz, 0.032f, 0.030f, CHROME, 0.92f)
+                    beam(mb, x * 0.80f * kw, ty + 1.75f, -1.42f * kz, x * 0.70f * kw, ty + 1.72f, -0.82f * kz, 0.026f, 0.024f, CHROME, 0.92f)
+                    beam(mb, x * (td.halfW * td.deckW - 0.28f * kw), ty, -1.55f * kz, x * 0.80f * kw, ty + 1.75f, -1.42f * kz, 0.022f, 0.020f, CHROME, 0.88f)
+                    // Wakeboard rack sleeve
+                    beam(mb, x * 0.82f * kw, ty + 1.18f, -1.34f * kz, x * 1.02f * kw, ty + 1.18f, -1.02f * kz, 0.030f, 0.022f, CUSHION, 0.70f)
+                }
+                beam(mb, -0.70f * kw, ty + 1.72f, -0.82f * kz, 0.70f * kw, ty + 1.72f, -0.82f * kz, 0.030f, 0.030f, CHROME, 0.92f)
+                beam(mb, -0.58f * kw, ty + 1.52f, -0.94f * kz, 0.58f * kw, ty + 1.52f, -0.94f * kz, 0.020f, 0.020f, STEEL, 0.80f)
+                mb.addBox(0f, ty + 1.68f, -0.86f * kz, 0.055f, 0.075f, 0.045f, acc.r, acc.g, acc.b, 0.90f)
+            }
             // Chrome rub rail around the sheer
             for (i in 0 until full.size - 1) {
                 val a = full[i]; val b = full[i + 1]
