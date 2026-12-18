@@ -7,7 +7,7 @@ from PIL import Image
 
 COL = {
     "Paint": (225, 58, 64), "Carbon": (28, 31, 38), "Trim": (38, 42, 54), "Accent": (248, 196, 42),
-    "Glass": (28, 54, 84), "Headlight": (255, 250, 225), "Brake": (255, 35, 55), "Rubber": (20, 20, 23),
+    "Glass": (16, 28, 44), "Chassis": (16, 18, 24), "Headlight": (255, 250, 225), "Brake": (255, 35, 55), "Rubber": (20, 20, 23),
     "Alloy": (190, 196, 206), "BrakeDisc": (105, 112, 124), "Leather": (34, 38, 48), "SuitPanel": (212, 218, 228),
     "Visor": (30, 110, 160), "Chrome": (228, 233, 242), "Whitewall": (235, 232, 220), "GlowWhite": (200, 246, 255),
     "Interior": (10, 11, 14),
@@ -75,7 +75,15 @@ def glb_tris(path, paint_override=None, accent_override=None):
         mesh = js["meshes"][node["mesh"]]
         for prim in mesh["primitives"]:
             at = prim["attributes"]
-            pos = acc_data(js, bi, at["POSITION"], "f4", 3)
+            pa = js["accessors"][at["POSITION"]]
+            if pa["componentType"] == 5122:
+                pos = acc_data(js, bi, at["POSITION"], "i2", 3).astype(np.float64) / 32767.0
+            elif pa["componentType"] == 5120:
+                pos = acc_data(js, bi, at["POSITION"], "i1", 3).astype(np.float64) / 127.0
+            elif pa["componentType"] == 5123:
+                pos = acc_data(js, bi, at["POSITION"], "u2", 3).astype(np.float64) / 65535.0
+            else:
+                pos = acc_data(js, bi, at["POSITION"], "f4", 3)
             ct = js["accessors"][prim["indices"]]["componentType"]
             idx = acc_data(js, bi, prim["indices"], "u2" if ct == 5123 else "u4", 1).reshape(-1)
             mname = mats[prim["material"]]["name"]
@@ -85,7 +93,8 @@ def glb_tris(path, paint_override=None, accent_override=None):
             if mname == "Accent" and accent_override is not None:
                 base = accent_override
             shift = np.array(t, dtype=np.float64)
-            p = pos.astype(np.float64) + shift
+            ns = np.array(node.get("scale", [1.0, 1.0, 1.0]), dtype=np.float64)
+            p = pos.astype(np.float64) * ns + shift
             for i in range(0, len(idx), 3):
                 a, bb, c = p[idx[i]], p[idx[i + 1]], p[idx[i + 2]]
                 tris.append((a, bb, c, base, mname))

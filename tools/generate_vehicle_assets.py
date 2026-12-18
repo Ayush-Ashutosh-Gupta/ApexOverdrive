@@ -125,6 +125,13 @@ def add_exhaust_pipe(trim, accent, pts, r0, r1, sides=8, cap_pts=None):
         accent.add_tube(cap_pts, r1 * 1.12, sides, "Chrome", caps=True)
 
 
+def _mesh_bounds(mesh):
+    xs = [v[0][0] for v in mesh.verts]
+    ys = [v[0][1] for v in mesh.verts]
+    zs = [v[0][2] for v in mesh.verts]
+    return (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)) if xs else (0.0,) * 6
+
+
 def pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels, ex_l, ex_r):
     nodes = [
         {"name": "BodyPaint", "mesh": paint},
@@ -135,8 +142,28 @@ def pack_car(paint, chassis, trim, accent, glass, lights, brakes, wheels, ex_l, 
         {"name": "Headlights", "mesh": lights},
         {"name": "BrakeLights", "mesh": brakes},
     ]
-    for name, mesh, translation in wheels:
-        nodes.append({"name": name, "translation": translation, "mesh": mesh})
+    # Fit each wheel flush with the body side and add a dark wheel-well backing
+    # disc so the tyre reads as a recessed, properly seated wheel.
+    it = iter(wheels)
+    for name, mesh, translation in it:
+        wx, wy, wz = translation
+        side = 1.0 if wx >= 0 else -1.0
+        wminx, wmaxx, wminy, wmaxy, wminz, wmaxz = _mesh_bounds(mesh)
+        hw = max(abs(wminx), abs(wmaxx))
+        wr = max((wmaxy - wminy) * 0.5, (wmaxz - wminz) * 0.5, 0.10)
+        body_x = 0.0
+        for m in (paint, chassis):
+            for v in m.verts:
+                px, py, pz = v[0]
+                if abs(pz - wz) <= wr * 1.02 and wy - wr * 0.35 <= py <= wy + wr * 1.15:
+                    body_x = max(body_x, abs(px))
+        outer = abs(wx) + hw
+        new_outer = max(outer, body_x + 0.012)
+        cx = side * max(abs(wx), new_outer - hw)
+        # dark wheel-well backing disc on the body surface behind the tyre
+        disc_x = side * max(body_x - 0.012, abs(cx) - hw * 0.55)
+        chassis.add_cylinder((disc_x, wy, wz), (disc_x + side * 0.008, wy, wz), wr * 1.12, wr * 1.12, 16, "Carbon", caps=True)
+        nodes.append({"name": name, "translation": (cx, wy, wz), "mesh": mesh})
     nodes.append({"name": "Exhaust_L", "translation": ex_l})
     nodes.append({"name": "Exhaust_R", "translation": ex_r})
     return nodes
@@ -152,7 +179,7 @@ def car_shell_set():
 def build_supercar_firestorm(detail=True):
     """Apex Firestorm - mid-engine wedge supercar, swan-neck wing, twin centre exhausts."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 22 if detail else 9
+    n = 32 if detail else 9
     # Main body wedge (cab-forward, low nose, wide rear haunches)
     loft(paint, [
         (-2.28, 0.66, 0.76, 0.34), (-2.20, 0.92, 0.84, 0.27), (-1.96, 1.00, 0.89, 0.23),
@@ -234,7 +261,7 @@ def build_supercar_firestorm(detail=True):
 def build_hypercar_volt(detail=True):
     """Volt GT - electric teardrop hypercar, full-width light bars, aero discs, dorsal fin."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 22 if detail else 9
+    n = 32 if detail else 9
     loft(paint, [
         (-2.36, 0.80, 0.72, 0.30), (-2.25, 0.98, 0.80, 0.25), (-1.92, 1.03, 0.84, 0.22),
         (-1.40, 1.04, 0.80, 0.20), (-0.80, 0.98, 0.74, 0.20), (-0.10, 0.99, 0.68, 0.20),
@@ -302,7 +329,7 @@ def build_hypercar_volt(detail=True):
 def build_coupe_phantom(detail=True):
     """Shadow Phantom - front-engine fastback GT, quad round lamps, ducktail lip."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 20 if detail else 8
+    n = 30 if detail else 8
     loft(paint, [
         (-2.30, 0.72, 0.82, 0.31), (-2.20, 0.92, 0.88, 0.26), (-1.86, 0.98, 0.92, 0.23),
         (-1.35, 0.99, 0.94, 0.22), (-0.78, 0.96, 0.95, 0.22), (-0.10, 0.95, 0.92, 0.22),
@@ -372,7 +399,7 @@ def build_coupe_phantom(detail=True):
 def build_speedster_sunburst(detail=True):
     """Sunburst RS - open cockpit barchetta speedster, twin roll hoops, side-exit pipes."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 20 if detail else 8
+    n = 30 if detail else 8
     loft(paint, [
         (-2.16, 0.68, 0.86, 0.31), (-2.05, 0.88, 0.90, 0.26), (-1.72, 0.95, 0.93, 0.23),
         (-1.26, 0.97, 0.94, 0.22), (-0.76, 0.94, 0.90, 0.22), (-0.75, 0.92, 0.82, 0.22),
@@ -507,7 +534,7 @@ def build_supercar_viper(detail=True):
 def build_coupe_cobalt(detail=True):
     """Cobalt 427 - 1960s notchback grand tourer, quad round lamps, chrome bars, whitewalls."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 18 if detail else 8
+    n = 28 if detail else 8
     loft(paint, [
         (-2.38, 0.68, 0.82, 0.36), (-2.30, 0.86, 0.86, 0.31), (-2.02, 0.91, 0.87, 0.27),
         (-1.55, 0.93, 0.87, 0.25), (-0.90, 0.93, 0.86, 0.24), (-0.20, 0.93, 0.85, 0.24),
@@ -595,7 +622,7 @@ def build_coupe_cobalt(detail=True):
 def build_muscle_inferno(detail=True):
     """Inferno 454 - long-hood muscle coupe, hood scoop, quad pipes, pedestal ducktail."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 18 if detail else 8
+    n = 28 if detail else 8
     loft(paint, [
         (-2.36, 0.84, 0.88, 0.32), (-2.26, 0.95, 0.90, 0.28), (-1.90, 0.97, 0.88, 0.25),
         (-1.34, 0.97, 0.86, 0.24), (-0.72, 0.96, 0.86, 0.24), (-0.05, 0.96, 0.87, 0.24),
@@ -674,7 +701,7 @@ def build_muscle_inferno(detail=True):
 def build_hypercar_polaris(detail=True):
     """Polaris LM - closed-cockpit Le Mans prototype, bubble canopy, shark fin, low wing."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 18 if detail else 8
+    n = 28 if detail else 8
     loft(paint, [
         (-2.56, 0.84, 0.62, 0.22), (-2.46, 0.95, 0.68, 0.18), (-2.08, 0.97, 0.70, 0.16),
         (-1.42, 0.97, 0.68, 0.15), (-0.82, 0.90, 0.66, 0.15), (-0.15, 0.88, 0.68, 0.15),
@@ -745,7 +772,7 @@ def build_hypercar_polaris(detail=True):
 def build_supercar_ronin(detail=True):
     """Ronin GT-R - widebody JDM coupe, tall GT wing, side exit pipes, vented fenders."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 18 if detail else 8
+    n = 28 if detail else 8
     loft(paint, [
         (-2.34, 0.82, 0.86, 0.33), (-2.24, 0.96, 0.90, 0.29), (-1.86, 1.00, 0.91, 0.26),
         (-1.34, 1.00, 0.90, 0.25), (-0.72, 0.99, 0.90, 0.24), (-0.05, 0.99, 0.89, 0.24),
@@ -827,7 +854,7 @@ def build_supercar_ronin(detail=True):
 def build_speedster_retro(detail=True):
     """Retro 88 - 1980s wedge Targa, pop-up lamps, louvred engine cover, full-width tail bar."""
     paint, chassis, trim, accent, glass, lights, brakes = car_shell_set()
-    n = 18 if detail else 8
+    n = 28 if detail else 8
     loft(paint, [
         (-2.38, 0.76, 0.82, 0.30), (-2.30, 0.92, 0.84, 0.26), (-1.96, 0.94, 0.86, 0.23),
         (-1.38, 0.94, 0.86, 0.22), (-0.70, 0.93, 0.86, 0.22), (-0.05, 0.92, 0.82, 0.22),

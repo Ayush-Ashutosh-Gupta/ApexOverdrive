@@ -36,9 +36,9 @@ MATERIALS = [
     # name, baseColor, metallic, roughness, emissive
     ("Paint", (1.0, 1.0, 1.0), 0.55, 0.20, None),
     ("Carbon", (0.050, 0.055, 0.066), 0.36, 0.34, None),
-    ("Trim", (0.76, 0.78, 0.82), 0.45, 0.28, None),
+    ("Trim", (0.20, 0.23, 0.29), 0.55, 0.26, None),
     ("Accent", (1.0, 1.0, 1.0), 0.50, 0.24, None),
-    ("Glass", (0.06, 0.10, 0.15), 0.62, 0.08, None),
+    ("Glass", (0.018, 0.030, 0.046), 0.72, 0.06, None),
     ("Headlight", (0.92, 0.96, 1.0), 0.10, 0.14, (0.86, 0.92, 1.0)),
     ("Brake", (1.0, 0.07, 0.10), 0.10, 0.20, (1.0, 0.10, 0.12)),
     ("Rubber", (0.034, 0.034, 0.040), 0.0, 0.92, None),
@@ -667,11 +667,15 @@ def wing_tube(mesh: Mesh, path: list[V], radius: float, mat: str, sides: int, cl
 
 
 def arch_flare(mesh: Mesh, side: float, x: float, y: float, z: float, r: float, mat: str, sides: int, tube_r: float = 0.036) -> None:
+    if sides >= 9:
+        # LOD0: thick sculpted wheel arch with a smooth profile.
+        sides += 4
+        tube_r = max(tube_r * 1.45, 0.050)
     pts = []
     for a in range(sides + 1):
-        ang = math.pi * (-0.12 + 1.24 * a / sides)
+        ang = math.pi * (-0.16 + 1.32 * a / sides)
         pts.append((side * x, y + math.sin(ang) * r, z + math.cos(ang) * r))
-    mesh.add_tube(pts, tube_r, 5, mat, caps=True)
+    mesh.add_tube(pts, tube_r, 7 if sides >= 13 else 5, mat, caps=True)
 
 
 # ---------------------------------------------------------------------------

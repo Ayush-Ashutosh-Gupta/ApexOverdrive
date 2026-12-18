@@ -92,6 +92,7 @@ fun SettingsDialog(
     var stabilityAssist by remember { mutableStateOf(preferences.stabilityAssist) }
     var tractionControl by remember { mutableStateOf(preferences.tractionControl) }
     val gyroTestMode by GamePreferences.gyroTestModeState.collectAsState()
+    var gyroCalNote by remember { mutableStateOf("") }
     var sound by remember { mutableStateOf(preferences.soundEnabled) }
     var haptics by remember { mutableStateOf(preferences.hapticsEnabled) }
     var orientation by remember { mutableStateOf(preferences.orientationMode) }
@@ -586,6 +587,38 @@ fun SettingsDialog(
                             ),
                             modifier = Modifier.testTag("slider_gyro_deadzone")
                         )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                preferences.clearGyroCalibrations()
+                                gyroCalNote = "Gyro reset. Hold the phone in your normal driving pose and start driving. It calibrates itself."
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("btn_settings_calibrate_gyro")
+                        ) {
+                            Text(
+                                text = "RECALIBRATE GYRO",
+                                fontFamily = MotorsportDisplayFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                color = ElectricBlue
+                            )
+                        }
+                        if (gyroCalNote.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = gyroCalNote,
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 10.sp,
+                                color = SilverMist.copy(alpha = 0.85f)
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(6.dp))
 

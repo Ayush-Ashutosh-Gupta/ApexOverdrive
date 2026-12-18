@@ -141,6 +141,10 @@ class TiltSensorManager(context: Context) : SensorEventListener {
     private var smoothedPitchDeg: Float = 0f
     private var lastFilterEventNanos: Long = 0L
     private var filterInitialized: Boolean = false
+    // De-jittered outputs (hold-stable filter + rate limiter for live sensor stream)
+    private var outputSteer: Float = 0f
+    private var outputRoll: Float = 0f
+    private var outputPitch: Float = 0f
 
     // Pre-allocated matrices for zero-GC sensor processing
     private val rotationMatrix = FloatArray(9)
@@ -245,8 +249,18 @@ class TiltSensorManager(context: Context) : SensorEventListener {
             isEnabled = registered
             filterInitialized = false
             lastFilterEventNanos = 0L
+            outputSteer = 0f
+            outputRoll = 0f
+            outputPitch = 0f
             compInit = false
             lastGyroNanos = 0L
+            // First run with no saved neutral: capture the natural hand pose so the
+            // player does not need to calibrate before the first race.
+            if (registered && !hasCalibratedBaseline && !pendingCalibrateNextReading && calSettleTargetSamples == 0) {
+                pendingCalibrateNextReading = true
+                calSettleTargetSamples = 0
+                calStatusLabel = "AUTO"
+            }
         } catch (e: SecurityException) {
             Log.e(TAG, "SecurityException registering sensor", e)
             isEnabled = false
@@ -343,6 +357,9 @@ class TiltSensorManager(context: Context) : SensorEventListener {
         smoothedPitchDeg = 0f
         lastFilterEventNanos = 0L
         filterInitialized = false
+        outputSteer = 0f
+        outputRoll = 0f
+        outputPitch = 0f
         diagDeltaPitchDeg = 0f
         diagDeltaRollDeg = 0f
         diagFilteredPitchDeg = 0f
@@ -648,18 +665,28 @@ class TiltSensorManager(context: Context) : SensorEventListener {
             else -> -1f
         }
 
-        if (!filterInitialized || (dtSec < 0f && smoothingAlpha >= 0.999f)) {
+        val snapMode = !filterInitialized || (dtSec < 0f && smoothingAlpha >= 0.999f)
+        if (snapMode) {
             smoothedRollDeg = deltaRoll
             smoothedPitchDeg = deltaPitch
             filterInitialized = true
         } else {
-            val alpha = if (dtSec > 0f) {
-                (1f - exp(-dtSec / SMOOTH_TAU_SEC)).coerceIn(0.03f, 0.95f)
+            // Adaptive de-jitter: strong smoothing for small sensor noise around a held
+            // angle, faster response for deliberate tilts.
+            val rollJitter = abs(deltaRoll - smoothedRollDeg)
+            val pitchJitter = abs(deltaPitch - smoothedPitchDeg)
+            if (dtSec > 0f) {
+                val tauRoll = if (rollJitter < JITTER_BAND_DEG) SMOOTH_TAU_HOLD_SEC else SMOOTH_TAU_SEC
+                val tauPitch = if (pitchJitter < JITTER_BAND_DEG) SMOOTH_TAU_HOLD_SEC else SMOOTH_TAU_SEC
+                val alphaRoll = (1f - exp(-dtSec / tauRoll)).coerceIn(0.03f, 0.95f)
+                val alphaPitch = (1f - exp(-dtSec / tauPitch)).coerceIn(0.03f, 0.95f)
+                smoothedRollDeg += (deltaRoll - smoothedRollDeg) * alphaRoll
+                smoothedPitchDeg += (deltaPitch - smoothedPitchDeg) * alphaPitch
             } else {
-                smoothingAlpha.coerceIn(0.05f, 1.0f)
+                val alpha = smoothingAlpha.coerceIn(0.05f, 1.0f)
+                smoothedRollDeg += (deltaRoll - smoothedRollDeg) * alpha
+                smoothedPitchDeg += (deltaPitch - smoothedPitchDeg) * alpha
             }
-            smoothedRollDeg += (deltaRoll - smoothedRollDeg) * alpha
-            smoothedPitchDeg += (deltaPitch - smoothedPitchDeg) * alpha
         }
 
         diagFilteredRollDeg = smoothedRollDeg
@@ -684,9 +711,30 @@ class TiltSensorManager(context: Context) : SensorEventListener {
             invert = invertPitch
         )
 
-        _steerInput.value = outSteer
-        _rollInput.value = outRoll
-        _pitchInput.value = outPitch
+        if (snapMode || dtSec < 0f) {
+            outputSteer = outSteer
+            outputRoll = outRoll
+            outputPitch = outPitch
+        } else {
+            // Rate limit the live stream so sensor glitches cannot spike the controls.
+            val maxStep = MAX_OUTPUT_RATE_PER_SEC * dtSec
+            outputSteer = moveToward(outputSteer, outSteer, maxStep)
+            outputRoll = moveToward(outputRoll, outRoll, maxStep)
+            outputPitch = moveToward(outputPitch, outPitch, maxStep)
+        }
+
+        _steerInput.value = outputSteer
+        _rollInput.value = outputRoll
+        _pitchInput.value = outputPitch
+    }
+
+    private fun moveToward(current: Float, target: Float, maxStep: Float): Float {
+        val diff = target - current
+        return when {
+            diff > maxStep -> current + maxStep
+            diff < -maxStep -> current - maxStep
+            else -> target
+        }
     }
 
     private fun refreshCachedDisplayRotation() {
@@ -727,6 +775,9 @@ class TiltSensorManager(context: Context) : SensorEventListener {
         const val DEFAULT_DEADZONE_DEG = 1.0f
         const val FULL_DEFLECTION_DEG = 25.0f
         const val SMOOTH_TAU_SEC = 0.040f
+        const val SMOOTH_TAU_HOLD_SEC = 0.120f
+        const val JITTER_BAND_DEG = 0.35f
+        const val MAX_OUTPUT_RATE_PER_SEC = 7.0f
 
         private const val DEFAULT_COMPAT_ALPHA = 0.28f
         private const val LIVE_SIGNAL_TIMEOUT_MS = 1000L

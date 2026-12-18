@@ -383,19 +383,31 @@ class ControlOverhaulTest {
         assertFalse(freshPrefs.tractionControl)
         assertFalse(freshPrefs.gyroTestModeEnabled)
 
-        // Existing saved user preferences are preserved rather than silently reset
+        // Legacy saved preferences from older builds are migrated once: stale auto-steer
+        // (LOW/HIGH) and tilt steering are reset to manual wheel steering with assists OFF.
         rawPrefs.edit()
+            .remove("control_defaults_schema")
             .putString("steering_assist_mode", SteeringAssistMode.LOW.name)
+            .putString("steering_mode", SteeringMode.TILT.name)
+            .putBoolean("use_tilt_controls", true)
             .putBoolean("stability_assist", true)
             .putBoolean("traction_control", true)
             .commit()
         val migratedPrefs = GamePreferences(context)
-        assertEquals(SteeringAssistMode.LOW, migratedPrefs.steeringAssistMode)
-        assertTrue(migratedPrefs.stabilityAssist)
-        assertTrue(migratedPrefs.tractionControl)
+        assertEquals(SteeringAssistMode.OFF, migratedPrefs.steeringAssistMode)
+        assertEquals(SteeringMode.ANALOG, migratedPrefs.steeringMode)
+        assertFalse(migratedPrefs.useTiltControls)
+        assertFalse(migratedPrefs.stabilityAssist)
+        assertFalse(migratedPrefs.tractionControl)
 
-        val prefs = GamePreferences(context)
-        prefs.resetControlSettingsToDefaults()
+        // Player changes after the migration are preserved across app restarts.
+        migratedPrefs.steeringAssistMode = SteeringAssistMode.LOW
+        migratedPrefs.steeringMode = SteeringMode.TILT
+        val reloadedPrefs = GamePreferences(context)
+        assertEquals(SteeringAssistMode.LOW, reloadedPrefs.steeringAssistMode)
+        assertEquals(SteeringMode.TILT, reloadedPrefs.steeringMode)
+        reloadedPrefs.resetControlSettingsToDefaults()
+        val prefs = reloadedPrefs
 
         assertEquals(SteeringMode.ANALOG, prefs.steeringMode)
         assertEquals(FlightControlMode.TOUCH, prefs.flightControlMode)

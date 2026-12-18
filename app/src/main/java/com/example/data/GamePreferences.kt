@@ -54,6 +54,29 @@ class GamePreferences(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences("turbo_racer_prefs", Context.MODE_PRIVATE)
 
+    init {
+        migrateControlDefaultsIfNeeded()
+    }
+
+    /**
+     * One-time upgrade migration. Older builds could persist auto-steer (LOW/HIGH) and
+     * tilt steering on; reset those control defaults to manual wheel steering with all
+     * assists off. Values changed by the player after the migration are kept.
+     */
+    private fun migrateControlDefaultsIfNeeded() {
+        if (prefs.getInt(KEY_CONTROL_SCHEMA, 0) >= CONTROL_SCHEMA_VERSION) return
+        prefs.edit()
+            .putString("steering_mode", SteeringMode.ANALOG.name)
+            .putString("flight_control_mode", FlightControlMode.TOUCH.name)
+            .putString("boat_steering_mode", SteeringMode.ANALOG.name)
+            .putBoolean("use_tilt_controls", false)
+            .putString("steering_assist_mode", SteeringAssistMode.OFF.name)
+            .putBoolean("stability_assist", false)
+            .putBoolean("traction_control", false)
+            .putInt(KEY_CONTROL_SCHEMA, CONTROL_SCHEMA_VERSION)
+            .apply()
+    }
+
     var selectedVehicleId: String
         get() = safeString("selected_vehicle_id", "car_01")
         set(value) = prefs.edit().putString("selected_vehicle_id", value).apply()
@@ -609,6 +632,8 @@ class GamePreferences(context: Context) {
 
     companion object {
         private const val TAG = "ApexOverdrivePrefs"
+        private const val KEY_CONTROL_SCHEMA = "control_defaults_schema"
+        private const val CONTROL_SCHEMA_VERSION = 2
 
         private val _gyroTestModeEnabled = MutableStateFlow(false)
         val gyroTestModeState: StateFlow<Boolean> = _gyroTestModeEnabled.asStateFlow()
