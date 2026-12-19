@@ -438,7 +438,6 @@ fun StuntGameScreen(
             onThrottle = { inputState.throttle = it },
             onBrake = { inputState.brake = it },
             onNitro = { inputState.nitro = it },
-            onCalibrateTilt = { tiltSensorManager.calibrateNeutral() },
             steeringMode = effectiveSteeringMode,
             onAnalogSteer = { value, active ->
                 inputState.analogSteer = value

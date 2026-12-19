@@ -329,4 +329,54 @@ class GarageUnifiedTelemetryRobolectricTest {
         composeRule.waitForIdle()
         assertEquals("bike_10", prefs.selectedVehicleId)
     }
+
+    @Test
+    fun garageEquipsCarBikeAndBoatIndependentlyAndMigratesLegacySlot() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("turbo_racer_prefs", Context.MODE_PRIVATE).edit().clear()
+            .putString("selected_vehicle_id", "bike_04").commit()
+        val prefs = GamePreferences(context)
+
+        // Legacy single slot that held a bike migrates into the bike slot only.
+        assertEquals("bike_04", prefs.selectedBikeId)
+        assertEquals("car_01", prefs.selectedCarId)
+        assertEquals("boat_01", prefs.selectedBoatId)
+
+        composeRule.setContent {
+            MyApplicationTheme {
+                GarageScreen(preferences = prefs, initialTabBoat = true, onBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("garage_boat_carousel").assertIsDisplayed()
+        composeRule.onNodeWithTag("garage_boat_carousel").performScrollToNode(hasTestTag("boat_card_boat_03"))
+        composeRule.onNodeWithTag("boat_card_boat_03").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_equip_boat").performClick()
+        composeRule.waitForIdle()
+        assertEquals("boat_03", prefs.selectedBoatId)
+        assertEquals("bike_04", prefs.selectedBikeId)
+        assertEquals("car_01", prefs.selectedCarId)
+
+        composeRule.onNodeWithTag("tab_bikes").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("garage_vehicle_carousel").performScrollToNode(hasTestTag("vehicle_card_bike_07"))
+        composeRule.onNodeWithTag("vehicle_card_bike_07").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_equip_vehicle").performClick()
+        composeRule.waitForIdle()
+        assertEquals("bike_07", prefs.selectedBikeId)
+        assertEquals("car_01", prefs.selectedCarId)
+
+        composeRule.onNodeWithTag("tab_cars").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("garage_vehicle_carousel").performScrollToNode(hasTestTag("vehicle_card_car_05"))
+        composeRule.onNodeWithTag("vehicle_card_car_05").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_equip_vehicle").performClick()
+        composeRule.waitForIdle()
+        assertEquals("car_05", prefs.selectedCarId)
+        assertEquals("bike_07", prefs.selectedBikeId)
+        assertEquals("boat_03", prefs.selectedBoatId)
+    }
 }

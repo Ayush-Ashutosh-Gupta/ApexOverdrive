@@ -95,6 +95,9 @@ object TrackMeshBuilder {
         val roadTintB = (rc1B * 1.50f + 0.08f).coerceIn(0.18f, 0.96f)
 
         val distStep = spline.segmentStepMeters
+        var minTrackY = Float.MAX_VALUE
+        for (i in 0 until n) if (spline.posY[i] < minTrackY) minTrackY = spline.posY[i]
+        val valleyFloorY = minTrackY - 6f
 
         val hasCrossingBelow = BooleanArray(n)
         val minIndexSep = max(24, n / 12)
@@ -181,10 +184,10 @@ object TrackMeshBuilder {
                     val fu = TILE_FINISH
                     emitStripQuad(
                         envMb,
-                        rl0x + ux0 * 0.03f, rl0y + uy0 * 0.03f, rl0z + uz0 * 0.03f,
-                        rl1x + ux1 * 0.03f, rl1y + uy1 * 0.03f, rl1z + uz1 * 0.03f,
-                        rr1x + ux1 * 0.03f, rr1y + uy1 * 0.03f, rr1z + uz1 * 0.03f,
-                        rr0x + ux0 * 0.03f, rr0y + uy0 * 0.03f, rr0z + uz0 * 0.03f,
+                        rl0x + ux0 * 0.07f, rl0y + uy0 * 0.07f, rl0z + uz0 * 0.07f,
+                        rl1x + ux1 * 0.07f, rl1y + uy1 * 0.07f, rl1z + uz1 * 0.07f,
+                        rr1x + ux1 * 0.07f, rr1y + uy1 * 0.07f, rr1z + uz1 * 0.07f,
+                        rr0x + ux0 * 0.07f, rr0y + uy0 * 0.07f, rr0z + uz0 * 0.07f,
                         ux0, uy0, uz0,
                         fu[0], fu[1], fu[2], fu[3],
                         1f, 1f, 1f, 0.35f
@@ -192,12 +195,12 @@ object TrackMeshBuilder {
                 } else if (s in 2..5) {
                     // Subtle FIA staggered starting grid boxes behind & ahead of line
                     val laneSide = if (s % 2 == 0) -0.34f else 0.34f
-                    val gx = px0 + rx0 * (hw0 * laneSide) + ux0 * 0.025f
-                    val gy = py0 + ry0 * (hw0 * laneSide) + uy0 * 0.025f
-                    val gz = pz0 + rz0 * (hw0 * laneSide) + uz0 * 0.025f
-                    val gx1 = px1 + rx1 * (hw1 * laneSide) + ux1 * 0.025f
-                    val gy1 = py1 + ry1 * (hw1 * laneSide) + uy1 * 0.025f
-                    val gz1 = pz1 + rz1 * (hw1 * laneSide) + uz1 * 0.025f
+                    val gx = px0 + rx0 * (hw0 * laneSide) + ux0 * 0.05f
+                    val gy = py0 + ry0 * (hw0 * laneSide) + uy0 * 0.05f
+                    val gz = pz0 + rz0 * (hw0 * laneSide) + uz0 * 0.05f
+                    val gx1 = px1 + rx1 * (hw1 * laneSide) + ux1 * 0.05f
+                    val gy1 = py1 + ry1 * (hw1 * laneSide) + uy1 * 0.05f
+                    val gz1 = pz1 + rz1 * (hw1 * laneSide) + uz1 * 0.05f
                     val boxW = 1.15f
                     val su = TILE_SOLID
                     emitStripQuad(
@@ -230,13 +233,13 @@ object TrackMeshBuilder {
                 }
                 val ku = if (isCornerApex) TILE_KERB else TILE_SOLID
 
-                // Left Kerb
+                // Left Kerb (raised lip avoids coplanar z-fighting with the road deck)
                 emitStripQuad(
                     envMb,
-                    rl0x - rx0 * kerbW + ux0 * kerbH, rl0y - ry0 * kerbW + uy0 * kerbH, rl0z - rz0 * kerbW + uz0 * kerbH,
-                    rl1x - rx1 * kerbW + ux1 * kerbH, rl1y - ry1 * kerbW + uy1 * kerbH, rl1z - rz1 * kerbW + uz1 * kerbH,
-                    rl1x + ux1 * 0.01f, rl1y + uy1 * 0.01f, rl1z + uz1 * 0.01f,
-                    rl0x + ux0 * 0.01f, rl0y + uy0 * 0.01f, rl0z + uz0 * 0.01f,
+                    rl0x - rx0 * kerbW + ux0 * (kerbH + 0.02f), rl0y - ry0 * kerbW + uy0 * (kerbH + 0.02f), rl0z - rz0 * kerbW + uz0 * (kerbH + 0.02f),
+                    rl1x - rx1 * kerbW + ux1 * (kerbH + 0.02f), rl1y - ry1 * kerbW + uy1 * (kerbH + 0.02f), rl1z - rz1 * kerbW + uz1 * (kerbH + 0.02f),
+                    rl1x + ux1 * 0.05f, rl1y + uy1 * 0.05f, rl1z + uz1 * 0.05f,
+                    rl0x + ux0 * 0.05f, rl0y + uy0 * 0.05f, rl0z + uz0 * 0.05f,
                     ux0, uy0, uz0,
                     ku[0], ku[1], ku[2], ku[3],
                     kr.coerceAtMost(1f), kg.coerceAtMost(1f), kb.coerceAtMost(1f), kerbMat
@@ -244,10 +247,10 @@ object TrackMeshBuilder {
                 // Right Kerb
                 emitStripQuad(
                     envMb,
-                    rr0x + ux0 * 0.01f, rr0y + uy0 * 0.01f, rr0z + uz0 * 0.01f,
-                    rr1x + ux1 * 0.01f, rr1y + uy1 * 0.01f, rr1z + uz1 * 0.01f,
-                    rr1x + rx1 * kerbW + ux1 * kerbH, rr1y + ry1 * kerbW + uy1 * kerbH, rr1z + rz1 * kerbW + uz1 * kerbH,
-                    rr0x + rx0 * kerbW + ux0 * kerbH, rr0y + ry0 * kerbW + uy0 * kerbH, rr0z + rz0 * kerbW + uz0 * kerbH,
+                    rr0x + ux0 * 0.05f, rr0y + uy0 * 0.05f, rr0z + uz0 * 0.05f,
+                    rr1x + ux1 * 0.05f, rr1y + uy1 * 0.05f, rr1z + uz1 * 0.05f,
+                    rr1x + rx1 * kerbW + ux1 * (kerbH + 0.02f), rr1y + ry1 * kerbW + uy1 * (kerbH + 0.02f), rr1z + rz1 * kerbW + uz1 * (kerbH + 0.02f),
+                    rr0x + rx0 * kerbW + ux0 * (kerbH + 0.02f), rr0y + ry0 * kerbW + uy0 * (kerbH + 0.02f), rr0z + rz0 * kerbW + uz0 * (kerbH + 0.02f),
                     ux0, uy0, uz0,
                     ku[0], ku[1], ku[2], ku[3],
                     kr.coerceAtMost(1f), kg.coerceAtMost(1f), kb.coerceAtMost(1f), kerbMat
@@ -276,20 +279,20 @@ object TrackMeshBuilder {
 
                 emitStripQuad(
                     envMb,
-                    outerL0x, outerL0y, outerL0z,
-                    outerL1x, outerL1y, outerL1z,
-                    rl1x - rx1 * kerbW, rl1y - ry1 * kerbW, rl1z - rz1 * kerbW,
-                    rl0x - rx0 * kerbW, rl0y - ry0 * kerbW, rl0z - rz0 * kerbW,
+                    outerL0x + ux0 * 0.02f, outerL0y + uy0 * 0.02f, outerL0z + uz0 * 0.02f,
+                    outerL1x + ux1 * 0.02f, outerL1y + uy1 * 0.02f, outerL1z + uz1 * 0.02f,
+                    rl1x - rx1 * kerbW + ux1 * (kerbH + 0.02f), rl1y - ry1 * kerbW + uy1 * (kerbH + 0.02f), rl1z - rz1 * kerbW + uz1 * (kerbH + 0.02f),
+                    rl0x - rx0 * kerbW + ux0 * (kerbH + 0.02f), rl0y - ry0 * kerbW + uy0 * (kerbH + 0.02f), rl0z - rz0 * kerbW + uz0 * (kerbH + 0.02f),
                     ux0, uy0, uz0,
                     tu[0], tu[1], tu[2], tu[3],
                     shColR, shColG, shColB, 0.10f
                 )
                 emitStripQuad(
                     envMb,
-                    rr0x + rx0 * kerbW, rr0y + ry0 * kerbW, rr0z + rz0 * kerbW,
-                    rr1x + rx1 * kerbW, rr1y + ry1 * kerbW, rr1z + rz1 * kerbW,
-                    outerR1x, outerR1y, outerR1z,
-                    outerR0x, outerR0y, outerR0z,
+                    rr0x + rx0 * kerbW + ux0 * (kerbH + 0.02f), rr0y + ry0 * kerbW + uy0 * (kerbH + 0.02f), rr0z + rz0 * kerbW + uz0 * (kerbH + 0.02f),
+                    rr1x + rx1 * kerbW + ux1 * (kerbH + 0.02f), rr1y + ry1 * kerbW + uy1 * (kerbH + 0.02f), rr1z + rz1 * kerbW + uz1 * (kerbH + 0.02f),
+                    outerR1x + ux1 * 0.02f, outerR1y + uy1 * 0.02f, outerR1z + uz1 * 0.02f,
+                    outerR0x + ux0 * 0.02f, outerR0y + uy0 * 0.02f, outerR0z + uz0 * 0.02f,
                     ux0, uy0, uz0,
                     tu[0], tu[1], tu[2], tu[3],
                     shColR, shColG, shColB, 0.10f
@@ -332,7 +335,8 @@ object TrackMeshBuilder {
                         rx0, ry0, rz0,
                         ux0, uy0, uz0, ux1, uy1, uz1,
                         hcR, hcG, hcB, track.isNight,
-                        allowPier = !hasCrossingBelow[s]
+                        allowPier = !hasCrossingBelow[s],
+                        valleyFloorY = valleyFloorY
                     )
                 } else {
                     emitTerrainWings(
@@ -375,7 +379,7 @@ object TrackMeshBuilder {
                 }
 
                 emitSceneryPropsForSample(
-                    envMb, s, track.scenery, track.isNight, detail,
+                    envMb, spline, s, track.scenery, track.isNight, detail,
                     px0, py0, pz0,
                     rx0, ry0, rz0,
                     ux0, uy0, uz0,
@@ -390,7 +394,7 @@ object TrackMeshBuilder {
                 // 7. SIGNATURE LANDMARKS (large per-theme set pieces visible from the cockpit)
                 if (s % 42 == 21) {
                     emitSignatureLandmark(
-                        envMb, track.scenery, track.isNight, s,
+                        envMb, spline, track.scenery, track.isNight, s,
                         px0, py0, pz0,
                         rx0, ry0, rz0, ux0, uy0, uz0,
                         spline.tanX[s], spline.tanY[s], spline.tanZ[s],
@@ -531,7 +535,8 @@ object TrackMeshBuilder {
         rx0: Float, ry0: Float, rz0: Float,
         ux0: Float, uy0: Float, uz0: Float, ux1: Float, uy1: Float, uz1: Float,
         hcR: Float, hcG: Float, hcB: Float, isNight: Boolean,
-        allowPier: Boolean
+        allowPier: Boolean,
+        valleyFloorY: Float
     ) {
         val thickness = 2.1f
         val uv = TILE_STEEL
@@ -576,7 +581,7 @@ object TrackMeshBuilder {
             )
         }
         if (allowPier && s % 8 == 0) {
-            val pierH = max(16f, l0y + 20f)
+            val pierH = (l0y - thickness - valleyFloorY).coerceIn(16f, 120f)
             val cx = (l0x + r0x) * 0.5f
             val cz = (l0z + r0z) * 0.5f
             mb.addBox(
@@ -601,7 +606,6 @@ object TrackMeshBuilder {
         rx0: Float, ry0: Float, rz0: Float, rx1: Float, ry1: Float, rz1: Float,
         ux0: Float, uy0: Float, uz0: Float, ux1: Float, uy1: Float, uz1: Float
     ) {
-        val wingW = 76f
         val (uTile, mat) = when (scenery) {
             SceneryType.NEON_GRID, SceneryType.RETRO_SYNTHWAVE -> TILE_SYNTH to 1.25f
             SceneryType.ARCTIC_GLACIERS, SceneryType.ALPINE_PINES -> TILE_ICE to 0.25f
@@ -614,44 +618,135 @@ object TrackMeshBuilder {
         val tg = gc1G + (gc2G - gc1G) * blend
         val tb = gc1B + (gc2B - gc1B) * blend
 
-        val leftDrop = when (scenery) {
-            SceneryType.COASTAL_CLIFFS, SceneryType.SUNSET_PALMS -> -8f
-            SceneryType.ALPINE_PINES, SceneryType.STORMY_RIDGE, SceneryType.VOLCANO_LAVA -> 9f + sin(s * 0.22f) * 5f
-            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES -> 4f + sin(s * 0.18f) * 4f
-            else -> -0.6f
-        }
-        val rightDrop = when (scenery) {
-            SceneryType.COASTAL_CLIFFS, SceneryType.SUNSET_PALMS -> 11f + cos(s * 0.20f) * 4f
-            SceneryType.ALPINE_PINES, SceneryType.STORMY_RIDGE, SceneryType.VOLCANO_LAVA -> 7f + cos(s * 0.19f) * 5f
-            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES -> 5f + cos(s * 0.16f) * 4f
-            else -> -0.6f
-        }
+        // Smooth per-station drops shared with adjacent strips so strips never crack or jump.
+        val leftDrop0 = terrainDropAt(scenery, -1f, s.toFloat())
+        val leftDrop1 = terrainDropAt(scenery, -1f, (s + 1).toFloat())
+        val rightDrop0 = terrainDropAt(scenery, 1f, s.toFloat())
+        val rightDrop1 = terrainDropAt(scenery, 1f, (s + 1).toFloat())
 
-        emitStripQuad(
-            mb,
-            l0x - rx0 * wingW, l0y - 0.35f + leftDrop, l0z - rz0 * wingW,
-            l1x - rx1 * wingW, l1y - 0.35f + leftDrop, l1z - rz1 * wingW,
-            l1x, l1y - 0.15f, l1z,
-            l0x, l0y - 0.15f, l0z,
+        emitTerrainSide(
+            mb, true,
+            l0x, l0y - 0.05f, l0z, l1x, l1y - 0.05f, l1z,
+            -rx0, rz0, -rx1, rz1,
             ux0, uy0, uz0,
-            uTile[0], uTile[1], uTile[2], uTile[3],
-            tr, tg, tb, mat
+            uTile, tr, tg, tb, mat, leftDrop0, leftDrop1
         )
         val rR = if (scenery == SceneryType.COASTAL_CLIFFS) 0.08f else tr
         val rG = if (scenery == SceneryType.COASTAL_CLIFFS) 0.45f else tg
         val rB = if (scenery == SceneryType.COASTAL_CLIFFS) 0.72f else tb
-        emitStripQuad(
-            mb,
-            r0x, r0y - 0.15f, r0z,
-            r1x, r1y - 0.15f, r1z,
-            r1x + rx1 * wingW, r1y - 0.35f + rightDrop, r1z + rz1 * wingW,
-            r0x + rx0 * wingW, r0y - 0.35f + rightDrop, r0z + rz0 * wingW,
+        emitTerrainSide(
+            mb, false,
+            r0x, r0y - 0.05f, r0z, r1x, r1y - 0.05f, r1z,
+            rx0, rz0, rx1, rz1,
             ux0, uy0, uz0,
-            uTile[0], uTile[1], uTile[2], uTile[3],
-            rR, rG, rB, mat
+            uTile, rR, rG, rB, mat, rightDrop0, rightDrop1
         )
         @Suppress("UNUSED_EXPRESSION")
         (ry0 + ry1 + ux1 + uy1 + uz1)
+    }
+
+    private const val WING_INNER_DIST = 18f
+    private const val WING_OUTER_DIST = 60f
+
+    /** Smooth height change of the terrain wing at a road station (no per-sample wrap jumps). */
+    private fun terrainDropAt(scenery: SceneryType, side: Float, station: Float): Float =
+        when (scenery) {
+            SceneryType.COASTAL_CLIFFS, SceneryType.SUNSET_PALMS ->
+                if (side < 0f) -8f else 11f + sin(station * 0.045f) * 3f
+            SceneryType.ALPINE_PINES, SceneryType.STORMY_RIDGE, SceneryType.VOLCANO_LAVA ->
+                (if (side < 0f) 8.5f else 6.5f) + sin(station * 0.040f + (if (side < 0f) 0f else 1.7f)) * 3.5f
+            SceneryType.DESERT_PYRAMIDS, SceneryType.GOLDEN_DUNES ->
+                4.5f + sin(station * 0.035f + (if (side < 0f) 0f else 1.3f)) * 3f
+            else -> -0.4f
+        }
+
+    /** Terrain drop from the road edge at a lateral distance (matches the two wing rings). */
+    private fun terrainGroundOffset(scenery: SceneryType, side: Float, station: Int, lateral: Float): Float {
+        val drop = terrainDropAt(scenery, side, station.toFloat())
+        val t = if (lateral <= WING_INNER_DIST) {
+            lateral.coerceAtLeast(0f) / WING_INNER_DIST * 0.22f
+        } else {
+            0.22f + 0.78f * ((lateral - WING_INNER_DIST) / (WING_OUTER_DIST - WING_INNER_DIST)).coerceIn(0f, 1f)
+        }
+        return drop * t
+    }
+
+    /**
+     * Emits one side of the terrain wing as two lateral rings so the mesh follows the road
+     * curvature without long triangles cutting across bends. Both rings end at the same height.
+     */
+    private fun emitTerrainSide(
+        mb: MeshBuilder,
+        leftSide: Boolean,
+        e0x: Float, e0y: Float, e0z: Float,
+        e1x: Float, e1y: Float, e1z: Float,
+        nx0: Float, nz0: Float, nx1: Float, nz1: Float,
+        ux0: Float, uy0: Float, uz0: Float,
+        uTile: FloatArray,
+        cr: Float, cg: Float, cb: Float, mat: Float,
+        drop0: Float, drop1: Float
+    ) {
+        val i0x = e0x + nx0 * WING_INNER_DIST
+        val i0y = e0y + drop0 * 0.22f
+        val i0z = e0z + nz0 * WING_INNER_DIST
+        val i1x = e1x + nx1 * WING_INNER_DIST
+        val i1y = e1y + drop1 * 0.22f
+        val i1z = e1z + nz1 * WING_INNER_DIST
+        val o0x = e0x + nx0 * WING_OUTER_DIST
+        val o0y = e0y + drop0
+        val o0z = e0z + nz0 * WING_OUTER_DIST
+        val o1x = e1x + nx1 * WING_OUTER_DIST
+        val o1y = e1y + drop1
+        val o1z = e1z + nz1 * WING_OUTER_DIST
+        if (leftSide) {
+            emitStripQuad(mb, i0x, i0y, i0z, i1x, i1y, i1z, e1x, e1y, e1z, e0x, e0y, e0z,
+                ux0, uy0, uz0, uTile[0], uTile[1], uTile[2], uTile[3], cr, cg, cb, mat)
+            emitStripQuad(mb, o0x, o0y, o0z, o1x, o1y, o1z, i1x, i1y, i1z, i0x, i0y, i0z,
+                ux0, uy0, uz0, uTile[0], uTile[1], uTile[2], uTile[3], cr, cg, cb, mat)
+        } else {
+            emitStripQuad(mb, e0x, e0y, e0z, e1x, e1y, e1z, i1x, i1y, i1z, i0x, i0y, i0z,
+                ux0, uy0, uz0, uTile[0], uTile[1], uTile[2], uTile[3], cr, cg, cb, mat)
+            emitStripQuad(mb, i0x, i0y, i0z, i1x, i1y, i1z, o1x, o1y, o1z, o0x, o0y, o0z,
+                ux0, uy0, uz0, uTile[0], uTile[1], uTile[2], uTile[3], cr, cg, cb, mat)
+        }
+    }
+
+    /**
+     * Pushes a roadside placement outward until it keeps a clear gap from the road centerline
+     * over the following samples, so props and landmarks never sit on or clip through the road.
+     */
+    private fun safeLateralDistance(
+        spline: TrackSpline3D,
+        s: Int,
+        side: Float,
+        desired: Float,
+        clearance: Float
+    ): Float {
+        val n = spline.sampleCount
+        val px = spline.posX[s]
+        val pz = spline.posZ[s]
+        val rx = spline.rightX[s]
+        val rz = spline.rightZ[s]
+        var d = desired
+        for (pass in 0 until 3) {
+            var deficit = 0f
+            for (off in 1..30) {
+                val j = (s + off) % n
+                val qx = px + rx * (side * d)
+                val qz = pz + rz * (side * d)
+                val dx = qx - spline.posX[j]
+                val dz = qz - spline.posZ[j]
+                val dist = sqrt(dx * dx + dz * dz)
+                val need = spline.halfWidth[j] + 5.5f + clearance
+                if (dist < need) {
+                    val def = need - dist
+                    if (def > deficit) deficit = def
+                }
+            }
+            if (deficit <= 0.05f) break
+            d += deficit + 0.5f
+        }
+        return d
     }
 
     private fun emitTunnelShell(
@@ -945,6 +1040,7 @@ object TrackMeshBuilder {
      */
     private fun emitSignatureLandmark(
         mb: MeshBuilder,
+        spline: TrackSpline3D,
         scenery: SceneryType,
         isNight: Boolean,
         s: Int,
@@ -958,9 +1054,10 @@ object TrackMeshBuilder {
     ) {
         val phase = (s / 42) % 3
         val side = if ((s / 42) % 2 == 0) 1f else -1f
-        val dist = outerOffset + 27f + phase * 7f
+        val rawDist = outerOffset + 27f + phase * 7f
+        val dist = safeLateralDistance(spline, s, side, rawDist, 14f)
         val bx = px + rx * (side * dist)
-        val by = py
+        val by = py + ry * (side * dist) + terrainGroundOffset(scenery, side, s, dist - outerOffset)
         val bz = pz + rz * (side * dist)
         val glow = if (isNight) 1.55f else 0.75f
         val sb = TILE_SOLID
@@ -1093,6 +1190,7 @@ object TrackMeshBuilder {
 
     private fun emitSceneryPropsForSample(
         mb: MeshBuilder,
+        spline: TrackSpline3D,
         s: Int,
         scenery: SceneryType,
         isNight: Boolean,
@@ -1115,7 +1213,7 @@ object TrackMeshBuilder {
         if (hasGrandstand && s % grandstandStep == 0) {
             val uvGs = TILE_GRANDSTAND
             val side = if ((s / 6) % 2 == 0) -1f else 1f
-            val dist = outerOffset + 6.5f
+            val dist = safeLateralDistance(spline, s, side, outerOffset + 6.5f, 3.5f)
             val gsR = (0.58f + hcR * 0.30f) * 0.72f
             val gsG = (0.58f + hcG * 0.30f) * 0.72f
             val gsB = (0.60f + hcB * 0.30f) * 0.74f
@@ -1211,9 +1309,10 @@ object TrackMeshBuilder {
 
         val side = if ((s / propStep) % 2 == 0) 1f else -1f
         val hash = ((s * 73 + 19) % 100) / 100f
-        val dist = outerOffset + 8.0f + hash * 17f
+        val rawDist = outerOffset + 8.0f + hash * 17f
+        val dist = safeLateralDistance(spline, s, side, rawDist, 4.5f)
         val bx = px + rx * (side * dist)
-        val by = py + ry * (side * dist)
+        val by = py + ry * (side * dist) + terrainGroundOffset(scenery, side, s, dist - outerOffset)
         val bz = pz + rz * (side * dist)
 
         when (scenery) {
@@ -1359,9 +1458,10 @@ object TrackMeshBuilder {
             }
             SceneryType.SUNSET_PALMS, SceneryType.COASTAL_CLIFFS -> {
                 if (side < 0f && scenery == SceneryType.COASTAL_CLIFFS && s % 16 == 0) {
-                    val boatX = px - rx * (outerOffset + 28f)
-                    val boatY = py - 5f
-                    val boatZ = pz - rz * (outerOffset + 28f)
+                    val boatDist = safeLateralDistance(spline, s, side, outerOffset + 68f, 6f)
+                    val boatX = px - rx * boatDist
+                    val boatY = py - 8.4f
+                    val boatZ = pz - rz * boatDist
                     mb.addBox(boatX, boatY, boatZ, 1.4f, 0.6f, 3.5f, 0.96f, 0.96f, 0.98f, 0.4f, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3])
                     mb.addPyramid(boatX, boatY + 0.6f, boatZ, 1.1f, 6.5f, 1.0f, 0.98f, 0.94f, 0.2f, TILE_SOLID[0], TILE_SOLID[1], TILE_SOLID[2], TILE_SOLID[3])
                 } else if (scenery == SceneryType.COASTAL_CLIFFS && s % 28 == 0) {

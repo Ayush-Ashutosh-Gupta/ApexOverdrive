@@ -110,6 +110,8 @@ class RacingGlRenderer(
         private set
 
     private var surfaceReleased = false
+    // Locked once per surface so adaptive profile changes never pop the horizon.
+    private var lockedChunkDrawDist = 300f
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         surfaceReleased = false
@@ -149,6 +151,7 @@ class RacingGlRenderer(
             null
         }
         qualityManager?.configureInitialFromHardware(glRendererName)
+        lockedChunkDrawDist = qualityManager?.currentSettings?.maxChunkDrawDistMeters ?: 300f
         // Roadside detail is baked once per race load to match the detected hardware tier.
         val trackDetailLevel = when (qualityManager?.currentProfile ?: QualityProfile.BALANCED) {
             QualityProfile.PERFORMANCE -> 0
@@ -288,7 +291,7 @@ class RacingGlRenderer(
             emitVehicleParticles(simParticleDt, quality)
 
             // 2. Build View, Projection & Frustum
-            val farPlane = (quality.maxChunkDrawDistMeters + 90f).coerceIn(320f, 560f)
+            val farPlane = (lockedChunkDrawDist + 150f).coerceIn(420f, 680f)
             Matrix.perspectiveM(projMatrix, 0, fovDeg, aspectRatio, 0.45f, farPlane)
             Matrix.setLookAtM(
                 viewMatrix, 0,
@@ -334,6 +337,7 @@ class RacingGlRenderer(
             GLES20.glUniform1f(wp.uEmissionScale, 1.0f)
             GLES20.glUniform1f(wp.uLightningFlash, lightningFlash)
             GLES20.glUniform1f(wp.uSpecularScale, quality.specularScale)
+            GLES20.glUniform1f(wp.uFadeDist, lockedChunkDrawDist * 0.95f)
 
             GLES20.glUniformMatrix4fv(wp.uModelMatrix, 1, false, identityMatrix, 0)
             GLES20.glUniformMatrix4fv(wp.uMvpMatrix, 1, false, viewProjMatrix, 0)
@@ -342,7 +346,7 @@ class RacingGlRenderer(
             GLES20.glUniform1i(wp.uTexture, 0)
 
             var drawnChunks = 0
-            val chunkDistLimit = quality.maxChunkDrawDistMeters
+            val chunkDistLimit = lockedChunkDrawDist
             val maxDistSq = chunkDistLimit * chunkDistLimit
             var lastChunkTex = -1
             for (i in gpuChunks.indices) {

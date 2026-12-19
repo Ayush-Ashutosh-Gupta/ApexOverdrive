@@ -441,6 +441,47 @@ class LandscapeLayoutRobolectricTest {
         composeRule.waitForIdle()
         assertEquals("track_01", selectedTrackId)
     }
+
+    @Test
+    fun trackSelectionRacePickerUsesGarageSelectedCarAndBike() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("turbo_racer_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        val prefs = GamePreferences(context)
+        prefs.selectedCarId = "car_06"
+        prefs.selectedBikeId = "bike_03"
+        prefs.selectedVehicleId = "car_06"
+        var launchedTrackId = ""
+
+        composeRule.setContent {
+            MyApplicationTheme {
+                TrackSelectionScreen(
+                    preferences = prefs,
+                    onSelectAndRace = { launchedTrackId = it.id },
+                    onBack = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_pick_car").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_pick_bike").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("btn_pick_bike").performClick()
+        composeRule.waitForIdle()
+        assertEquals("bike_03", prefs.selectedVehicleId)
+        assertEquals("bike_03", prefs.selectedBikeId)
+        assertEquals("car_06", prefs.selectedCarId)
+
+        composeRule.onNodeWithTag("btn_pick_car").performClick()
+        composeRule.waitForIdle()
+        assertEquals("car_06", prefs.selectedVehicleId)
+
+        composeRule.onNodeWithTag("btn_pick_bike").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_race_track_02").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals("track_02", launchedTrackId)
+        assertEquals("bike_03", prefs.selectedVehicleId)
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

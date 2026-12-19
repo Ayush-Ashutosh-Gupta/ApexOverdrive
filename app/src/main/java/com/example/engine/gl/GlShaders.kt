@@ -24,6 +24,7 @@ class WorldProgram(val programId: Int) {
     val uLightningFlash = GLES20.glGetUniformLocation(programId, "uLightningFlash")
     val uSpecularScale = GLES20.glGetUniformLocation(programId, "uSpecularScale")
     val uTexture = GLES20.glGetUniformLocation(programId, "uTexture")
+    val uFadeDist = GLES20.glGetUniformLocation(programId, "uFadeDist")
 }
 
 class SkyProgram(val programId: Int) {
@@ -113,6 +114,7 @@ object GlShaders {
         uniform float uEmissionScale;
         uniform float uLightningFlash;
         uniform float uSpecularScale;
+        uniform float uFadeDist;
         uniform sampler2D uTexture;
 
         void main() {
@@ -154,6 +156,11 @@ object GlShaders {
 
             float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.85));
             fogFactor = clamp(fogFactor, 0.0, 0.96);
+            // Horizon fade: dissolves geometry smoothly into the sky before the draw-distance cut.
+            if (uFadeDist > 0.0) {
+                fogFactor = max(fogFactor, smoothstep(uFadeDist * 0.55, uFadeDist, dist));
+                fogFactor = clamp(fogFactor, 0.0, 1.0);
+            }
             vec3 finalColor = mix(litColor, uFogColor + vec3(uLightningFlash * 0.35), fogFactor);
             // Highlight shoulder: keeps whites readable instead of clipping to flat 1.0.
             finalColor = min(finalColor, vec3(0.72)) + 0.28 * (1.0 - exp(-max(finalColor - vec3(0.72), vec3(0.0)) / 0.28));

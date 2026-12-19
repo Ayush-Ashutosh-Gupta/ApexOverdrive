@@ -561,6 +561,36 @@ class ControlOverhaulTest {
     }
 
     @Test
+    fun pauseMenuOffersGyroZeroCalibrationWhenCallbackIsProvided() {
+        var calibrated = false
+        composeRule.setContent {
+            MyApplicationTheme {
+                GamePauseDialog(
+                    useTiltControls = true,
+                    onToggleControls = {},
+                    soundEnabled = true,
+                    onToggleSound = {},
+                    hapticsEnabled = true,
+                    onToggleHaptics = {},
+                    steeringAssistMode = SteeringAssistMode.HIGH,
+                    onSteeringAssistChange = {},
+                    gyroTestModeEnabled = false,
+                    onToggleGyroTestMode = {},
+                    steeringMode = SteeringMode.TILT,
+                    onSteeringModeChange = {},
+                    onResume = {},
+                    onRestart = {},
+                    onExit = {},
+                    onCalibrateGyro = { calibrated = true }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("btn_pause_calibrate_gyro").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(calibrated)
+    }
+
+    @Test
     fun gyroTestOverlayDisplaysBadgeSignalRollDeltaSteerAndAssistStates() {
         val snapshot = PerfMetricsSnapshot(
             gyroDiagnosticsActive = true,

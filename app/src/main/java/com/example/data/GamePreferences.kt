@@ -81,6 +81,40 @@ class GamePreferences(context: Context) {
         get() = safeString("selected_vehicle_id", "car_01")
         set(value) = prefs.edit().putString("selected_vehicle_id", value).apply()
 
+    /**
+     * Garage-selected car. Migrates once from the legacy single vehicle slot when
+     * the old value was a car, otherwise starts on the default car.
+     */
+    var selectedCarId: String
+        get() {
+            if (prefs.contains(KEY_SELECTED_CAR)) return safeString(KEY_SELECTED_CAR, "car_01")
+            val legacy = safeString("selected_vehicle_id", "car_01")
+            return if (legacy.startsWith("car_")) legacy else "car_01"
+        }
+        set(value) {
+            prefs.edit()
+                .putString(KEY_SELECTED_CAR, value)
+                .putString("selected_vehicle_id", value)
+                .apply()
+        }
+
+    /**
+     * Garage-selected bike. Migrates once from the legacy single vehicle slot when
+     * the old value was a bike, otherwise starts on the default bike.
+     */
+    var selectedBikeId: String
+        get() {
+            if (prefs.contains(KEY_SELECTED_BIKE)) return safeString(KEY_SELECTED_BIKE, "bike_01")
+            val legacy = safeString("selected_vehicle_id", "bike_01")
+            return if (legacy.startsWith("bike_")) legacy else "bike_01"
+        }
+        set(value) {
+            prefs.edit()
+                .putString(KEY_SELECTED_BIKE, value)
+                .putString("selected_vehicle_id", value)
+                .apply()
+        }
+
     var selectedAircraftId: String
         get() = safeString("selected_aircraft_id", "aircraft_01")
         set(value) = prefs.edit().putString("selected_aircraft_id", value).apply()
@@ -633,6 +667,8 @@ class GamePreferences(context: Context) {
     companion object {
         private const val TAG = "ApexOverdrivePrefs"
         private const val KEY_CONTROL_SCHEMA = "control_defaults_schema"
+        private const val KEY_SELECTED_CAR = "car_selected_car_id"
+        private const val KEY_SELECTED_BIKE = "bike_selected_bike_id"
         private const val CONTROL_SCHEMA_VERSION = 2
 
         private val _gyroTestModeEnabled = MutableStateFlow(false)

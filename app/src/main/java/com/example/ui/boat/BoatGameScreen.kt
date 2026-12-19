@@ -405,7 +405,6 @@ fun BoatGameScreen(
             onThrottle = { inputState.throttle = it },
             onBrake = { inputState.brake = it },
             onBoost = { inputState.boost = it },
-            onCalibrateTilt = { tiltSensorManager.calibrateNeutral() },
             onAnalogSteer = { value, active ->
                 inputState.analogSteer = value
                 inputState.analogSteerActive = active

@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Speed
@@ -81,6 +82,8 @@ import com.example.model.Aircraft
 import com.example.model.AircraftCatalog
 import com.example.model.AircraftCategory
 import com.example.model.AircraftPerformanceModel
+import com.example.model.Boat
+import com.example.model.BoatCatalog
 import com.example.model.FlightCourseCatalog
 import com.example.model.Vehicle
 import com.example.model.VehicleCatalog
@@ -99,42 +102,53 @@ import com.example.ui.theme.SilverMist
 import com.example.ui.theme.TelemetryMonoFont
 import com.example.ui.theme.TelemetryWhite
 import com.example.ui.theme.TrackAmber
+import java.util.Locale
 import kotlin.math.sin
 
 private enum class GarageTab {
     CARS,
     BIKES,
-    AIRCRAFT
+    AIRCRAFT,
+    BOATS
 }
 
 @Composable
 fun GarageScreen(
     preferences: GamePreferences,
     initialTabAircraft: Boolean = false,
+    initialTabBoat: Boolean = false,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
 
-    var equippedVehicleId by remember { mutableStateOf(preferences.selectedVehicleId) }
+    var equippedCarId by remember { mutableStateOf(preferences.selectedCarId) }
+    var equippedBikeId by remember { mutableStateOf(preferences.selectedBikeId) }
     var equippedAircraftId by remember { mutableStateOf(preferences.selectedAircraftId) }
+    var equippedBoatId by remember { mutableStateOf(preferences.selectedBoatId) }
 
     var selectedTab by remember {
         mutableStateOf(
-            if (initialTabAircraft) {
-                GarageTab.AIRCRAFT
-            } else if (VehicleCatalog.getVehicleById(preferences.selectedVehicleId).type == VehicleType.BIKE) {
-                GarageTab.BIKES
-            } else {
-                GarageTab.CARS
+            when {
+                initialTabBoat -> GarageTab.BOATS
+                initialTabAircraft -> GarageTab.AIRCRAFT
+                VehicleCatalog.getVehicleById(preferences.selectedVehicleId).type == VehicleType.BIKE -> GarageTab.BIKES
+                else -> GarageTab.CARS
             }
         )
     }
 
     var selectedVehicle by remember {
-        mutableStateOf(VehicleCatalog.getVehicleById(preferences.selectedVehicleId))
+        mutableStateOf(
+            VehicleCatalog.getVehicleById(
+                if (selectedTab == GarageTab.BIKES) preferences.selectedBikeId else preferences.selectedCarId
+            )
+        )
     }
     var selectedAircraft by remember {
         mutableStateOf(AircraftCatalog.getAircraftById(preferences.selectedAircraftId))
+    }
+    var selectedBoat by remember {
+        mutableStateOf(BoatCatalog.getBoatById(preferences.selectedBoatId))
     }
     var aircraftCategoryFilter by remember { mutableStateOf<AircraftCategory?>(null) }
 
@@ -143,6 +157,7 @@ fun GarageScreen(
         if (aircraftCategoryFilter == null) AircraftCatalog.allAircraft
         else AircraftCatalog.allAircraft.filter { it.category == aircraftCategoryFilter }
     }
+    val boatList = remember { BoatCatalog.boats }
 
     val infiniteTransition = rememberInfiniteTransition(label = "garageTurntable")
     val animTimeState: State<Float> = infiniteTransition.animateFloat(
@@ -158,17 +173,20 @@ fun GarageScreen(
     val selectCarsTab = {
         selectedTab = GarageTab.CARS
         if (selectedVehicle.type != VehicleType.CAR) {
-            selectedVehicle = VehicleCatalog.cars.first()
+            selectedVehicle = VehicleCatalog.getVehicleById(preferences.selectedCarId)
         }
     }
     val selectBikesTab = {
         selectedTab = GarageTab.BIKES
         if (selectedVehicle.type != VehicleType.BIKE) {
-            selectedVehicle = VehicleCatalog.bikes.first()
+            selectedVehicle = VehicleCatalog.getVehicleById(preferences.selectedBikeId)
         }
     }
     val selectAircraftTab = {
         selectedTab = GarageTab.AIRCRAFT
+    }
+    val selectBoatsTab = {
+        selectedTab = GarageTab.BOATS
     }
 
     BoxWithConstraints(
@@ -227,6 +245,37 @@ fun GarageScreen(
                                 )
                             }
                         }
+                    } else if (selectedTab == GarageTab.BOATS) {
+                        BoatShowroomStage(
+                            boat = selectedBoat,
+                            animTimeProvider = { animTimeState.value },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                        )
+
+                        LazyRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("garage_boat_carousel"),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(boatList, key = { it.id }) { boat ->
+                                BoatSelectionCard(
+                                    boat = boat,
+                                    isSelected = boat.id == selectedBoat.id,
+                                    isEquipped = boat.id == equippedBoatId,
+                                    width = 142.dp,
+                                    onClick = { selectedBoat = boat }
+                                )
+                            }
+                        }
                     } else {
                         GarageTurntableStage(
                             vehicle = selectedVehicle,
@@ -247,7 +296,7 @@ fun GarageScreen(
                                 VehicleSelectionCard(
                                     vehicle = veh,
                                     isSelected = veh.id == selectedVehicle.id,
-                                    isEquipped = veh.id == equippedVehicleId,
+                                    isEquipped = veh.id == (if (selectedTab == GarageTab.BIKES) equippedBikeId else equippedCarId),
                                     width = 126.dp,
                                     onClick = { selectedVehicle = veh }
                                 )
@@ -272,7 +321,11 @@ fun GarageScreen(
                             GarageBackButton(onBack = onBack)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (selectedTab == GarageTab.AIRCRAFT) "HANGAR" else "GARAGE",
+                                text = when (selectedTab) {
+                                    GarageTab.AIRCRAFT -> "HANGAR"
+                                    GarageTab.BOATS -> "DOCKS"
+                                    else -> "GARAGE"
+                                },
                                 fontFamily = MotorsportDisplayFont,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
@@ -285,7 +338,8 @@ fun GarageScreen(
                             selectedTab = selectedTab,
                             onSelectCars = selectCarsTab,
                             onSelectBikes = selectBikesTab,
-                            onSelectAircraft = selectAircraftTab
+                            onSelectAircraft = selectAircraftTab,
+                            onSelectBoats = selectBoatsTab
                         )
                     }
 
@@ -300,6 +354,11 @@ fun GarageScreen(
                         if (selectedTab == GarageTab.AIRCRAFT) {
                             AircraftSpecsPanel(
                                 aircraft = selectedAircraft,
+                                compact = true
+                            )
+                        } else if (selectedTab == GarageTab.BOATS) {
+                            BoatSpecsPanel(
+                                boat = selectedBoat,
                                 compact = true
                             )
                         } else {
@@ -323,15 +382,31 @@ fun GarageScreen(
                                 equippedAircraftId = selectedAircraft.id
                             }
                         )
+                    } else if (selectedTab == GarageTab.BOATS) {
+                        EquipMachineButton(
+                            isEquipped = selectedBoat.id == equippedBoatId,
+                            equipLabel = "SELECT BOAT",
+                            equippedLabel = "EQUIPPED FOR BOAT RACES",
+                            testTag = "btn_equip_boat",
+                            onEquip = {
+                                preferences.selectedBoatId = selectedBoat.id
+                                equippedBoatId = selectedBoat.id
+                            }
+                        )
                     } else {
                         EquipMachineButton(
-                            isEquipped = selectedVehicle.id == equippedVehicleId,
+                            isEquipped = selectedVehicle.id == (if (selectedTab == GarageTab.BIKES) equippedBikeId else equippedCarId),
                             equipLabel = "SELECT",
                             equippedLabel = "EQUIPPED",
                             testTag = "btn_equip_vehicle",
                             onEquip = {
-                                preferences.selectedVehicleId = selectedVehicle.id
-                                equippedVehicleId = selectedVehicle.id
+                                if (selectedVehicle.type == VehicleType.BIKE) {
+                                    preferences.selectedBikeId = selectedVehicle.id
+                                    equippedBikeId = selectedVehicle.id
+                                } else {
+                                    preferences.selectedCarId = selectedVehicle.id
+                                    equippedCarId = selectedVehicle.id
+                                }
                             }
                         )
                     }
@@ -352,7 +427,11 @@ fun GarageScreen(
                         GarageBackButton(onBack = onBack)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (selectedTab == GarageTab.AIRCRAFT) "FLIGHT HANGAR" else "GARAGE",
+                            text = when (selectedTab) {
+                                GarageTab.AIRCRAFT -> "FLIGHT HANGAR"
+                                GarageTab.BOATS -> "BOAT DOCKS"
+                                else -> "GARAGE"
+                            },
                             fontFamily = MotorsportDisplayFont,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
@@ -371,6 +450,7 @@ fun GarageScreen(
                             GarageTab.CARS -> "${vehicleList.size} CARS"
                             GarageTab.BIKES -> "${vehicleList.size} BIKES"
                             GarageTab.AIRCRAFT -> "${aircraftList.size} AIRCRAFT"
+                            GarageTab.BOATS -> "${boatList.size} BOATS"
                         }
                         Text(
                             text = badgeText,
@@ -382,7 +462,7 @@ fun GarageScreen(
                     }
                 }
 
-                // 3-Tab Segmented Switcher: CARS | BIKES | AIRCRAFT
+                // 4-Tab Segmented Switcher: CARS | BIKES | AIRCRAFT | BOATS
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -394,6 +474,7 @@ fun GarageScreen(
                     val isCars = selectedTab == GarageTab.CARS
                     val isBikes = selectedTab == GarageTab.BIKES
                     val isAircraft = selectedTab == GarageTab.AIRCRAFT
+                    val isBoats = selectedTab == GarageTab.BOATS
 
                     Surface(
                         shape = RoundedCornerShape(9.dp),
@@ -480,12 +561,44 @@ fun GarageScreen(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "AIRCRAFT (16)",
+                                text = "PLANES (16)",
                                 fontFamily = MotorsportDisplayFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp,
-                                letterSpacing = 0.7.sp,
+                                letterSpacing = 0.5.sp,
                                 color = if (isAircraft) PitBlack else SilverMist,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(9.dp),
+                        color = if (isBoats) ElectricBlue else Color.Transparent,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = selectBoatsTab)
+                            .testTag("tab_boats")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 11.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DirectionsBoat,
+                                contentDescription = null,
+                                tint = if (isBoats) PitBlack else SilverMist,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "BOATS (4)",
+                                fontFamily = MotorsportDisplayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                letterSpacing = 0.5.sp,
+                                color = if (isBoats) PitBlack else SilverMist,
                                 maxLines = 1
                             )
                         }
@@ -561,6 +674,64 @@ fun GarageScreen(
                             }
                         )
                     }
+                } else if (selectedTab == GarageTab.BOATS) {
+                    BoatShowroomStage(
+                        boat = selectedBoat,
+                        animTimeProvider = { animTimeState.value },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(176.dp)
+                    )
+
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("garage_boat_carousel"),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) {
+                        items(boatList, key = { it.id }) { boat ->
+                            BoatSelectionCard(
+                                boat = boat,
+                                isSelected = boat.id == selectedBoat.id,
+                                isEquipped = boat.id == equippedBoatId,
+                                width = 148.dp,
+                                onClick = { selectedBoat = boat }
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            BoatSpecsPanel(
+                                boat = selectedBoat,
+                                compact = false
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        EquipMachineButton(
+                            isEquipped = selectedBoat.id == equippedBoatId,
+                            equipLabel = "SELECT BOAT",
+                            equippedLabel = "EQUIPPED FOR BOAT RACES",
+                            testTag = "btn_equip_boat",
+                            onEquip = {
+                                preferences.selectedBoatId = selectedBoat.id
+                                equippedBoatId = selectedBoat.id
+                            }
+                        )
+                    }
                 } else {
                     GarageTurntableStage(
                         vehicle = selectedVehicle,
@@ -582,7 +753,7 @@ fun GarageScreen(
                             VehicleSelectionCard(
                                 vehicle = veh,
                                 isSelected = veh.id == selectedVehicle.id,
-                                isEquipped = veh.id == equippedVehicleId,
+                                isEquipped = veh.id == (if (selectedTab == GarageTab.BIKES) equippedBikeId else equippedCarId),
                                 width = 136.dp,
                                 onClick = { selectedVehicle = veh }
                             )
@@ -608,13 +779,18 @@ fun GarageScreen(
                         }
 
                         EquipMachineButton(
-                            isEquipped = selectedVehicle.id == equippedVehicleId,
+                            isEquipped = selectedVehicle.id == (if (selectedTab == GarageTab.BIKES) equippedBikeId else equippedCarId),
                             equipLabel = "SELECT VEHICLE",
                             equippedLabel = "EQUIPPED",
                             testTag = "btn_equip_vehicle",
                             onEquip = {
-                                preferences.selectedVehicleId = selectedVehicle.id
-                                equippedVehicleId = selectedVehicle.id
+                                if (selectedVehicle.type == VehicleType.BIKE) {
+                                    preferences.selectedBikeId = selectedVehicle.id
+                                    equippedBikeId = selectedVehicle.id
+                                } else {
+                                    preferences.selectedCarId = selectedVehicle.id
+                                    equippedCarId = selectedVehicle.id
+                                }
                             }
                         )
                     }
@@ -655,7 +831,8 @@ private fun GarageCategoryToggle(
     selectedTab: GarageTab,
     onSelectCars: () -> Unit,
     onSelectBikes: () -> Unit,
-    onSelectAircraft: () -> Unit
+    onSelectAircraft: () -> Unit,
+    onSelectBoats: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -710,6 +887,22 @@ private fun GarageCategoryToggle(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 color = if (selectedTab == GarageTab.AIRCRAFT) PitBlack else SilverMist
+            )
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (selectedTab == GarageTab.BOATS) ElectricBlue else Color.Transparent)
+                .clickable(onClick = onSelectBoats)
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .testTag("tab_boats")
+        ) {
+            Text(
+                text = "BOATS",
+                fontFamily = MotorsportDisplayFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = if (selectedTab == GarageTab.BOATS) PitBlack else SilverMist
             )
         }
     }
@@ -1540,6 +1733,309 @@ private fun SpecBar(
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
                     .height(5.dp)
                     .background(color)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BoatShowroomStage(
+    boat: Boat,
+    animTimeProvider: () -> Float,
+    modifier: Modifier = Modifier
+) {
+    val isRobolectric = remember { Build.FINGERPRINT.contains("robolectric", ignoreCase = true) }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF07182A), Color(0xFF0B2338), PitBlack)
+                )
+            )
+            .border(1.dp, HairlineBorder, RoundedCornerShape(18.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!isRobolectric) {
+            Showroom3DViewport(
+                boat = boat,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to PitBlack.copy(alpha = 0.50f),
+                            0.35f to Color.Transparent,
+                            1.0f to Color.Transparent
+                        )
+                    )
+            )
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                if (size.width < 4f || size.height < 4f) return@Canvas
+                val t = animTimeProvider()
+                val cx = size.width * 0.5f
+                val cy = size.height * 0.62f
+                val hullW = (size.width * 0.64f).coerceAtLeast(120f)
+                val hullH = (size.height * 0.20f).coerceAtLeast(26f)
+                val bob = sin(t * 1.8f) * 3f
+
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(boat.accentColor.copy(alpha = 0.24f), Color.Transparent),
+                        center = Offset(cx, cy + hullH * 0.4f),
+                        radius = hullW * 0.55f
+                    ),
+                    topLeft = Offset(cx - hullW * 0.55f, cy - hullH * 0.1f + bob),
+                    size = Size(hullW * 1.1f, hullH * 1.4f)
+                )
+
+                val bowX = cx + hullW * 0.52f
+                val sternX = cx - hullW * 0.48f
+                val p = Path().apply {
+                    moveTo(sternX, cy - hullH * 0.35f + bob)
+                    lineTo(bowX, cy - hullH * 0.05f + bob)
+                    lineTo(sternX + hullW * 0.10f, cy + hullH * 0.55f + bob)
+                    lineTo(sternX, cy + hullH * 0.45f + bob)
+                    close()
+                }
+                drawPath(p, color = boat.hullColor)
+                drawPath(p, color = boat.accentColor, style = Stroke(width = 2.dp.toPx()))
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(14.dp)
+        ) {
+            Text(
+                text = boat.name,
+                fontFamily = MotorsportDisplayFont,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = TelemetryWhite
+            )
+            Text(
+                text = "${boat.hullType.displayName}  •  ${boat.topSpeedKmh.toInt()} KM/H",
+                fontFamily = TelemetryMonoFont,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = ElectricBlue,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp)
+                .background(PitBlack.copy(alpha = 0.76f), RoundedCornerShape(6.dp))
+                .border(1.dp, boat.accentColor.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .testTag("badge_boat_hull_class")
+        ) {
+            Text(
+                text = String.format(Locale.US, "%.1fM • %.2fM BEAM", boat.hullLengthM, boat.beamWidthM),
+                fontFamily = TelemetryMonoFont,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                color = boat.accentColor
+            )
+        }
+
+        if (!isRobolectric) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .background(PitBlack.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "DRAG 3D SHOWROOM VIEW",
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SilverMist
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoatSelectionCard(
+    boat: Boat,
+    isSelected: Boolean,
+    isEquipped: Boolean,
+    width: Dp,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .width(width)
+            .clickable(onClick = onClick)
+            .testTag("boat_card_${boat.id}"),
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) GraphiteCard else CarbonSurface,
+        border = BorderStroke(
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) ElectricBlue else HairlineBorder
+        )
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .background(boat.hullColor, CircleShape)
+                        .border(1.dp, boat.accentColor, CircleShape)
+                )
+                if (isEquipped) {
+                    Box(
+                        modifier = Modifier
+                            .background(RaceGreen, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "BOAT ACTIVE",
+                            fontFamily = MotorsportDisplayFont,
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PitBlack
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(7.dp))
+            Text(
+                text = boat.name,
+                fontFamily = MotorsportDisplayFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = TelemetryWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${boat.topSpeedKmh.toInt()} KM/H • ${String.format(Locale.US, "%.1f", boat.hullLengthM)}M",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = SilverMist,
+                fontFamily = TelemetryMonoFont,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun BoatSpecsPanel(
+    boat: Boat,
+    compact: Boolean
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(CarbonSurface)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
+            .padding(if (compact) 10.dp else 14.dp)
+            .testTag("panel_boat_specs"),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "HYDRODYNAMICS",
+                fontFamily = MotorsportDisplayFont,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = SilverMist
+            )
+            Text(
+                text = boat.hullType.displayName,
+                fontFamily = TelemetryMonoFont,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = ElectricBlue
+            )
+        }
+        Text(
+            text = boat.tagline,
+            fontFamily = MotorsportDisplayFont,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = boat.accentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        SpecBar(
+            label = "MAX SPEED",
+            valueText = "${boat.topSpeedKmh.toInt()} KM/H",
+            fraction = (boat.topSpeedKmh / 220f).coerceIn(0f, 1f),
+            color = ApexRed
+        )
+        SpecBar(
+            label = "HOLE-SHOT ACCELERATION",
+            valueText = "${(boat.acceleration * 100).toInt()}%",
+            fraction = boat.acceleration,
+            color = ElectricBlue
+        )
+        SpecBar(
+            label = "CARVE HANDLING",
+            valueText = "${(boat.handling * 100).toInt()}%",
+            fraction = boat.handling,
+            color = RaceGreen
+        )
+        SpecBar(
+            label = "WAVE STABILITY",
+            valueText = "${(boat.waterStability * 100).toInt()}%",
+            fraction = boat.waterStability,
+            color = TrackAmber
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            TelemetryStatChip(
+                label = "TURN",
+                value = "${(boat.turnResponsiveness * 100).toInt()}",
+                color = ApexRed,
+                modifier = Modifier.weight(1f)
+            )
+            TelemetryStatChip(
+                label = "LEN",
+                value = String.format(Locale.US, "%.1fM", boat.hullLengthM),
+                color = ElectricBlue,
+                modifier = Modifier.weight(1f)
+            )
+            TelemetryStatChip(
+                label = "BEAM",
+                value = String.format(Locale.US, "%.2fM", boat.beamWidthM),
+                color = TelemetryWhite,
+                modifier = Modifier.weight(1f)
+            )
+            TelemetryStatChip(
+                label = "HULL",
+                value = boat.hullType.name,
+                color = RaceGreen,
+                modifier = Modifier.weight(1f)
             )
         }
     }

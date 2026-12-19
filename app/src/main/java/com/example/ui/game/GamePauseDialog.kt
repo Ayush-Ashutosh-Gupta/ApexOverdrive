@@ -202,7 +202,7 @@ fun GamePauseDialog(
                         }
                     }
 
-                    if (useTiltControls && onCalibrateGyro != null) {
+                    if (onCalibrateGyro != null) {
                         OutlinedButton(
                             onClick = onCalibrateGyro,
                             shape = RoundedCornerShape(10.dp),

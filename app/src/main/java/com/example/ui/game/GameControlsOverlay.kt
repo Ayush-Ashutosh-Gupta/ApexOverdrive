@@ -3,7 +3,6 @@ package com.example.ui.game
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -25,9 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -79,21 +76,21 @@ import kotlin.math.sin
 
 /**
  * Ergonomic two-thumb racing & stunt control overlay:
- * - LEFT SIDE: Continuous Analog Virtual Steering Wheel (ANALOG, default),
- *   Discrete Left/Right buttons (BUTTONS), or Live Tilt Gauge + ZERO (TILT).
- * - RIGHT SIDE (ALL modes): BRAKE & BOOST placed cleanly beside each other
- *   next to GAS, with navigationBarsPadding and multi-touch isolation.
+ * - LEFT SIDE: Steering control (continuous analog wheel, left/right buttons, or tilt),
+ *   plus stacked BRAKE and BOOST/NITRO pedals.
+ * - RIGHT SIDE: GAS pedal.
+ * Every pedal owns its pointer gesture, so GAS and BOOST can be held together with two
+ * fingers and releasing one never resets the other. Gyro calibration lives in the pause menu.
  */
 @Composable
 fun GameControlsOverlay(
     useTiltControls: Boolean,
-    tiltAngleProvider: () -> Float, // -1f to +1f, read in Draw phase
+    tiltAngleProvider: () -> Float, // -1f to +1f, kept for tilt steering sources
     onSteerLeft: (Boolean) -> Unit,
     onSteerRight: (Boolean) -> Unit,
     onThrottle: (Boolean) -> Unit,
     onBrake: (Boolean) -> Unit,
     onNitro: (Boolean) -> Unit,
-    onCalibrateTilt: () -> Unit = {},
     steeringMode: SteeringMode = if (useTiltControls) SteeringMode.TILT else SteeringMode.ANALOG,
     onAnalogSteer: (Float, Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
@@ -110,184 +107,89 @@ fun GameControlsOverlay(
         val isCompactPortrait = maxWidth < 430.dp
 
         val arrowSize = if (isLandscape) 58.dp else 54.dp
-        val wheelSize = if (isLandscape) 126.dp else if (isCompactPortrait) 108.dp else 118.dp
+        val wheelSize = if (isLandscape) 126.dp else if (isCompactPortrait) 104.dp else 114.dp
         val gasSize = if (isLandscape) 68.dp else if (isCompactPortrait) 60.dp else 66.dp
-        val brakeSize = if (isLandscape) 56.dp else if (isCompactPortrait) 48.dp else 54.dp
-        val nitroSize = if (isLandscape) 56.dp else if (isCompactPortrait) 48.dp else 54.dp
-        val pedalGap = if (isCompactPortrait) 8.dp else 10.dp
+        val brakeSize = if (isLandscape) 54.dp else if (isCompactPortrait) 46.dp else 52.dp
+        val nitroSize = if (isLandscape) 54.dp else if (isCompactPortrait) 46.dp else 52.dp
+        val pedalGap = if (isCompactPortrait) 6.dp else 8.dp
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            // LEFT SIDE: Steering control dedicated to left thumb
-            when (activeMode) {
-                SteeringMode.TILT -> {
-                    Column(
-                        horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .background(CarbonSurface.copy(alpha = 0.88f), RoundedCornerShape(10.dp))
-                                    .border(1.dp, HairlineStrong, RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 9.dp, vertical = 5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ScreenRotation,
-                                    contentDescription = "Gyro steering",
-                                    tint = ElectricBlue,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "TILT",
-                                    fontFamily = MotorsportDisplayFont,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp,
-                                    color = TelemetryWhite
-                                )
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(CarbonSurface.copy(alpha = 0.88f))
-                                    .border(1.dp, ElectricBlue.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                    .clickable(onClick = onCalibrateTilt)
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                                    .testTag("btn_quick_calibrate_gyro")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CenterFocusStrong,
-                                    contentDescription = "Recenter Gyro",
-                                    tint = ElectricBlue,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "ZERO",
-                                    fontFamily = MotorsportDisplayFont,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.6.sp,
-                                    color = ElectricBlue
-                                )
-                            }
-                        }
-
-                        Canvas(
-                            modifier = Modifier
-                                .width(if (isCompactPortrait) 114.dp else 132.dp)
-                                .height(14.dp)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(PitBlack.copy(alpha = 0.88f))
-                                .border(1.dp, HairlineStrong, RoundedCornerShape(7.dp))
-                        ) {
-                            val safeAngle = tiltAngleProvider().let { if (it.isNaN()) 0f else it.coerceIn(-1f, 1f) }
-                            val cy = size.height * 0.5f
-                            val centerX = size.width * 0.5f
-                            val maxTravel = (size.width * 0.5f) - 7.dp.toPx()
-
-                            drawLine(
-                                color = SilverMist.copy(alpha = 0.5f),
-                                start = Offset(centerX, 2f),
-                                end = Offset(centerX, size.height - 2f),
-                                strokeWidth = 1.5f
-                            )
-
-                            if (abs(safeAngle) > 0.03f) {
-                                val endX = centerX + safeAngle * maxTravel
-                                val leftX = minOf(centerX, endX)
-                                val barW = abs(endX - centerX)
-                                drawRoundRect(
-                                    color = ElectricBlue.copy(alpha = 0.42f),
-                                    topLeft = Offset(leftX, 2f),
-                                    size = Size(barW, size.height - 4f),
-                                    cornerRadius = CornerRadius(4f, 4f)
-                                )
-                            }
-
-                            val puckX = (centerX + safeAngle * maxTravel).coerceIn(6.dp.toPx(), size.width - 6.dp.toPx())
-                            drawCircle(
-                                color = ElectricBlue,
-                                radius = 4.5.dp.toPx(),
-                                center = Offset(puckX, cy)
-                            )
-                        }
-                    }
-                }
-
-                SteeringMode.ANALOG -> {
-                    AnalogSteeringWheelPad(
-                        size = wheelSize,
-                        onSteerChange = onAnalogSteer
+            // LEFT SIDE: BRAKE + BOOST stacked beside the steering control.
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(if (isCompactPortrait) 8.dp else 12.dp)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(pedalGap),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                ) {
+                    val isTilt = activeMode == SteeringMode.TILT
+                    ArcadePedalButton(
+                        label = "BRAKE",
+                        icon = Icons.Default.Stop,
+                        baseColor = ApexRed,
+                        size = brakeSize,
+                        testTag = if (isTilt) "btn_brake" else "btn_touch_brake",
+                        onPressChange = onBrake
+                    )
+                    ArcadePedalButton(
+                        label = "BOOST",
+                        icon = Icons.Default.Bolt,
+                        baseColor = ElectricBlue,
+                        size = nitroSize,
+                        testTag = if (isTilt) "btn_nitro" else "btn_touch_nitro",
+                        onPressChange = onNitro
                     )
                 }
 
-                SteeringMode.BUTTONS -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (isCompactPortrait) 10.dp else 14.dp)
-                    ) {
-                        ArcadeControlButton(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Steer Left",
-                            testTag = "btn_steer_left",
-                            size = arrowSize,
-                            onPressChange = onSteerLeft
+                when (activeMode) {
+                    SteeringMode.TILT -> Unit
+
+                    SteeringMode.ANALOG -> {
+                        AnalogSteeringWheelPad(
+                            size = wheelSize,
+                            onSteerChange = onAnalogSteer
                         )
-                        ArcadeControlButton(
-                            icon = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Steer Right",
-                            testTag = "btn_steer_right",
-                            size = arrowSize,
-                            onPressChange = onSteerRight
-                        )
+                    }
+
+                    SteeringMode.BUTTONS -> {
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(if (isCompactPortrait) 8.dp else 12.dp)
+                        ) {
+                            ArcadeControlButton(
+                                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Steer Left",
+                                testTag = "btn_steer_left",
+                                size = arrowSize,
+                                onPressChange = onSteerLeft
+                            )
+                            ArcadeControlButton(
+                                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Steer Right",
+                                testTag = "btn_steer_right",
+                                size = arrowSize,
+                                onPressChange = onSteerRight
+                            )
+                        }
                     }
                 }
             }
 
-            // RIGHT SIDE (ALL MODES): BRAKE & BOOST cleanly side-by-side next to GAS
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(pedalGap)
-            ) {
-                val isTilt = activeMode == SteeringMode.TILT
-                ArcadePedalButton(
-                    label = "BRAKE",
-                    icon = Icons.Default.Stop,
-                    baseColor = ApexRed,
-                    size = brakeSize,
-                    testTag = if (isTilt) "btn_brake" else "btn_touch_brake",
-                    onPressChange = onBrake
-                )
-                ArcadePedalButton(
-                    label = "BOOST",
-                    icon = Icons.Default.Bolt,
-                    baseColor = ElectricBlue,
-                    size = nitroSize,
-                    testTag = if (isTilt) "btn_nitro" else "btn_touch_nitro",
-                    onPressChange = onNitro
-                )
-                ArcadePedalButton(
-                    label = "GAS",
-                    icon = Icons.Default.PlayArrow,
-                    baseColor = RaceGreen,
-                    size = gasSize,
-                    testTag = if (isTilt) "btn_gas" else "btn_touch_gas",
-                    onPressChange = onThrottle
-                )
-            }
+            // RIGHT SIDE (ALL MODES): GAS pedal only.
+            ArcadePedalButton(
+                label = "GAS",
+                icon = Icons.Default.PlayArrow,
+                baseColor = RaceGreen,
+                size = gasSize,
+                testTag = if (activeMode == SteeringMode.TILT) "btn_gas" else "btn_touch_gas",
+                onPressChange = onThrottle
+            )
         }
     }
 }

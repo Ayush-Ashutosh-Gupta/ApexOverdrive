@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.MAIN_MENU) }
                 var garageReturnScreen by rememberSaveable { mutableStateOf(AppScreen.MAIN_MENU) }
                 var garageInitialAircraftTab by rememberSaveable { mutableStateOf(false) }
+                var garageInitialBoatTab by rememberSaveable { mutableStateOf(false) }
                 var orientationMode by rememberSaveable { mutableStateOf(preferences.orientationMode) }
                 var gameSessionKey by rememberSaveable { mutableIntStateOf(0) }
                 var stuntSessionKey by rememberSaveable { mutableIntStateOf(0) }
@@ -162,9 +163,10 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onOpenStunt = { currentScreen = AppScreen.STUNT_SELECT },
                                         onOpenFlight = { currentScreen = AppScreen.FLIGHT_SELECT },
-                                        onOpenBoat = { currentScreen = AppScreen.BOAT_SELECT },
+                                        onOpenBoat = { currentScreen = AppScreen.BOAT_COURSE_SELECT },
                                         onOpenGarage = {
                                             garageInitialAircraftTab = false
+                                            garageInitialBoatTab = false
                                             garageReturnScreen = AppScreen.MAIN_MENU
                                             currentScreen = AppScreen.GARAGE
                                         },
@@ -176,7 +178,11 @@ class MainActivity : ComponentActivity() {
                                     GarageScreen(
                                         preferences = preferences,
                                         initialTabAircraft = garageInitialAircraftTab,
-                                        onBack = { currentScreen = garageReturnScreen }
+                                        initialTabBoat = garageInitialBoatTab,
+                                        onBack = {
+                                            garageInitialBoatTab = false
+                                            currentScreen = garageReturnScreen
+                                        }
                                     )
                                 }
 
@@ -234,6 +240,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onOpenGarage = {
                                             garageInitialAircraftTab = false
+                                            garageInitialBoatTab = false
                                             garageReturnScreen = AppScreen.STUNT_SELECT
                                             currentScreen = AppScreen.GARAGE
                                         },
@@ -282,6 +289,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onOpenHangar = {
                                             garageInitialAircraftTab = true
+                                            garageInitialBoatTab = false
                                             garageReturnScreen = AppScreen.FLIGHT_SELECT
                                             currentScreen = AppScreen.GARAGE
                                         },
@@ -341,7 +349,10 @@ class MainActivity : ComponentActivity() {
                                             currentScreen = AppScreen.BOAT_GAME
                                         },
                                         onOpenBoatSelect = {
-                                            currentScreen = AppScreen.BOAT_SELECT
+                                            garageInitialAircraftTab = false
+                                            garageInitialBoatTab = true
+                                            garageReturnScreen = AppScreen.BOAT_COURSE_SELECT
+                                            currentScreen = AppScreen.GARAGE
                                         },
                                         onBack = { currentScreen = AppScreen.MAIN_MENU }
                                     )

@@ -3,7 +3,6 @@ package com.example.ui.boat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -25,10 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
@@ -431,7 +428,6 @@ fun BoatControlsOverlay(
     onThrottle: (Boolean) -> Unit,
     onBrake: (Boolean) -> Unit,
     onBoost: (Boolean) -> Unit,
-    onCalibrateTilt: () -> Unit = {},
     onAnalogSteer: (Float, Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
@@ -447,170 +443,96 @@ fun BoatControlsOverlay(
         val isCompactPortrait = maxWidth < 430.dp
 
         val arrowSize = if (isLandscape) 58.dp else 54.dp
-        val wheelSize = if (isLandscape) 124.dp else if (isCompactPortrait) 104.dp else 116.dp
+        val wheelSize = if (isLandscape) 124.dp else if (isCompactPortrait) 102.dp else 112.dp
         val gasSize = if (isLandscape) 68.dp else if (isCompactPortrait) 60.dp else 66.dp
-        val auxSize = if (isLandscape) 56.dp else if (isCompactPortrait) 48.dp else 54.dp
-        val gap = if (isCompactPortrait) 8.dp else 10.dp
+        val auxSize = if (isLandscape) 54.dp else if (isCompactPortrait) 46.dp else 52.dp
+        val gap = if (isCompactPortrait) 6.dp else 8.dp
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            when (activeMode) {
-                SteeringMode.TILT -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(CarbonSurface.copy(alpha = 0.80f))
-                                .border(1.dp, HairlineStrong, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.ScreenRotation,
-                                    contentDescription = "Boat Tilt Steering Active",
-                                    tint = ElectricBlue,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "GYRO HELM",
-                                    fontFamily = MotorsportDisplayFont,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TelemetryWhite
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Canvas(
-                                modifier = Modifier
-                                    .width(88.dp)
-                                    .height(10.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(PitBlack)
-                            ) {
-                                val steer = tiltAngleProvider().coerceIn(-1f, 1f)
-                                val centerX = size.width * 0.5f
-                                val w = abs(steer) * (size.width * 0.5f)
-                                val startX = if (steer >= 0f) centerX else centerX - w
-                                drawRect(
-                                    color = ElectricBlue,
-                                    topLeft = Offset(startX, 0f),
-                                    size = Size(w.coerceAtLeast(4f), size.height)
-                                )
-                                drawLine(
-                                    color = Color.White.copy(alpha = 0.55f),
-                                    start = Offset(centerX, 0f),
-                                    end = Offset(centerX, size.height),
-                                    strokeWidth = 2f
-                                )
-                            }
-                        }
+            // Left cluster: BRAKE + BOOST stacked beside the helm / steering buttons.
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(if (isCompactPortrait) 8.dp else 12.dp)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                ) {
+                    BoatTouchButton(
+                        label = "BRAKE",
+                        icon = Icons.Default.Stop,
+                        size = auxSize,
+                        baseColor = CarbonSurface,
+                        activeColor = ApexRed,
+                        testTag = "btn_boat_brake",
+                        onPressedChange = onBrake
+                    )
 
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(CarbonSurface.copy(alpha = 0.85f))
-                                .border(1.dp, ElectricBlue.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-                                .clickable { onCalibrateTilt() }
-                                .testTag("btn_boat_calibrate_gyro")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CenterFocusStrong,
-                                contentDescription = "Calibrate Boat Gyro",
-                                tint = ElectricBlue,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = "ZERO",
-                                fontFamily = MotorsportDisplayFont,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TelemetryWhite
-                            )
-                        }
-                    }
-                }
-
-                SteeringMode.BUTTONS -> {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(gap),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BoatTouchButton(
-                            label = "LEFT",
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            size = arrowSize,
-                            baseColor = CarbonSurface,
-                            activeColor = ElectricBlue,
-                            testTag = "btn_boat_steer_left",
-                            onPressedChange = onSteerLeft
-                        )
-                        BoatTouchButton(
-                            label = "RIGHT",
-                            icon = Icons.AutoMirrored.Filled.ArrowForward,
-                            size = arrowSize,
-                            baseColor = CarbonSurface,
-                            activeColor = ElectricBlue,
-                            testTag = "btn_boat_steer_right",
-                            onPressedChange = onSteerRight
-                        )
-                    }
-                }
-
-                SteeringMode.ANALOG -> {
-                    BoatHelmWheelPad(
-                        size = wheelSize,
-                        onSteerChange = onAnalogSteer,
-                        modifier = Modifier.testTag("boat_helm_wheel")
+                    BoatTouchButton(
+                        label = "BOOST",
+                        icon = Icons.Default.Bolt,
+                        size = auxSize,
+                        baseColor = CarbonSurface,
+                        activeColor = TrackAmber,
+                        testTag = "btn_boat_boost",
+                        onPressedChange = onBoost
                     )
                 }
+
+                when (activeMode) {
+                    SteeringMode.TILT -> Unit
+
+                    SteeringMode.BUTTONS -> {
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(if (isCompactPortrait) 8.dp else 12.dp)
+                        ) {
+                            BoatTouchButton(
+                                label = "LEFT",
+                                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                size = arrowSize,
+                                baseColor = CarbonSurface,
+                                activeColor = ElectricBlue,
+                                testTag = "btn_boat_steer_left",
+                                onPressedChange = onSteerLeft
+                            )
+                            BoatTouchButton(
+                                label = "RIGHT",
+                                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                                size = arrowSize,
+                                baseColor = CarbonSurface,
+                                activeColor = ElectricBlue,
+                                testTag = "btn_boat_steer_right",
+                                onPressedChange = onSteerRight
+                            )
+                        }
+                    }
+
+                    SteeringMode.ANALOG -> {
+                        BoatHelmWheelPad(
+                            size = wheelSize,
+                            onSteerChange = onAnalogSteer,
+                            modifier = Modifier.testTag("boat_helm_wheel")
+                        )
+                    }
+                }
             }
 
-            // Right Side: BRAKE + BOOST + THROTTLE
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                BoatTouchButton(
-                    label = "BRAKE",
-                    icon = Icons.Default.Stop,
-                    size = auxSize,
-                    baseColor = CarbonSurface,
-                    activeColor = ApexRed,
-                    testTag = "btn_boat_brake",
-                    onPressedChange = onBrake
-                )
-
-                BoatTouchButton(
-                    label = "BOOST",
-                    icon = Icons.Default.Bolt,
-                    size = auxSize,
-                    baseColor = CarbonSurface,
-                    activeColor = TrackAmber,
-                    testTag = "btn_boat_boost",
-                    onPressedChange = onBoost
-                )
-
-                BoatTouchButton(
-                    label = "THROTTLE",
-                    icon = Icons.Default.PlayArrow,
-                    size = gasSize,
-                    baseColor = CarbonSurface,
-                    activeColor = RaceGreen,
-                    testTag = "btn_boat_throttle",
-                    onPressedChange = onThrottle
-                )
-            }
+            // Right side: THROTTLE only.
+            BoatTouchButton(
+                label = "THROTTLE",
+                icon = Icons.Default.PlayArrow,
+                size = gasSize,
+                baseColor = CarbonSurface,
+                activeColor = RaceGreen,
+                testTag = "btn_boat_throttle",
+                onPressedChange = onThrottle
+            )
         }
     }
 }
@@ -673,7 +595,6 @@ private fun BoatHelmWheelPad(
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id }
-                                ?: event.changes.firstOrNull()
                             if (change == null || !change.pressed || event.type == PointerEventType.Release) {
                                 break
                             }
@@ -775,7 +696,6 @@ private fun BoatTouchButton(
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id }
-                                ?: event.changes.firstOrNull()
                             if (change == null || !change.pressed || event.type == PointerEventType.Release) {
                                 break
                             }

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -59,6 +60,8 @@ import com.example.data.Medal
 import com.example.model.Difficulty
 import com.example.model.Track
 import com.example.model.TrackCatalog
+import com.example.model.VehicleCatalog
+import com.example.model.VehicleType
 import java.util.Locale
 import com.example.ui.theme.ApexRed
 import com.example.ui.theme.BronzeMedal
@@ -106,6 +109,17 @@ fun TrackSelectionScreen(
     }
     val selectedPreview = remember(selectedTrack.id) {
         TrackSplinePreviewCache.getOrBuild(selectedTrack)
+    }
+    val selectedCar = remember(preferences.selectedCarId) {
+        VehicleCatalog.getVehicleById(preferences.selectedCarId)
+    }
+    val selectedBike = remember(preferences.selectedBikeId) {
+        VehicleCatalog.getVehicleById(preferences.selectedBikeId)
+    }
+    var raceType by remember {
+        mutableStateOf(
+            if (VehicleCatalog.getVehicleById(preferences.selectedVehicleId).type == VehicleType.BIKE) VehicleType.BIKE else VehicleType.CAR
+        )
     }
 
     BoxWithConstraints(
@@ -247,6 +261,66 @@ fun TrackSelectionScreen(
                         ),
                         modifier = Modifier.testTag("filter_${diff.name.lowercase()}")
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Race machine picker: uses the garage-selected car or bike
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "RACE WITH",
+                    fontFamily = MotorsportDisplayFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.0.sp,
+                    color = MutedSlate
+                )
+                listOf(
+                    Triple(VehicleType.CAR, "btn_pick_car", "CAR" to selectedCar.name),
+                    Triple(VehicleType.BIKE, "btn_pick_bike", "BIKE" to selectedBike.name)
+                ).forEach { (type, tag, pair) ->
+                    val isSel = raceType == type
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (isSel) ApexRed.copy(alpha = 0.16f) else CarbonSurface)
+                            .border(1.dp, if (isSel) ApexRed else HairlineBorder, RoundedCornerShape(9.dp))
+                            .clickable {
+                                raceType = type
+                                preferences.selectedVehicleId = if (type == VehicleType.BIKE) selectedBike.id else selectedCar.id
+                            }
+                            .padding(horizontal = 10.dp)
+                            .testTag(tag),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = pair.first,
+                            fontFamily = MotorsportDisplayFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSel) ApexRed else MutedSlate
+                        )
+                        Text(
+                            text = pair.second.uppercase(),
+                            fontFamily = MotorsportDisplayFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TelemetryWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
