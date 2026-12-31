@@ -25,8 +25,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Check SDK
-        run: ls $ANDROID_HOME/platforms && ls $ANDROID_HOME/build-tools
+      - name: Make the debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -alias androiddebugkey \
+            -storepass android -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
       - name: Build debug APK
         run: |
           chmod +x gradlew
