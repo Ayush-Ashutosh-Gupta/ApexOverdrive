@@ -1165,6 +1165,1126 @@
           "Exhaust_R"
         ]
       }
+    },
+    {
+      "vehicleId": "aircraft_01",
+      "name": "AEROLITE X1",
+      "category": "PLANE",
+      "style": "AEROBATIC_MONOPLANE",
+      "baseModelAsset": "vehicles/planes/aircraft_01_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_01_lod1.glb",
+      "variantId": "aircraft_01",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_02",
+      "name": "WINDFOX T2",
+      "category": "PLANE",
+      "style": "HIGH_WING_STOL",
+      "baseModelAsset": "vehicles/planes/aircraft_02_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_02_lod1.glb",
+      "variantId": "aircraft_02",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_03",
+      "name": "SKYRUNNER P3",
+      "category": "PLANE",
+      "style": "OPEN_BIPLANE",
+      "baseModelAsset": "vehicles/planes/aircraft_03_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_03_lod1.glb",
+      "variantId": "aircraft_03",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_04",
+      "name": "TRAILMASTER U4",
+      "category": "PLANE",
+      "style": "TWIN_BOOM_UTILITY",
+      "baseModelAsset": "vehicles/planes/aircraft_04_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_04_lod1.glb",
+      "variantId": "aircraft_04",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_05",
+      "name": "TWINRIDGE T5",
+      "category": "PLANE",
+      "style": "TWIN_TURBOPROP",
+      "baseModelAsset": "vehicles/planes/aircraft_05_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_05_lod1.glb",
+      "variantId": "aircraft_05",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_06",
+      "name": "COMET REGIONAL R6",
+      "category": "PLANE",
+      "style": "REGIONAL_TURBOPROP",
+      "baseModelAsset": "vehicles/planes/aircraft_06_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_06_lod1.glb",
+      "variantId": "aircraft_06",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_07",
+      "name": "SWIFTWING B7",
+      "category": "PLANE",
+      "style": "SWEPT_BIZJET",
+      "baseModelAsset": "vehicles/planes/aircraft_07_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_07_lod1.glb",
+      "variantId": "aircraft_07",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_08",
+      "name": "EXECUTIVE 800 B8",
+      "category": "PLANE",
+      "style": "LONG_RANGE_BIZJET",
+      "baseModelAsset": "vehicles/planes/aircraft_08_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_08_lod1.glb",
+      "variantId": "aircraft_08",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_09",
+      "name": "FALCONET F9",
+      "category": "PLANE",
+      "style": "TWIN_TAIL_JET_TRAINER",
+      "baseModelAsset": "vehicles/planes/aircraft_09_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_09_lod1.glb",
+      "variantId": "aircraft_09",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_10",
+      "name": "TEMPEST F10",
+      "category": "PLANE",
+      "style": "DELTA_DEMO_JET",
+      "baseModelAsset": "vehicles/planes/aircraft_10_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_10_lod1.glb",
+      "variantId": "aircraft_10",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_11",
+      "name": "INTERCEPTOR I11",
+      "category": "PLANE",
+      "style": "FORWARD_SWEPT_PROTOTYPE",
+      "baseModelAsset": "vehicles/planes/aircraft_11_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_11_lod1.glb",
+      "variantId": "aircraft_11",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_12",
+      "name": "SPECTRE X12",
+      "category": "PLANE",
+      "style": "STEALTH_TECH_JET",
+      "baseModelAsset": "vehicles/planes/aircraft_12_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_12_lod1.glb",
+      "variantId": "aircraft_12",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_13",
+      "name": "REGIONAL R13",
+      "category": "PLANE",
+      "style": "REGIONAL_AIRLINER",
+      "baseModelAsset": "vehicles/planes/aircraft_13_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_13_lod1.glb",
+      "variantId": "aircraft_13",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_14",
+      "name": "MERIDIAN 200",
+      "category": "PLANE",
+      "style": "WIDEBODY_TWINJET",
+      "baseModelAsset": "vehicles/planes/aircraft_14_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_14_lod1.glb",
+      "variantId": "aircraft_14",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_15",
+      "name": "ATLAS 900",
+      "category": "PLANE",
+      "style": "QUAD_JET_AIRLINER",
+      "baseModelAsset": "vehicles/planes/aircraft_15_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_15_lod1.glb",
+      "variantId": "aircraft_15",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
+    },
+    {
+      "vehicleId": "aircraft_16",
+      "name": "TITAN FREIGHTER",
+      "category": "PLANE",
+      "style": "HIGH_WING_CARGO_LIFTER",
+      "baseModelAsset": "vehicles/planes/aircraft_16_lod0.glb",
+      "lod1ModelAsset": "vehicles/planes/aircraft_16_lod1.glb",
+      "variantId": "aircraft_16",
+      "liveryTextureAsset": "",
+      "useCatalogColors": true,
+      "transformCorrection": {
+        "scale": 1.0,
+        "yawOffsetDeg": 0.0,
+        "heightOffset": 0.0
+      },
+      "nodeBindings": {
+        "chassis": [
+          "Fuselage"
+        ],
+        "bodyPaint": [
+          "Fuselage"
+        ],
+        "secondaryTrim": [
+          "Carbon"
+        ],
+        "accentTrim": [
+          "Accent"
+        ],
+        "glass": [
+          "Canopy"
+        ],
+        "headlights": [],
+        "brakeLights": [],
+        "frontFork": [],
+        "rider": [],
+        "wheelFL": [],
+        "wheelFR": [],
+        "wheelRL": [],
+        "wheelRR": [],
+        "wheelF": [],
+        "wheelR": [],
+        "exhausts": [],
+        "propellers": [
+          "Propeller"
+        ],
+        "spinners": [
+          "Spinner"
+        ],
+        "rotors": [],
+        "gearL": [
+          "Gear_L"
+        ],
+        "gearR": [
+          "Gear_R"
+        ],
+        "gearNose": [
+          "Gear_Nose"
+        ],
+        "wingL": [
+          "Wing_L",
+          "Upper_Wing_L",
+          "Lower_Wing_L"
+        ],
+        "wingR": [
+          "Wing_R",
+          "Upper_Wing_R",
+          "Lower_Wing_R"
+        ]
+      }
     }
   ]
 }

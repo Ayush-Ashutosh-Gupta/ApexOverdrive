@@ -32,7 +32,7 @@ class VehicleGlbAssetPipelineTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val manifest = VehicleManifest.load(context)
 
-        assertEquals(20, manifest.entries.size)
+        assertEquals(36, manifest.entries.size)
         assertEquals("+Y_UP_+Z_FORWARD", manifest.targetAxis)
 
         for (vehicle in VehicleCatalog.allVehicles) {

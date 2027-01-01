@@ -1,0 +1,83 @@
+package com.example
+
+import androidx.test.core.app.ApplicationProvider
+import com.example.engine.gl.gltf.VehicleManifest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.GZIPInputStream
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class AircraftGlbAssetPipelineTest {
+
+    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    @Test
+    fun testManifestResolvesAll16AircraftAssets() {
+        val manifest = VehicleManifest.load(context)
+        for (i in 1..16) {
+            val id = "aircraft_%02d".format(i)
+            val entry = manifest.getEntry(id)
+            requireNotNull(entry) { "Missing manifest entry for $id" }
+            assertEquals("PLANE", entry.category)
+            assertTrue(entry.baseModelAsset.endsWith("_lod0.glb"))
+            assertTrue(entry.lod1ModelAsset.endsWith("_lod1.glb"))
+            assertTrue(VehicleManifest.assetExists(context.assets, entry.baseModelAsset))
+            assertTrue(VehicleManifest.assetExists(context.assets, entry.lod1ModelAsset))
+        }
+        // cars and bikes still resolve
+        for (prefix in listOf("car", "bike")) {
+            for (i in 1..10) {
+                val id = "${prefix}_%02d".format(i)
+                val entry = manifest.getEntry(id)
+                requireNotNull(entry) { "Missing manifest entry for $id" }
+                assertTrue(VehicleManifest.assetExists(context.assets, entry.baseModelAsset))
+                assertTrue(VehicleManifest.assetExists(context.assets, entry.lod1ModelAsset))
+            }
+        }
+    }
+
+    @Test
+    fun testPlaneGlbsHaveValidHeadersAndTriangles() {
+        for (i in 1..16) {
+            for (lod in listOf(0, 1)) {
+                val path = "vehicles/planes/aircraft_%02d_lod%d.glb".format(i, lod)
+                val bytes = context.assets.open(path).use { it.readBytes() }
+                val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+                assertEquals(0x46546C67, buf.int) // glTF
+                assertEquals(2, buf.int) // version
+                assertEquals(bytes.size, buf.int) // declared length
+                // first chunk JSON
+                val c0len = buf.int
+                val c0type = buf.int
+                assertEquals(0x4E4F534A, c0type)
+                val json = String(bytes, buf.position(), c0len, Charsets.UTF_8)
+                buf.position(buf.position() + c0len)
+                // second chunk BIN
+                val c1len = buf.int
+                val c1type = buf.int
+                assertEquals(0x004E4942, c1type)
+                // triangle count from indices
+                val root = org.json.JSONObject(json)
+                var tris = 0
+                val meshes = root.optJSONArray("meshes") ?: org.json.JSONArray()
+                for (m in 0 until meshes.length()) {
+                    val prims = meshes.getJSONObject(m).optJSONArray("primitives") ?: org.json.JSONArray()
+                    for (p in 0 until prims.length()) {
+                        val prim = prims.getJSONObject(p)
+                        val idx = prim.getInt("indices")
+                        val acc = root.getJSONArray("accessors").getJSONObject(idx)
+                        tris += acc.getInt("count") / 3
+                    }
+                }
+                assertTrue("$path has zero triangles", tris > 0)
+            }
+        }
+    }
+}

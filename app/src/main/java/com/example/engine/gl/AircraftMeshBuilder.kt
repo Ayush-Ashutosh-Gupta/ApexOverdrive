@@ -1,13 +1,22 @@
 package com.example.engine.gl
 
+import android.content.Context
 import android.opengl.GLES20
 import android.opengl.Matrix
+import com.example.engine.gl.vehicle.VehicleAssetLoader
+import com.example.engine.gl.vehicle.VehicleCpuModel
+import com.example.engine.gl.vehicle.VehicleLod
 import com.example.model.Aircraft
 import com.example.model.AircraftAirframeStyle
 import com.example.model.AircraftCategory
+import com.example.model.Vehicle
+import com.example.model.VehicleStyle
+import com.example.model.VehicleType
+import androidx.compose.ui.graphics.Color
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -98,6 +107,91 @@ object AircraftMeshBuilder {
             propVbo = pV, propIbo = pI, propIndexCount = pCount,
             propMounts = cpu.propMounts
         )
+    }
+
+    /**
+     * Attempts to load the aircraft's GLB asset through the shared VehicleAssetLoader/GlbParser
+     * path. Returns a GpuAircraftModel built from the GLB geometry, or null if the asset is
+     * missing or fails to parse, in which case callers fall back to the procedural mesh.
+     */
+    fun uploadToGpuFromGlb(context: Context, aircraft: Aircraft): GpuAircraftModel? {
+        return try {
+            val vehicle = Vehicle(
+                id = aircraft.id,
+                name = aircraft.name,
+                type = VehicleType.BIKE,
+                style = VehicleStyle.SUPERCAR,
+                description = aircraft.description,
+                primaryColor = aircraft.primaryColor,
+                secondaryColor = aircraft.secondaryColor,
+                accentColor = aircraft.accentColor,
+                glowColor = aircraft.accentColor,
+                topSpeedKmh = aircraft.maxSpeedKmh,
+                acceleration = 0.5f,
+                handling = aircraft.agilityRating,
+                braking = 0.5f,
+                nitroBoost = 0f
+            )
+            val cpuModel = VehicleAssetLoader.loadVehicle(context, vehicle, VehicleLod.LOD0)
+            if (cpuModel.source != com.example.engine.gl.vehicle.ModelSource.GLB_ASSET) return null
+
+            // Merge all GLB batches into a single body mesh for the aircraft renderer.
+            var totalVerts = 0
+            var totalIndices = 0
+            var bi = 0
+            while (bi < cpuModel.batches.size) {
+                val b = cpuModel.batches[bi]
+                totalVerts += b.cpuMesh.vertexCount
+                totalIndices += b.cpuMesh.indexCount
+                bi++
+            }
+            if (totalVerts == 0 || totalIndices == 0) return null
+            val mergedV = FloatArray(totalVerts * MeshBuilder.FLOATS_PER_VERTEX)
+            val mergedI = ShortArray(totalIndices)
+            var vOff = 0
+            var iOff = 0
+            var vBase = 0
+            bi = 0
+            while (bi < cpuModel.batches.size) {
+                val b = cpuModel.batches[bi]
+                val m = b.cpuMesh
+                System.arraycopy(m.vertices, 0, mergedV, vOff, m.vertexCount * MeshBuilder.FLOATS_PER_VERTEX)
+                for (k in 0 until m.indexCount) {
+                    mergedI[iOff + k] = (m.indices[k].toInt() + vBase).toShort()
+                }
+                vOff += m.vertexCount * MeshBuilder.FLOATS_PER_VERTEX
+                iOff += m.indexCount
+                vBase += m.vertexCount
+                bi++
+            }
+            val bodyMesh = CpuMeshData(mergedV, mergedI, totalVerts, totalIndices)
+            val (bV, bI) = uploadMesh(bodyMesh)
+            // Compute raw mesh extents for showroom scaling.
+            var mnX=Float.MAX_VALUE; var mxX=-Float.MAX_VALUE
+            var mnY=Float.MAX_VALUE; var mxY=-Float.MAX_VALUE
+            var mnZ=Float.MAX_VALUE; var mxZ=-Float.MAX_VALUE
+            var i=0
+            while (i < mergedV.size) {
+                val x=mergedV[i]; val y=mergedV[i+1]; val z=mergedV[i+2]
+                if (x<mnX) mnX=x; if (x>mxX) mxX=x
+                if (y<mnY) mnY=y; if (y>mxY) mxY=y
+                if (z<mnZ) mnZ=z; if (z>mxZ) mxZ=z
+                i += MeshBuilder.FLOATS_PER_VERTEX
+            }
+            val maxExtent = max(mxX-mnX, max(mxY-mnY, mxZ-mnZ)).coerceAtLeast(0.1f)
+            val scale = 2.0f / maxExtent
+            GpuAircraftModel(
+                aircraftId = aircraft.id,
+                showroomScale = scale,
+                bodyVbo = bV, bodyIbo = bI, bodyIndexCount = totalIndices,
+                gearVbo = 0, gearIbo = 0, gearIndexCount = 0,
+                emissiveVbo = 0, emissiveIbo = 0, emissiveIndexCount = 0,
+                propVbo = 0, propIbo = 0, propIndexCount = 0,
+                propMounts = emptyList()
+            )
+        } catch (t: Throwable) {
+            null
+        }
     }
 
     private fun uploadMesh(cpu: CpuMeshData): Pair<Int, Int> {

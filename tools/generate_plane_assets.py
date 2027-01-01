@@ -159,31 +159,28 @@ def build_plane(detail, ac):
 
     nspan = 14 if detail else 7
     nchord = 6 if detail else 3
+    ring_n = 12 if detail else 6
+    nstations = nspan
     for wi, wy in enumerate(wing_levels):
         for side in (-1.0, 1.0):
             wm = Mesh()
-            axes = orthonormal_axes(sweep * (1 if side > 0 else 1))
-            for iseg in range(nspan):
-                for cseg in range(nchord):
-                    u0 = iseg / nspan
-                    u1 = (iseg + 1) / nspan
-                    v0 = cseg / nchord
-                    v1 = (cseg + 1) / nchord
-                    # span position (0 root at center, 1 tip)
-                    uc = (u0 + u1) * 0.5
-                    spanpos = side * (uc * span_half)
-                    # chord center
-                    vc = (v0 + v1) * 0.5
-                    chordpos = (vc - 0.5) * chord
-                    # sweep z offset
-                    zoff = sweep * uc * span_half * 0.6 * (1 if side > 0 else 1)
-                    # taper thickness/chord at tip
-                    ttip = 1.0 - 0.6 * uc
-                    th = thickness * ttip
-                    ch = (chord / nchord) * ttip
-                    sp = (span_half / nspan) * ttip
-                    wm.add_obox((spanpos, wy, wing_z + chordpos + zoff), axes,
-                                (sp * 0.5, th * 0.5, ch * 0.5), "Paint", taper=0.9)
+            rings = []
+            centers = []
+            for i in range(nstations + 1):
+                uc = i / nstations
+                spanpos = side * (uc * span_half)
+                zoff = sweep * uc * span_half * 0.6 * (1 if side > 0 else 1)
+                ttip = 1.0 - 0.6 * uc
+                ch = chord * max(0.25, ttip)
+                th = thickness * max(0.35, ttip)
+                cz = wing_z + zoff
+                ring = []
+                for k in range(ring_n):
+                    a = 2.0 * math.pi * k / ring_n
+                    ring.append((spanpos, wy + math.sin(a) * (th * 0.5), cz + math.cos(a) * (ch * 0.5)))
+                rings.append(ring)
+                centers.append((spanpos, wy, cz))
+            wm.add_surface(rings, "Paint", centers, closed_u=True, cap_start=False, cap_end=False)
             nm = "Wing_L" if side < 0 else "Wing_R"
             if biplane:
                 nm = ("Upper" if wi == 0 else "Lower") + "_" + ("Wing_L" if side < 0 else "Wing_R")
@@ -253,11 +250,22 @@ def build_plane(detail, ac):
         eng = Mesh()
         # engine cowling cylinder along Z at nose
         eng.add_cylinder((0.0, 0.0, L * 0.42), (0.0, 0.0, L * 0.52), fr * 0.35, fr * 0.30, seg, "Carbon", caps=True)
-        # prop disc
+        # spinner
+        spn = Mesh()
+        spn.add_ellipsoid((0.0, 0.0, L * 0.55), (fr * 0.18, fr * 0.18, fr * 0.22), seg, seg // 2, "Alloy", dome=False)
+        nodes.append({"name": "Spinner", "mesh": spn})
+        # propeller disc (small)
         disc = Mesh()
-        disc.add_cylinder((0.0, 0.0, L * 0.52), (0.0, 0.0, L * 0.54), S * 0.12, S * 0.12, seg, "Alloy", caps=True)
+        disc.add_cylinder((0.0, 0.0, L * 0.56), (0.0, 0.0, L * 0.58), S * 0.06, S * 0.06, seg, "Alloy", caps=True)
         nodes.append({"name": "Engine_Nose", "mesh": eng})
         nodes.append({"name": "Propeller", "mesh": disc})
+        # three blades
+        for b in range(3):
+            ang = 2 * math.pi * b / 3
+            bm = Mesh()
+            ca, sa = math.cos(ang), math.sin(ang)
+            bm.add_obox((0.0, 0.0, L * 0.62), ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (S * 0.008, S * 0.06, S * 0.28), "Carbon", taper=0.6)
+            nodes.append({"name": f"Propeller_Blade_{b}", "mesh": bm})
     else:
         # jet engines
         if style in ("SWEPT_BIZJET", "LONG_RANGE_BIZJET"):
@@ -286,13 +294,15 @@ def build_plane(detail, ac):
         pass
 
     # --- Landing gear ---
-    gear = Mesh()
     # nose gear
-    gear.add_cylinder((0.0, 0.0, L * 0.35), (0.0, fr * 0.5, L * 0.35), fr * 0.06, fr * 0.06, seg // 2, "Carbon", caps=True)
+    ng = Mesh()
+    ng.add_cylinder((0.0, 0.0, L * 0.35), (0.0, fr * 0.5, L * 0.35), fr * 0.06, fr * 0.06, seg // 2, "Carbon", caps=True)
+    nodes.append({"name": "Gear_Nose", "mesh": ng})
     # main gear
     for side in (-1.0, 1.0):
-        gear.add_cylinder((side * fr * 0.9, 0.0, -L * 0.05), (side * fr * 0.9, fr * 0.5, -L * 0.05), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
-    nodes.append({"name": "Landing_Gear", "mesh": gear})
+        mg = Mesh()
+        mg.add_cylinder((side * fr * 0.9, 0.0, -L * 0.05), (side * fr * 0.9, fr * 0.5, -L * 0.05), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
+        nodes.append({"name": ("Gear_L" if side < 0 else "Gear_R"), "mesh": mg})
 
     # --- Fuselage node ---
     nodes.insert(0, {"name": "Fuselage", "mesh": fus})

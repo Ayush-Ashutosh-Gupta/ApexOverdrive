@@ -265,7 +265,18 @@ def render(tris, path, mode="car", zoom=1.0, label=None):
             z = np.maximum(v @ f, 0.05)
             return np.stack([(x * fl / z * 0.5 + 0.5) * RW, (0.5 - y * fl / z * 0.5) * RH, z], axis=1)
 
+        # Back-face cull: drop triangles whose geometric normal faces away from the camera.
+        # Sort remaining triangles far-to-near for deterministic z-buffer updates.
+        culled = []
         for pp, nn, mat in tris:
+            nrm = np.cross(pp[1] - pp[0], pp[2] - pp[0])
+            cen = pp.mean(axis=0)
+            if np.dot(nrm, eye - cen) <= 0:
+                continue
+            depth = float(np.dot(cen - eye, f))
+            culled.append((depth, pp, nn, mat))
+        culled.sort(key=lambda x: -x[0])
+        for _depth, pp, nn, mat in culled:
             sp = proj_pts(pp)
             mname = mat["name"]
             base = np.array(mat["rgb"], dtype=np.float64) / 255.0

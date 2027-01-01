@@ -184,7 +184,8 @@ private class ShowroomGlRenderer(
             }
             if (targetAircraft.id != activeAircraftId) {
                 activeAircraftModel?.release()
-                activeAircraftModel = AircraftMeshBuilder.uploadToGpu(targetAircraft)
+                activeAircraftModel = AircraftMeshBuilder.uploadToGpuFromGlb(appContext, targetAircraft)
+                    ?: AircraftMeshBuilder.uploadToGpu(targetAircraft)
                 activeAircraftId = targetAircraft.id
                 uploadTurntableDisc(
                     targetAircraft.accentColor.red,

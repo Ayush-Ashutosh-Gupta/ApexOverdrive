@@ -119,7 +119,7 @@ class FlightGlRenderer(
         worldGpu = uploadMesh(worldData.worldMesh)
         ringGpu = uploadMesh(worldData.ringMesh)
         // Strictly 1 aircraft model uploaded at a time
-        aircraftGpu = AircraftMeshBuilder.uploadToGpu(aircraft)
+        aircraftGpu = (context?.let { AircraftMeshBuilder.uploadToGpuFromGlb(it, aircraft) }) ?: AircraftMeshBuilder.uploadToGpu(aircraft)
 
         lastFrameNanos = System.nanoTime()
         lastSimRunTime = -1f

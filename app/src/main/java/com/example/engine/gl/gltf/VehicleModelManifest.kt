@@ -31,7 +31,15 @@ data class VehicleNodeBindings(
     val wheelRR: Set<String> = setOf("Wheel_RR"),
     val wheelF: Set<String> = setOf("Wheel_F"),
     val wheelR: Set<String> = setOf("Wheel_R"),
-    val exhausts: Set<String> = setOf("Exhaust_L", "Exhaust_R")
+    val exhausts: Set<String> = setOf("Exhaust_L", "Exhaust_R"),
+    val propellers: Set<String> = emptySet(),
+    val spinners: Set<String> = emptySet(),
+    val rotors: Set<String> = emptySet(),
+    val gearL: Set<String> = emptySet(),
+    val gearR: Set<String> = emptySet(),
+    val gearNose: Set<String> = emptySet(),
+    val wingL: Set<String> = emptySet(),
+    val wingR: Set<String> = emptySet()
 )
 
 data class VehicleManifestEntry(
@@ -70,8 +78,8 @@ class VehicleManifest(
             name = vehicle.name,
             category = vehicle.type.name,
             style = vehicle.style.name,
-            baseModelAsset = "vehicles/${stemFor(vehicle.id, vehicle.style.name, vehicle.type.name == "CAR")}_lod0.glb",
-            lod1ModelAsset = "vehicles/${stemFor(vehicle.id, vehicle.style.name, vehicle.type.name == "CAR")}_lod1.glb",
+            baseModelAsset = "vehicles/${stemFor(vehicle.id, vehicle.style.name, vehicle.type.name == "CAR", vehicle.type.name == "PLANE")}_lod0.glb",
+            lod1ModelAsset = "vehicles/${stemFor(vehicle.id, vehicle.style.name, vehicle.type.name == "CAR", vehicle.type.name == "PLANE")}_lod1.glb",
             variantId = vehicle.id,
             liveryTextureAsset = null,
             useCatalogColors = true,
@@ -126,11 +134,31 @@ class VehicleManifest(
         "bike_07" to "bikes/motogp_solar",
         "bike_08" to "bikes/lightcycle_2099",
         "bike_09" to "bikes/superbike_valkyrie",
-        "bike_10" to "bikes/streetfighter_tsunami"
+        "bike_10" to "bikes/streetfighter_tsunami",
+        "aircraft_01" to "planes/aircraft_01",
+        "aircraft_02" to "planes/aircraft_02",
+        "aircraft_03" to "planes/aircraft_03",
+        "aircraft_04" to "planes/aircraft_04",
+        "aircraft_05" to "planes/aircraft_05",
+        "aircraft_06" to "planes/aircraft_06",
+        "aircraft_07" to "planes/aircraft_07",
+        "aircraft_08" to "planes/aircraft_08",
+        "aircraft_09" to "planes/aircraft_09",
+        "aircraft_10" to "planes/aircraft_10",
+        "aircraft_11" to "planes/aircraft_11",
+        "aircraft_12" to "planes/aircraft_12",
+        "aircraft_13" to "planes/aircraft_13",
+        "aircraft_14" to "planes/aircraft_14",
+        "aircraft_15" to "planes/aircraft_15",
+        "aircraft_16" to "planes/aircraft_16"
     )
 
-    private fun stemFor(vehicleId: String, style: String, isCar: Boolean): String {
-        val folder = if (isCar) "cars" else "bikes"
+    private fun stemFor(vehicleId: String, style: String, isCar: Boolean, isPlane: Boolean = false): String {
+        val folder = when {
+            isPlane || vehicleId.startsWith("aircraft_") -> "planes"
+            isCar -> "cars"
+            else -> "bikes"
+        }
         return variantStemById[vehicleId] ?: "$folder/${style.lowercase()}"
     }
 
@@ -198,7 +226,7 @@ class VehicleManifest(
                     baseModelAsset = obj.optString("baseModelAsset"),
                     lod1ModelAsset = obj.optString("lod1ModelAsset"),
                     variantId = obj.optString("variantId", id),
-                    liveryTextureAsset = obj.optString("liveryTextureAsset").takeIf { it.isNotBlank() },
+                    liveryTextureAsset = obj.optString("liveryTextureAsset").takeIf { it.isNotBlank() && it != "null" },
                     useCatalogColors = obj.optBoolean("useCatalogColors", true),
                     transformCorrection = tc,
                     nodeBindings = nb
@@ -216,7 +244,7 @@ class VehicleManifest(
         fun buildDefaultCatalogManifest(): VehicleManifest {
             val map = LinkedHashMap<String, VehicleManifestEntry>(VehicleCatalog.allVehicles.size)
             for (v in VehicleCatalog.allVehicles) {
-                val stem = stemFor(v.id, v.style.name, v.type.name == "CAR")
+                val stem = stemFor(v.id, v.style.name, v.type.name == "CAR", v.type.name == "PLANE")
                 map[v.id] = VehicleManifestEntry(
                     vehicleId = v.id,
                     name = v.name,
