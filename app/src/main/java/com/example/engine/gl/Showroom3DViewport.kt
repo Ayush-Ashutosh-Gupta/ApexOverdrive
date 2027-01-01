@@ -243,7 +243,7 @@ private class ShowroomGlRenderer(
         val isBike = activeGpuModel?.vehicleType == VehicleType.BIKE
         val baseDist = when {
             isBoat -> 6.65f
-            isAircraft -> 6.85f
+            isAircraft -> (activeAircraftModel?.modelExtent ?: 10f) * 1.4f
             isBike -> 3.45f
             else -> 5.85f
         }

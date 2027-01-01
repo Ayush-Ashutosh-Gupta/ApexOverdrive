@@ -443,7 +443,7 @@ internal object AircraftGeometry {
                 propMesh = buildPropMesh(cols, propRadius, propBlades, propSpinner)
             }
             val maxDim = maxOf(ac.wingspanM, ac.lengthM).coerceAtLeast(6f)
-            val showroomScale = (4.85f / maxDim).coerceIn(0.065f, 0.56f)
+            val showroomScale = 1.0f
             return CpuAircraftModel(
                 aircraftId = ac.id,
                 bodyMesh = body.build(),
@@ -452,6 +452,7 @@ internal object AircraftGeometry {
                 propMesh = propMesh,
                 propMounts = propMounts.toList(),
                 showroomScale = showroomScale,
+                modelExtent = maxDim,
                 engineGlowZ = -halfLen,
                 engineGlowPositions = glows.toList()
             )

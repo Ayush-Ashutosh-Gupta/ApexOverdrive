@@ -35,6 +35,7 @@ data class CpuAircraftModel(
     val propMesh: CpuMeshData?,
     val propMounts: List<PropMount>,
     val showroomScale: Float,
+    val modelExtent: Float = 0f,
     val engineGlowZ: Float,
     val engineGlowPositions: List<FloatArray>
 )
@@ -42,6 +43,7 @@ data class CpuAircraftModel(
 class GpuAircraftModel(
     val aircraftId: String,
     val showroomScale: Float,
+    val modelExtent: Float = 0f,
     val bodyVbo: Int,
     val bodyIbo: Int,
     val bodyIndexCount: Int,
@@ -101,6 +103,7 @@ object AircraftMeshBuilder {
         return GpuAircraftModel(
             aircraftId = cpu.aircraftId,
             showroomScale = cpu.showroomScale,
+            modelExtent = cpu.modelExtent,
             bodyVbo = bV, bodyIbo = bI, bodyIndexCount = cpu.bodyMesh.indexCount,
             gearVbo = gV, gearIbo = gI, gearIndexCount = cpu.gearMesh.indexCount,
             emissiveVbo = eV, emissiveIbo = eI, emissiveIndexCount = cpu.emissiveMesh.indexCount,
@@ -168,9 +171,22 @@ object AircraftMeshBuilder {
             val (bV, bI) = uploadMesh(bodyMesh)
             // No normalising: the model is drawn at its real metric size (span = catalog wingspanM).
             val scale = 1.0f
+            var mnX=Float.MAX_VALUE; var mxX=-Float.MAX_VALUE
+            var mnY=Float.MAX_VALUE; var mxY=-Float.MAX_VALUE
+            var mnZ=Float.MAX_VALUE; var mxZ=-Float.MAX_VALUE
+            var ii=0
+            while (ii < mergedV.size) {
+                val x=mergedV[ii]; val y=mergedV[ii+1]; val z=mergedV[ii+2]
+                if (x<mnX) mnX=x; if (x>mxX) mxX=x
+                if (y<mnY) mnY=y; if (y>mxY) mxY=y
+                if (z<mnZ) mnZ=z; if (z>mxZ) mxZ=z
+                ii += MeshBuilder.FLOATS_PER_VERTEX
+            }
+            val extent = max(mxX-mnX, max(mxY-mnY, mxZ-mnZ)).coerceAtLeast(0.1f)
             GpuAircraftModel(
                 aircraftId = aircraft.id,
                 showroomScale = scale,
+                modelExtent = extent,
                 bodyVbo = bV, bodyIbo = bI, bodyIndexCount = totalIndices,
                 gearVbo = 0, gearIbo = 0, gearIndexCount = 0,
                 emissiveVbo = 0, emissiveIbo = 0, emissiveIndexCount = 0,
