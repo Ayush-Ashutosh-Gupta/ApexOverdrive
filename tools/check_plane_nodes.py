@@ -96,6 +96,64 @@ for pid in sorted(CATALOG):
     fin_top = max((n['ymax'] for n in fin_nodes), default=gymax)
     top_ok = all(n['ymax'] <= fin_top + 0.05 for n in nodes)
     checks.append(("no_above_fin", top_ok, f"maxY={gymax:.2f} finTop={fin_top:.2f}"))
+    # belly clearance + fuselage diameter + height/span
+    light_styles = {"AEROBATIC_MONOPLANE","HIGH_WING_STOL","OPEN_BIPLANE","TWIN_BOOM_UTILITY"}
+    heavy_styles = {"REGIONAL_AIRLINER","WIDEBODY_TWINJET","QUAD_JET_AIRLINER","HIGH_WING_CARGO_LIFTER"}
+    is_light = style in light_styles
+    is_heavy = style in heavy_styles
+    fus_nodes = [n for n in nodes if n['name']=='Fuselage']
+    if fus_nodes:
+        f = fus_nodes[0]
+        belly = f['ymin']
+        fus_h = f['ymax']-f['ymin']
+        if is_light:
+            clo, chi = 0.45, 0.75
+            rlo, rhi = 5, 8
+        elif is_heavy:
+            clo, chi = 2.2, 3.0
+            rlo, rhi = 9, 13
+        else:
+            clo, chi = 0.8, 1.2
+            rlo, rhi = 8, 12
+        checks.append(("belly_clearance", clo <= belly <= chi, f"belly={belly:.2f}"))
+        checks.append(("fuselage_diameter", rlo <= (length/fus_h) <= rhi, f"L/diam={length/fus_h:.1f}"))
+    # wing root half
+    if fus_nodes:
+        f = fus_nodes[0]
+        fus_center = (f['ymin']+f['ymax'])/2.0
+        wing_nodes = [n for n in nodes if n['name'] in ('Wing_L','Wing_R')]
+        if wing_nodes:
+            wing_cy = sum((n['ymin']+n['ymax'])/2.0 for n in wing_nodes)/len(wing_nodes)
+            if style in ("HIGH_WING_STOL", "HIGH_WING_CARGO_LIFTER"):
+                w_ok = True
+            elif is_light:
+                w_ok = wing_cy < fus_center
+            elif is_heavy:
+                w_ok = wing_cy > fus_center
+            else:
+                w_ok = True
+            checks.append(("wing_root_half", w_ok, f"wingCY={wing_cy:.2f} fusCenter={fus_center:.2f}"))
+    # total height / span
+    total_h = gymax - gymin
+    hsr = total_h / span
+    if pid != "aircraft_16":
+        checks.append(("height_span_ratio", 0.20 <= hsr <= 0.35, f"hsr={hsr:.3f}"))
+    else:
+        checks.append(("height_span_ratio", True, f"hsr={hsr:.3f} (cargo lifter exempt)"))
+    # fin taper
+    fin_nodes2 = [n for n in nodes if n['name']=='Tail_Fin' or n['name'].startswith('Tail_Fin')]
+    fin_taper_ok = len(fin_nodes2) > 0
+    for fn in fin_nodes2:
+        ys = [v[1] for v in fn['vertices']]
+        zs = [v[2] for v in fn['vertices']]
+        ymid = (min(ys)+max(ys))/2.0
+        top_zs = [v[2] for v in fn['vertices'] if v[1] >= ymid]
+        bot_zs = [v[2] for v in fn['vertices'] if v[1] < ymid]
+        tip = (max(top_zs)-min(top_zs)) if top_zs else 0.0
+        root = (max(bot_zs)-min(bot_zs)) if bot_zs else 0.0
+        if root <= 0 or not (0.25 <= tip/root <= 0.45):
+            fin_taper_ok = False
+    checks.append(("fin_taper", fin_taper_ok, "ok" if fin_taper_ok else "FAIL"))
     # length/span
     length_actual = gzmax - gzmin
     span_actual = gxmax - gxmin

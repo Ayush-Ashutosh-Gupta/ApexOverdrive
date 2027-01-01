@@ -54,13 +54,22 @@ def build_plane(detail, ac):
     S = span
     R = 0.0  # fuselage radius scale
     # fuselage radius based on length
-    fr = length * 0.055
-    if style in ("WIDEBODY_TWINJET", "QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"):
-        fr = length * 0.075
-    if style in ("ULTRALIGHT",) :
-        fr = length * 0.05
+    if style in ("AEROBATIC_MONOPLANE", "HIGH_WING_STOL", "OPEN_BIPLANE", "TWIN_BOOM_UTILITY"):
+        fr = length / 12.0
+    elif style in ("TWIN_TURBOPROP", "REGIONAL_TURBOPROP", "SWEPT_BIZJET", "LONG_RANGE_BIZJET",
+                   "TWIN_TAIL_JET_TRAINER", "DELTA_DEMO_JET", "FORWARD_SWEPT_PROTOTYPE", "STEALTH_TECH_JET"):
+        fr = length / 20.0
+    else:
+        fr = length / 22.0
 
-    ring_n = 64 if detail else 24
+    if style in ("TWIN_TURBOPROP", "REGIONAL_TURBOPROP"):
+        ring_n = 38 if detail else 18
+    elif style in ("REGIONAL_AIRLINER", "WIDEBODY_TWINJET", "QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"):
+        ring_n = 48 if detail else 20
+    elif style in ("SWEPT_BIZJET", "STEALTH_TECH_JET", "LONG_RANGE_BIZJET"):
+        ring_n = 52 if detail else 24
+    else:
+        ring_n = 48 if detail else 24
     seg = 32 if detail else 12
 
     nodes = []
@@ -68,7 +77,9 @@ def build_plane(detail, ac):
     # --- Fuselage ---
     fus = Mesh()
     # station count
-    nst = 30 if detail else 15
+    nst = 24 if detail else 15
+    if style in ("TWIN_TURBOPROP", "REGIONAL_TURBOPROP") and detail:
+        nst = 20
     # define radius profile along z from tail to nose
     tail_z = -L * 0.5
     nose_z = L * 0.5
@@ -158,7 +169,7 @@ def build_plane(detail, ac):
     wing_levels = [wing_y] if not biplane else [wing_y + fr * 0.8, wing_y - fr * 0.2]
 
     nspan = 14 if detail else 7
-    nchord = 6 if detail else 3
+    nchord = 5 if detail else 3
     ring_n = 12 if detail else 6
     nstations = nspan
     for wi, wy in enumerate(wing_levels):
@@ -206,17 +217,24 @@ def build_plane(detail, ac):
     # --- Vertical fin ---
     fin = Mesh()
     # fin as a vertical panel
-    fin_h = fr * 2.2
+    if style in ("DELTA_DEMO_JET", "STEALTH_TECH_JET"):
+        fin_h = fr * 1.6
+    elif style in ("TWIN_TAIL_JET_TRAINER", "FORWARD_SWEPT_PROTOTYPE"):
+        fin_h = fr * 2.0
+    elif style in ("TWIN_TURBOPROP", "REGIONAL_TURBOPROP", "REGIONAL_AIRLINER", "WIDEBODY_TWINJET", "QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"):
+        fin_h = fr * 2.8
+    else:
+        fin_h = fr * 2.5
     fin_chord = L * 0.12
     fin_z = -L * 0.40
     # single tapered fin panel (clean tapered surface)
-    fin.add_obox((0.0, fin_h*0.5, fin_z), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), (fin_h*0.5, fin_chord*0.5, thickness*0.3), "Paint", taper=0.4)
+    fin.add_obox((0.0, fin_h*0.5, fin_z), ((0, 0, 1), (0, 1, 0), (1, 0, 0)), (fin_chord*0.5, fin_h*0.5, thickness*0.3), "Paint", taper=0.35)
     # twin tail for some styles
     if style in ("TWIN_TAIL_JET_TRAINER", "STEALTH_TECH_JET"):
         # two fins
         for side in (-1.0, 1.0):
             f2 = Mesh()
-            f2.add_obox((side * (S * 0.18), fr * 1.4, fin_z), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), (fr * 1.6, fin_chord * 0.5, thickness * 0.35), "Paint", taper=0.9)
+            f2.add_obox((side * (S * 0.18), fr * 1.4, fin_z), ((0, 0, 1), (0, 1, 0), (1, 0, 0)), (fin_chord * 0.5, fr * 1.2, thickness * 0.35), "Paint", taper=0.35)
             nodes.append({"name": ("Tail_Fin_L" if side < 0 else "Tail_Fin_R"), "mesh": f2})
     else:
         nodes.append({"name": "Tail_Fin", "mesh": fin})
@@ -266,11 +284,11 @@ def build_plane(detail, ac):
         eng.add_cylinder((0.0, 0.0, L * 0.38), (0.0, 0.0, L * 0.46), fr * 0.35, fr * 0.30, seg, "Carbon", caps=True)
         # spinner
         spn = Mesh()
-        spn.add_ellipsoid((0.0, 0.40, L * 0.47), (fr * 0.28, fr * 0.28, fr * 0.32), seg, seg // 2, "Alloy", dome=False)
+        spn.add_ellipsoid((0.0, 0.0, L * 0.47), (fr * 0.28, fr * 0.28, fr * 0.32), seg, seg // 2, "Alloy", dome=False)
         nodes.append({"name": "Spinner", "mesh": spn})
         # propeller disc (small)
         disc = Mesh()
-        disc.add_cylinder((0.0, 0.40, L * 0.475), (0.0, 0.40, L * 0.485), S * 0.05, S * 0.05, seg, "Alloy", caps=True)
+        disc.add_cylinder((0.0, 0.0, L * 0.475), (0.0, 0.0, L * 0.485), S * 0.05, S * 0.05, seg, "Alloy", caps=True)
         nodes.append({"name": "Engine_Nose", "mesh": eng})
         nodes.append({"name": "Propeller", "mesh": disc})
         # three blades, lying in the disc plane
@@ -279,7 +297,7 @@ def build_plane(detail, ac):
             ang = 2 * math.pi * b / 3
             bm = Mesh()
             ca, sa = math.cos(ang), math.sin(ang)
-            center = (ca * disc_radius * 0.5, 0.40 + sa * disc_radius * 0.5, L * 0.48)
+            center = (ca * disc_radius * 0.5, sa * disc_radius * 0.5, L * 0.48)
             bm.add_obox(center, ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (disc_radius * 0.5, S * 0.005, L * 0.005), "Carbon", taper=1.0)
             nodes.append({"name": f"Propeller_Blade_{b}", "mesh": bm})
     else:
@@ -299,10 +317,10 @@ def build_plane(detail, ac):
                     em = Mesh()
                     x = side * (S * 0.28 + (si * S * 0.12))
                     z = wing_z + (0.0 if nengines <= 2 else (si * 0.0))
-                    em.add_cylinder((x, wing_y - fr * 0.6, z), (x, wing_y - fr * 0.6, z + L * 0.06), fr * 0.28, fr * 0.24, seg, "Carbon", caps=True)
+                    em.add_cylinder((x, wing_y - fr * 0.6, z - 2.0), (x, wing_y - fr * 0.6, z + 3.0), fr * 0.28, fr * 0.24, seg, "Carbon", caps=True)
                     # intake
                     cap = Mesh()
-                    cap.add_cylinder((x, wing_y - fr * 0.6, z + L * 0.06), (x, wing_y - fr * 0.6, z + L * 0.10), fr * 0.22, fr * 0.18, seg, "Alloy", caps=True)
+                    cap.add_cylinder((x, wing_y - fr * 0.6, z + 3.0), (x, wing_y - fr * 0.6, z + 3.6), fr * 0.22, fr * 0.18, seg, "Alloy", caps=True)
                     nodes.append({"name": ("Engine_L" if side < 0 else "Engine_R") + str(si+1), "mesh": em})
                     if prop:
                         pr = fr * 0.25
@@ -329,14 +347,14 @@ def build_plane(detail, ac):
     # --- Landing gear ---
     # nose gear
     ng = Mesh()
-    ng.add_cylinder((0.0, 0.0, L * 0.45), (0.0, fr * 1.8, L * 0.45), fr * 0.06, fr * 0.06, seg // 2, "Carbon", caps=True)
+    ng.add_cylinder((0.0, 0.0, L * 0.45), (0.0, 1.0, L * 0.45), fr * 0.06, fr * 0.06, seg // 2, "Carbon", caps=True)
     nodes.append({"name": "Gear_Nose", "mesh": ng})
     # main gear under wing
     for side in (-1.0, 1.0):
         mg = Mesh()
         gx = side * S * 0.28
         gz = 0.0
-        mg.add_cylinder((gx, 0.0, gz), (gx, fr * 1.8, gz), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
+        mg.add_cylinder((gx, 0.0, gz), (gx, 1.0, gz), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
         nodes.append({"name": ("Gear_L" if side < 0 else "Gear_R"), "mesh": mg})
 
     # --- Fuselage node ---
@@ -349,13 +367,31 @@ def build_plane(detail, ac):
     # (gear contact) sits at y = 0, matching the car/bike convention.
     # Raise the airframe (everything except gear) so the gear contact point (y=0)
     # is the lowest point and the fuselage sits above the runway.
+    # belly clearance by aircraft class
+    if style in ("AEROBATIC_MONOPLANE", "HIGH_WING_STOL", "OPEN_BIPLANE", "TWIN_BOOM_UTILITY"):
+        clearance = 0.6
+    elif style in ("TWIN_TURBOPROP", "REGIONAL_TURBOPROP", "SWEPT_BIZJET", "LONG_RANGE_BIZJET",
+                   "TWIN_TAIL_JET_TRAINER", "DELTA_DEMO_JET", "FORWARD_SWEPT_PROTOTYPE", "STEALTH_TECH_JET"):
+        clearance = 1.0
+    else:
+        clearance = 2.5
+    # adjust gear leg height to clearance
+    for n in nodes:
+        if n["name"].startswith("Gear_"):
+            m = n["mesh"]
+            new_verts = []
+            for (pos, nrm, uv) in m.verts:
+                y = pos[1]
+                if y > 0.5:
+                    y = clearance
+                new_verts.append(((pos[0], y, pos[2]), nrm, uv))
+            m.verts = new_verts
     gear_nodes = [n for n in nodes if n["name"].startswith("Gear_")]
-    gear_min = min((v[0][1] for n in gear_nodes for v in n["mesh"].verts), default=0.0)
     non_gear_nodes = [n for n in nodes if not n["name"].startswith("Gear_")]
     airframe_nodes = [n for n in non_gear_nodes if not (n["name"].startswith("Propeller") or n["name"]=="Spinner")]
-    non_gear_min = min((v[0][1] for n in airframe_nodes for v in n["mesh"].verts), default=gear_min)
-    lift = gear_min - non_gear_min
-    if lift > 0.0:
+    non_gear_min = min((v[0][1] for n in airframe_nodes for v in n["mesh"].verts), default=0.0)
+    lift = clearance - non_gear_min
+    if abs(lift) > 1e-9:
         for n in non_gear_nodes:
             m = n["mesh"]
             new_verts = []
