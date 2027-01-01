@@ -5,6 +5,7 @@ import com.example.engine.gl.ChaseCamera3D
 import com.example.engine.gl.RenderWorldSnapshot
 import com.example.engine.gl.SplineSample
 import com.example.engine.gl.TrackSpline3D
+import com.example.engine.gl.vehicle.VehicleBounds
 import com.example.model.Track
 import com.example.model.Vehicle
 import com.example.model.VehicleCatalog
@@ -534,7 +535,8 @@ class RacingGameWorld(
                 rivalZ = rival.trackZ,
                 rivalSpeedKmh = rival.currentSpeedKmh,
                 rivalMass = rival.mass,
-                outResult = collisionScratch
+                outResult = collisionScratch,
+                rivalBounds = VehicleBounds.forVehicle(rival.vehicle)
             ) { impactMagnitude ->
                 audioFeedback?.playCrashSound()
                 cameraShake = max(cameraShake, impactMagnitude * 0.45f)

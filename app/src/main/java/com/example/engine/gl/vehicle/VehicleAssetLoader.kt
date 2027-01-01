@@ -152,8 +152,15 @@ object VehicleAssetLoader {
             )
         }
 
-        val halfW = ((parsed.boundsMaxX - parsed.boundsMinX) * 0.5f).coerceIn(0.45f, 1.45f)
-        val halfL = ((parsed.boundsMaxZ - parsed.boundsMinZ) * 0.5f).coerceIn(1.1f, 3.0f)
+        val collisionBounds = VehicleBounds.fromGlbExtents(
+            collisionClass = VehicleBounds.collisionClassFor(vehicle.type),
+            meshMinX = parsed.boundsMinX,
+            meshMaxX = parsed.boundsMaxX,
+            meshMinY = parsed.boundsMinY,
+            meshMaxY = parsed.boundsMaxY,
+            meshMinZ = parsed.boundsMinZ,
+            meshMaxZ = parsed.boundsMaxZ
+        )
 
         return VehicleCpuModel(
             vehicleId = vehicle.id,
@@ -165,8 +172,9 @@ object VehicleAssetLoader {
             batches = batches,
             wheelMounts = parsed.wheelMounts,
             exhaustOffsets = parsed.exhaustOffsets,
-            shadowHalfWidth = halfW * 1.15f,
-            shadowHalfLength = halfL * 1.10f,
+            shadowHalfWidth = collisionBounds.halfWidth * 1.02f,
+            shadowHalfLength = collisionBounds.halfLength * 1.02f,
+            collisionBounds = collisionBounds,
             frontForkPivotY = parsed.frontForkPivotY,
             frontForkPivotZ = parsed.frontForkPivotZ,
             riderPivotY = parsed.riderPivotY,
@@ -250,6 +258,7 @@ object VehicleAssetLoader {
             exhaustOffsets = sculpted.exhaustOffsets,
             shadowHalfWidth = sculpted.shadowHalfWidth,
             shadowHalfLength = sculpted.shadowHalfLength,
+            collisionBounds = VehicleBounds.forVehicle(vehicle),
             frontForkPivotY = sculpted.frontForkPivotY,
             frontForkPivotZ = sculpted.frontForkPivotZ,
             riderPivotY = sculpted.riderPivotY,

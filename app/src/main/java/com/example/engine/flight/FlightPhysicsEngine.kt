@@ -1,6 +1,7 @@
 package com.example.engine.flight
 
 import com.example.engine.ControlShaping
+import com.example.engine.gl.vehicle.VehicleBounds
 import com.example.model.Aircraft
 import com.example.model.AircraftPerformanceModel
 import com.example.model.AircraftPerformanceProfile
@@ -485,11 +486,12 @@ class FlightPhysicsEngine(
         verticalSpeedMs = velY
         airspeedKmh = sqrt(velX * velX + velY * velY + velZ * velZ) * 3.6f
 
-        // Check Canyon wall collision in CANYON_FLIGHT
+        // Check Canyon wall collision in CANYON_FLIGHT using the real wing half-span.
         if (course.challengeType == FlightChallengeType.CANYON_FLIGHT) {
             val gorgeCenter = sin(posZ * 0.0022f) * 145f
             val canyonHalfW = 72f
-            if (posY < 165f && abs(posX - gorgeCenter) > canyonHalfW - aircraft.wingspanM * 0.42f) {
+            val wingHalfSpan = VehicleBounds.forAircraft(aircraft).halfWidth
+            if (posY < 165f && abs(posX - gorgeCenter) > canyonHalfW - wingHalfSpan) {
                 triggerCrash("CANYON WALL WING STRIKE", onCrash)
                 return
             }

@@ -43,6 +43,7 @@ class VehicleCpuModel(
     val exhaustOffsets: List<Triple<Float, Float, Float>>,
     val shadowHalfWidth: Float,
     val shadowHalfLength: Float,
+    val collisionBounds: VehicleCollisionBox = VehicleBounds.forVehicle(com.example.model.VehicleCatalog.getVehicleById(vehicleId) ?: com.example.model.VehicleCatalog.allVehicles.first()),
     val frontForkPivotY: Float,
     val frontForkPivotZ: Float,
     val riderPivotY: Float,

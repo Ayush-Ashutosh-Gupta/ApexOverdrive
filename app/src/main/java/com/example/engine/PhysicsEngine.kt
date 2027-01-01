@@ -3,6 +3,8 @@ package com.example.engine
 import com.example.data.SteeringAssistMode
 import com.example.engine.gl.SplineSample
 import com.example.engine.gl.TrackSpline3D
+import com.example.engine.gl.vehicle.VehicleBounds
+import com.example.engine.gl.vehicle.VehicleCollisionBox
 import com.example.model.SurfaceType
 import com.example.model.Vehicle
 import com.example.model.VehiclePerformanceModel
@@ -153,6 +155,9 @@ class PhysicsEngine(
 
     val trackBoundaryLimit: Float = 0.82f
 
+    /** Collision box derived from the visible GLB mesh extents (overridable by loader). */
+    var collisionBounds: VehicleCollisionBox = VehicleBounds.forVehicle(playerVehicle)
+
     var lastBarrierImpact: Float = 0f
     var lastVehicleImpact: Float = 0f
 
@@ -234,7 +239,7 @@ class PhysicsEngine(
         } else {
             ControlShaping.shapeAxis(
                 raw = rawSteer,
-                sensitivity = steeringSensitivity,
+                sensitivity = steeringSensitivity * ControlShaping.speedSensitivityScale(speedKmh),
                 responseCurve = steeringResponseCurve,
                 deadzone = 0.01f
             )
@@ -544,7 +549,9 @@ class PhysicsEngine(
         spline.sampleAtNormalized(nextU, sampleScratch)
         val hw = sampleScratch.halfWidth.coerceAtLeast(3f)
         val kerbW = if (abs(sampleScratch.curvature) > 0.34f) 1.05f else 0.72f
-        val barrierLimit = hw + kerbW + 3.2f - 0.78f
+        // Stop the visible vehicle body at the wall face instead of letting it clip inside.
+        val barrierLimit = (hw + kerbW + 3.2f - collisionBounds.halfWidth - 0.05f)
+            .coerceAtLeast(hw * 0.45f)
 
         // F. Clean barrier wall collision & continuous wall-scrape friction (keeps vehicle parallel, prevents wall-surfing)
         if (abs(lateralMeters) >= barrierLimit) {
@@ -561,9 +568,10 @@ class PhysicsEngine(
                 lastBarrierImpact = (impactNormalKmh / 90f).coerceIn(0.2f, 1.0f)
 
                 if (wallCollisionCooldown <= 0f) {
-                    val hitWorldX = sampleScratch.posX + sampleScratch.rightX * (lateralMeters + sideSign * 0.75f)
-                    val hitWorldY = sampleScratch.posY + sampleScratch.rightY * (lateralMeters + sideSign * 0.75f) + 0.55f
-                    val hitWorldZ = sampleScratch.posZ + sampleScratch.rightZ * (lateralMeters + sideSign * 0.75f)
+                    val hitOffset = collisionBounds.halfWidth * 0.60f
+                    val hitWorldX = sampleScratch.posX + sampleScratch.rightX * (lateralMeters + sideSign * hitOffset)
+                    val hitWorldY = sampleScratch.posY + sampleScratch.rightY * (lateralMeters + sideSign * hitOffset) + collisionBounds.centerY
+                    val hitWorldZ = sampleScratch.posZ + sampleScratch.rightZ * (lateralMeters + sideSign * hitOffset)
                     applyImpactDamage(
                         impactSpeedKmh = impactNormalKmh,
                         hitX = hitWorldX,
@@ -627,11 +635,11 @@ class PhysicsEngine(
     ) {
         val safeSteerMag = abs(safeSteer)
         val slipSpeedThreshold = 105f * effectiveSurfaceGrip.coerceIn(0.65f, 1.05f)
-        val sharpSteerThreshold = (0.68f + playerVehicle.handling * 0.08f).coerceIn(0.68f, 0.78f)
+        val sharpSteerThreshold = (0.54f + playerVehicle.handling * 0.08f).coerceIn(0.54f, 0.64f)
         val sharpSteerTurn = safeSteerMag >= sharpSteerThreshold && speedKmh > slipSpeedThreshold
-        val brakeSlideInitiation = brakeInput && safeSteerMag >= 0.42f && speedKmh > 78f
+        val brakeSlideInitiation = brakeInput && safeSteerMag >= 0.32f && speedKmh > 78f
         val lateralG = lateralLoadOverride ?: abs(centrifugalForce + (safeSteer * speedRatio * 1.28f))
-        val lateralGThreshold = (0.76f + playerVehicle.handling * 0.14f) * effectiveSurfaceGrip.coerceIn(0.72f, 1.05f)
+        val lateralGThreshold = (0.62f + playerVehicle.handling * 0.14f) * effectiveSurfaceGrip.coerceIn(0.72f, 1.05f)
 
         if (!isDrifting) {
             if ((sharpSteerTurn && lateralG > lateralGThreshold) || brakeSlideInitiation) {
@@ -827,6 +835,7 @@ class PhysicsEngine(
         rivalSpeedKmh: Float,
         rivalMass: Float,
         outResult: MutableVehicleCollisionResult,
+        rivalBounds: VehicleCollisionBox? = null,
         onCollision: (impulseMagnitude: Float) -> Unit
     ) {
         var deltaZ = (rivalZ - playerZ) % trackLength
@@ -837,8 +846,22 @@ class PhysicsEngine(
         val absDeltaX = abs(deltaX)
         val absDeltaZ = abs(deltaZ)
 
-        val hitBoxZ = 62f
-        val hitBoxX = 0.32f
+        val playerBox = collisionBounds
+        val rivalBox = rivalBounds ?: playerBox
+        var hitBoxZ = 62f
+        var hitBoxX = 0.32f
+        if (trackSpline != null) {
+            val zUnitsPerMeter = trackLength / trackSpline.totalLengthMeters.coerceAtLeast(1f)
+            val sampleU = ((playerZ / trackLength) % 1f + 1f) % 1f
+            val hwSample = try {
+                trackSpline.sampleAtNormalized(sampleU, sampleScratch)
+                sampleScratch.halfWidth.coerceAtLeast(3f)
+            } catch (_: Throwable) {
+                8f
+            }
+            hitBoxZ = ((playerBox.halfLength + rivalBox.halfLength) * zUnitsPerMeter).coerceAtLeast(24f)
+            hitBoxX = ((playerBox.halfWidth + rivalBox.halfWidth) / hwSample).coerceIn(0.05f, 0.75f)
+        }
 
         if (absDeltaZ < hitBoxZ && absDeltaX < hitBoxX) {
             val safeRivalMass = rivalMass.coerceAtLeast(0.2f)
@@ -861,7 +884,8 @@ class PhysicsEngine(
                 spline.sampleAtNormalized(u, sampleScratch)
                 val hw = sampleScratch.halfWidth.coerceAtLeast(3f)
                 val kerbW = if (abs(sampleScratch.curvature) > 0.34f) 1.05f else 0.72f
-                val barrierLimit = hw + kerbW + 3.2f - 0.78f
+                val barrierLimit = (hw + kerbW + 3.2f - playerBox.halfWidth - 0.05f)
+                    .coerceAtLeast(hw * 0.45f)
 
                 lateralVelMs += bounceDir * lateralImpulse * 2.4f
                 lateralMeters = (lateralMeters + bounceDir * (overlap * 0.52f) * hw)
@@ -916,7 +940,7 @@ class PhysicsEngine(
         onCollision: (impulseMagnitude: Float) -> Unit
     ): VehicleCollisionResult {
         val mutable = MutableVehicleCollisionResult()
-        resolveVehicleCollisionInto(rivalX, rivalZ, rivalSpeedKmh, rivalMass, mutable, onCollision)
+        resolveVehicleCollisionInto(rivalX, rivalZ, rivalSpeedKmh, rivalMass, mutable, onCollision = onCollision)
         return VehicleCollisionResult(
             hasCollided = mutable.hasCollided,
             newPlayerSpeedKmh = mutable.newPlayerSpeedKmh,

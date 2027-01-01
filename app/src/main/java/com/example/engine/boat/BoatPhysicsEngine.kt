@@ -1,6 +1,7 @@
 package com.example.engine.boat
 
 import com.example.engine.ControlShaping
+import com.example.engine.gl.vehicle.VehicleBounds
 import com.example.model.Boat
 import com.example.model.BoatCourse
 import com.example.model.BoatHullType
@@ -380,7 +381,8 @@ class BoatPhysicsEngine(
     }
 
     private fun resolveIslandCollisions(islands: List<BoatIsland>) {
-        val boatRadius = max(2.2f, boat.beamWidthM * 0.85f)
+        val boatBox = VehicleBounds.forBoat(boat)
+        val boatRadius = max(1.2f, boatBox.halfWidth + 0.35f)
         for (i in islands.indices) {
             val isl = islands[i]
             if (isl.isHarbourDock) {
