@@ -130,19 +130,19 @@ def build_plane(detail, ac):
     if style in ("SWEPT_BIZJET", "LONG_RANGE_BIZJET", "STEALTH_TECH_JET"):
         sweep = 0.35
     if style in ("DELTA_DEMO_JET",):
-        sweep = 0.55
+        sweep = -0.55
     if style in ("FORWARD_SWEPT_PROTOTYPE",):
-        sweep = -0.40
+        sweep = 0.40
     if style in ("TWIN_TAIL_JET_TRAINER",):
         sweep = 0.15
 
     wing_y = 0.0
     if style in ("HIGH_WING_STOL", "HIGH_WING_CARGO_LIFTER", "REGIONAL_TURBOPROP", "TWIN_TURBOPROP"):
         wing_y = fr * 1.1
-    elif style in ("LOW",):
-        wing_y = -fr * 0.2
+    elif style in ("AEROBATIC_MONOPLANE", "OPEN_BIPLANE", "TWIN_BOOM_UTILITY"):
+        wing_y = -fr * 0.15
     else:
-        wing_y = fr * 0.15
+        wing_y = fr * 0.30
 
     wing_z = 0.0
     if style in ("DELTA_DEMO_JET",):
@@ -155,7 +155,7 @@ def build_plane(detail, ac):
 
     # biplane: two wings
     biplane = (style == "OPEN_BIPLANE")
-    wing_levels = [wing_y] if not biplane else [wing_y + fr * 0.6, wing_y - fr * 0.1]
+    wing_levels = [wing_y] if not biplane else [wing_y + fr * 0.8, wing_y - fr * 0.2]
 
     nspan = 14 if detail else 7
     nchord = 6 if detail else 3
@@ -219,7 +219,7 @@ def build_plane(detail, ac):
         for side in (-1.0, 1.0):
             f2 = Mesh()
             f2.add_obox((side * (S * 0.18), fr * 1.4, fin_z), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), (fr * 1.6, fin_chord * 0.5, thickness * 0.35), "Paint", taper=0.9)
-            nodes.append({"name": ("TailFin_L" if side < 0 else "TailFin_R"), "mesh": f2})
+            nodes.append({"name": ("Tail_Fin_L" if side < 0 else "Tail_Fin_R"), "mesh": f2})
     else:
         nodes.append({"name": "Tail_Fin", "mesh": fin})
 
@@ -245,7 +245,7 @@ def build_plane(detail, ac):
 
     # --- Engines ---
     nengines = neng
-    if prop:
+    if prop and neng == 1:
         # nose propeller
         eng = Mesh()
         # engine cowling cylinder along Z at nose
@@ -273,12 +273,13 @@ def build_plane(detail, ac):
             for side in ([-0.35, 0.35] if nengines >= 2 else [0.0]):
                 em = Mesh()
                 em.add_cylinder((side * fr * 0.6, -fr * 0.15, -L * 0.25), (side * fr * 0.6, -fr * 0.15, -L * 0.45), fr * 0.22, fr * 0.20, seg, "Carbon", caps=True)
-                nodes.append({"name": "Engine_Rear", "mesh": em})
+                nodes.append({"name": ("Engine_Rear_L" if side < 0 else "Engine_Rear_R") if side != 0 else "Engine_Rear", "mesh": em})
         else:
             # under-wing pods
             per_side = 1 if nengines <= 2 else 2
+            sides = (-1.0, 1.0) if nengines >= 2 else (0.0,)
             for si in range(per_side):
-                for side in (-1.0, 1.0):
+                for side in sides:
                     em = Mesh()
                     x = side * (S * 0.28 + (si * S * 0.12))
                     z = wing_z + (0.0 if nengines <= 2 else (si * 0.0))
@@ -286,7 +287,7 @@ def build_plane(detail, ac):
                     # intake
                     cap = Mesh()
                     cap.add_cylinder((x, wing_y - fr * 0.6, z + L * 0.02), (x, wing_y - fr * 0.6, z + L * 0.06), fr * 0.16, fr * 0.14, seg, "Alloy", caps=True)
-                    nodes.append({"name": "Engine_L" if side < 0 else "Engine_R", "mesh": em})
+                    nodes.append({"name": ("Engine_L" if side < 0 else "Engine_R") + str(si+1), "mesh": em})
 
     # high-wing cargo: 4 engines under high wing
     if style == "HIGH_WING_CARGO_LIFTER":
@@ -309,6 +310,23 @@ def build_plane(detail, ac):
 
     # remove empty meshes
     nodes = [n for n in nodes if n.get("mesh") is None or n["mesh"].faces]
+
+    # Ground-contact normalization: shift the whole airframe so the lowest point
+    # (gear contact) sits at y = 0, matching the car/bike convention.
+    # Raise the airframe (everything except gear) so the gear contact point (y=0)
+    # is the lowest point and the fuselage sits above the runway.
+    gear_nodes = [n for n in nodes if n["name"].startswith("Gear_")]
+    gear_min = min((v[0][1] for n in gear_nodes for v in n["mesh"].verts), default=0.0)
+    non_gear_nodes = [n for n in nodes if not n["name"].startswith("Gear_")]
+    non_gear_min = min((v[0][1] for n in non_gear_nodes for v in n["mesh"].verts), default=gear_min)
+    lift = gear_min - non_gear_min
+    if lift > 0.0:
+        for n in non_gear_nodes:
+            m = n["mesh"]
+            new_verts = []
+            for (pos, nrm, uv) in m.verts:
+                new_verts.append(((pos[0], pos[1] + lift, pos[2]), nrm, uv))
+            m.verts = new_verts
 
     return nodes
 

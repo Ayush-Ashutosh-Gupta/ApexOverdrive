@@ -119,7 +119,7 @@ object AircraftMeshBuilder {
             val vehicle = Vehicle(
                 id = aircraft.id,
                 name = aircraft.name,
-                type = VehicleType.BIKE,
+                type = VehicleType.PLANE,
                 style = VehicleStyle.SUPERCAR,
                 description = aircraft.description,
                 primaryColor = aircraft.primaryColor,
@@ -166,20 +166,8 @@ object AircraftMeshBuilder {
             }
             val bodyMesh = CpuMeshData(mergedV, mergedI, totalVerts, totalIndices)
             val (bV, bI) = uploadMesh(bodyMesh)
-            // Compute raw mesh extents for showroom scaling.
-            var mnX=Float.MAX_VALUE; var mxX=-Float.MAX_VALUE
-            var mnY=Float.MAX_VALUE; var mxY=-Float.MAX_VALUE
-            var mnZ=Float.MAX_VALUE; var mxZ=-Float.MAX_VALUE
-            var i=0
-            while (i < mergedV.size) {
-                val x=mergedV[i]; val y=mergedV[i+1]; val z=mergedV[i+2]
-                if (x<mnX) mnX=x; if (x>mxX) mxX=x
-                if (y<mnY) mnY=y; if (y>mxY) mxY=y
-                if (z<mnZ) mnZ=z; if (z>mxZ) mxZ=z
-                i += MeshBuilder.FLOATS_PER_VERTEX
-            }
-            val maxExtent = max(mxX-mnX, max(mxY-mnY, mxZ-mnZ)).coerceAtLeast(0.1f)
-            val scale = 2.0f / maxExtent
+            // No normalising: the model is drawn at its real metric size (span = catalog wingspanM).
+            val scale = 1.0f
             GpuAircraftModel(
                 aircraftId = aircraft.id,
                 showroomScale = scale,

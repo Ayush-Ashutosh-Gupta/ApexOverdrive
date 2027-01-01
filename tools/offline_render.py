@@ -185,7 +185,7 @@ def _env(r):
 
 
 def _panel_size():
-    return 640, 460
+    return 1200, 1200
 
 
 def render(tris, path, mode="car", zoom=1.0, label=None):
@@ -197,18 +197,14 @@ def render(tris, path, mode="car", zoom=1.0, label=None):
     center = (lo + hi) * 0.5
     radius = float(np.linalg.norm(hi - lo) * 0.5)
     radius = max(radius, 0.1)
-    if mode == "car":
-        dirs = [_norm((0.62, 0.30, 0.74)), _norm((-0.60, 0.27, -0.75)), _norm((1.0, 0.15, 0.0))]
-    elif mode == "bike":
-        dirs = [_norm((0.62, 0.33, 0.72)), _norm((-0.60, 0.30, -0.74)), _norm((1.0, 0.13, 0.0))]
-    else:
-        dirs = [_norm((0.65, 0.45, 0.62)), _norm((-0.6, 0.35, -0.7)), _norm((1.0, 0.2, 0.0))]
+    # Three orthographic-style views: front, side, top.
+    dirs = [_norm((0.0, 0.0, 1.0)), _norm((1.0, 0.0, 0.0)), _norm((0.0, 1.0, 0.0))]
 
     ground_y = float(lo[1])
     W, H = _panel_size()
     SS = 2
     RW, RH = W * SS, H * SS
-    fov = math.radians(30.0)
+    fov = math.radians(8.0)
     fl = 1.0 / math.tan(fov * 0.5)
     # horizontal fov for fitting
     htan = math.tan(fov * 0.5) * W / H

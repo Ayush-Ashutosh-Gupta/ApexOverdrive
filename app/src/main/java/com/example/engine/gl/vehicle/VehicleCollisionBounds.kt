@@ -61,6 +61,7 @@ object VehicleBounds {
     fun collisionClassFor(type: VehicleType): VehicleCollisionClass = when (type) {
         VehicleType.CAR -> VehicleCollisionClass.CAR
         VehicleType.BIKE -> VehicleCollisionClass.BIKE
+        VehicleType.PLANE -> VehicleCollisionClass.PLANE
     }
 
     fun fromGlbExtents(

@@ -4,7 +4,8 @@ import androidx.compose.ui.graphics.Color
 
 enum class VehicleType {
     CAR,
-    BIKE
+    BIKE,
+    PLANE
 }
 
 enum class VehicleStyle {
