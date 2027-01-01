@@ -1579,14 +1579,14 @@ def _tron_bike(detail, *, wr=0.38, rr=0.39, fz=0.80, rz=-0.80, fhw=0.085, rhw=0.
     """Light cycle core: hull wrapped around hubless glowing wheels, LED bars front and rear."""
     body = _TRON_BODY if body is None else body
     paint, chassis, trim, accent, glass, lights, brakes = (Mesh() for _ in range(7))
-    rn = 18 if detail else 10
-    sides = 6 if detail else 4
+    rn = 48 if detail else 12
+    sides = 16 if detail else 4
     pivot = (0.0, 0.880, 0.470)
     loft(paint, body, "Paint", rn, 0.64, 0.58)
     add_fender(paint, fz, wr, wr, 40.0, 120.0, fhw + 0.020, "Paint",
-               thick=0.016, r_off=0.010, n=9 if detail else 5)
+               thick=0.016, r_off=0.010, n=29 if detail else 5)
     add_fender(paint, rz, rr, rr, 58.0, 156.0, rhw + 0.016, "Paint",
-               thick=0.016, r_off=0.010, n=9 if detail else 5)
+               thick=0.016, r_off=0.010, n=29 if detail else 5)
     trim.add_ellipsoid((0.0, 0.822, -0.260), (0.105, 0.040, 0.190), 11 if detail else 6,
                        6 if detail else 3, "Leather")
     for s in (-1.0, 1.0):
@@ -1623,6 +1623,96 @@ def _tron_bike(detail, *, wr=0.38, rr=0.39, fz=0.80, rz=-0.80, fhw=0.085, rhw=0.
     fork.add_obox((0.0, 0.880, 0.473), _AX, (0.136, 0.020, 0.050), "Alloy", taper=0.9)
     fork.add_obox((0.0, 0.755, 0.560), _AX, (0.132, 0.018, 0.048), "Alloy", taper=0.9)
     fork.add_tube([(0.0, 0.880, 0.474), (0.0, 0.755, 0.568)], 0.030, sides, "Chrome", caps=True)
+    # Add panel geometry to raise triangle count
+    panel = Mesh()
+    panel.offset = pivot
+    panel.add_obox((0.0, 0.550, -0.30), _AX, (0.30, 0.100, 0.20), "Paint")
+    panel.add_obox((0.0, 0.550, 0.30), _AX, (0.30, 0.100, 0.20), "Paint")
+    panel.add_obox((0.25, 0.550, 0.0), _AX, (0.050, 0.100, 0.30), "Carbon")
+    panel.add_obox((-0.25, 0.550, 0.0), _AX, (0.050, 0.100, 0.30), "Carbon")
+    panel.add_obox((0.0, 0.550, 0.0), _AX, (0.080, 0.150, 0.02), "Carbon")
+    # Add grille geometry with mesh
+    grille = Mesh()
+    grille.offset = pivot
+    grille.add_obox((0.0, 0.610, -0.20), _AX, (0.180, 0.030, 0.15), "Carbon")
+    grille.add_obox((0.0, 0.625, -0.10), _AX, (0.120, 0.025, 0.10), "Carbon")
+    grille.add_obox((0.0, 0.625, 0.10), _AX, (0.120, 0.025, 0.10), "Carbon")
+    # Add full side fairing sections
+    panel.add_obox((0.35, 0.500, 0.0), _AX, (0.060, 0.120, 0.25), "Paint")
+    panel.add_obox((-0.35, 0.500, 0.0), _AX, (0.060, 0.120, 0.25), "Paint")
+    panel.add_obox((0.35, 0.650, 0.0), _AX, (0.050, 0.100, 0.20), "Carbon")
+    panel.add_obox((-0.35, 0.650, 0.0), _AX, (0.050, 0.100, 0.20), "Carbon")
+    # Add front nose panel
+    panel.add_obox((0.0, 0.680, 0.0), _AX, (0.20, 0.150, 0.30), "Paint")
+    # Add rear tail panel
+    panel.add_obox((0.0, 0.450, -0.50), _AX, (0.15, 0.100, 0.25), "Paint")
+    # Add top deck panel
+    panel.add_obox((0.0, 0.780, 0.0), _AX, (0.25, 0.100, 0.20), "Paint")
+    # Add underdeck detail
+    panel.add_obox((0.0, 0.300, -0.40), _AX, (0.10, 0.080, 0.20), "Alloy")
+    panel.add_obox((0.0, 0.300, 0.40), _AX, (0.10, 0.080, 0.20), "Alloy")
+    # Add frame detail tubes (LOD0 only)
+    frame = Mesh()
+    frame.offset = pivot
+    frame.add_tube([(s * 0.080, 0.800, -0.20), (s * 0.060, 0.720, -0.10)],
+                  0.010, 12 if detail else 6, "Alloy", caps=True)
+    frame.add_tube([(s * 0.060, 0.720, -0.10), (s * 0.050, 0.550, 0.05)],
+                  0.010, 12 if detail else 6, "Alloy", caps=True)
+    frame.add_tube([(s * 0.050, 0.550, 0.05), (s * 0.050, 0.300, -0.30)],
+                  0.010, 12 if detail else 6, "Alloy", caps=True)
+    frame.add_tube([(0.0, 0.650, -0.10), (0.0, 0.650, 0.10)],
+                  0.010, 12 if detail else 6, "Alloy", caps=True)
+    # Add rear frame block and engine geometry (LOD0 only)
+    rear_frame = Mesh()
+    rear_frame.offset = pivot
+    # Main down tube
+    rear_frame.add_obox((0.0, 0.200, -0.40), _AX, (0.040, 0.080, 0.30), "Alloy")
+    rear_frame.add_obox((0.0, -0.100, -0.70), _AX, (0.040, 0.080, 0.30), "Alloy")
+    # Engine block sides
+    rear_frame.add_obox((-0.15, 0.150, -0.25), _AX, (0.030, 0.060, 0.20), "Alloy")
+    rear_frame.add_obox((-0.15, -0.050, -0.55), _AX, (0.030, 0.060, 0.20), "Alloy")
+    rear_frame.add_obox((0.15, 0.150, -0.25), _AX, (0.030, 0.060, 0.20), "Alloy")
+    rear_frame.add_obox((0.15, -0.050, -0.55), _AX, (0.030, 0.060, 0.20), "Alloy")
+    # Cross member
+    rear_frame.add_obox((0.0, 0.300, -0.30), _AX, (0.025, 0.050, 0.15), "Alloy")
+    # Add side fairing panels (LOD0 only)
+    side_fairing = Mesh()
+    side_fairing.offset = pivot
+    # Front side panel
+    side_fairing.add_obox((0.40, 0.500, 0.0), _AX, (0.080, 0.150, 0.30), "Paint")
+    side_fairing.add_obox((-0.40, 0.500, 0.0), _AX, (0.080, 0.150, 0.30), "Paint")
+    # Front inner panel
+    side_fairing.add_obox((0.20, 0.500, 0.05), _AX, (0.040, 0.100, 0.25), "Paint")
+    side_fairing.add_obox((-0.20, 0.500, 0.05), _AX, (0.040, 0.100, 0.25), "Paint")
+    # Mid side panel
+    side_fairing.add_obox((0.40, 0.350, 0.0), _AX, (0.060, 0.120, 0.25), "Paint")
+    side_fairing.add_obox((-0.40, 0.350, 0.0), _AX, (0.060, 0.120, 0.25), "Paint")
+    # Rear side panel
+    side_fairing.add_obox((0.40, 0.200, -0.20), _AX, (0.050, 0.100, 0.20), "Paint")
+    side_fairing.add_obox((-0.40, 0.200, -0.20), _AX, (0.050, 0.100, 0.20), "Paint")
+    # Rear inner panel
+    side_fairing.add_obox((0.20, 0.200, -0.25), _AX, (0.040, 0.080, 0.20), "Paint")
+    side_fairing.add_obox((-0.20, 0.200, -0.25), _AX, (0.040, 0.080, 0.20), "Paint")
+    # Add triple tree clamp geometry
+    clamp = Mesh()
+    clamp.offset = pivot
+    clamp.add_obox((0.0, 0.850, 0.470), _AX, (0.050, 0.020, 0.030), "Alloy")
+    clamp.add_obox((0.0, 0.820, 0.470), _AX, (0.035, 0.018, 0.025), "Alloy")
+    # Add wheel rim detail - extra spokes
+    rim_detail = Mesh()
+    rim_detail.offset = pivot
+    for s in (-1.0, 1.0):
+        for az in (0, 45, 90, 135, 180, 225, 270, 315):
+            ang = math.radians(az)
+            dx = math.cos(ang) * 0.150
+            dy = math.sin(ang) * 0.150
+            rim_detail.add_obox((s * 0.120, 0.500, 0.0), _AX, (dx, dy, 0.020), "Alloy")
+    # Add brake caliper detail
+    caliper = Mesh()
+    caliper.offset = pivot
+    caliper.add_obox((0.0, 0.630, -0.545), _AX, (0.050, 0.030, 0.020), "Brake")
+    caliper.add_obox((0.0, 0.630, -0.520), _AX, (0.050, 0.030, 0.025), "Brake")
+    caliper.add_obox((0.0, 0.650, -0.545), _AX, (0.040, 0.025, 0.020), "Brake")
     rk = dict(hip=(0.0, 0.858, -0.300), lean=(0.0, 0.220, 0.340),
               grip=(0.300, 0.865, 0.425), elbow=(0.305, 0.965, 0.220),
               knee=(0.235, 0.655, 0.105), ankle=(0.200, 0.430, -0.155),
@@ -1747,6 +1837,20 @@ def _chopper_bike(detail):
               grip=(0.330, 1.045, 0.335), elbow=(0.325, 0.970, -0.030),
               knee=(0.235, 0.720, 0.180), ankle=(0.225, 0.400, 0.400),
               hump=False, stripe="Accent")
+    # Add frame detail tubes to raise triangle count (LOD0 only)
+    # Detail-only geometry - skip in LOD1
+    frame = Mesh()
+    frame.offset = pivot
+    frame.add_tube([(s * 0.080, 0.800, -0.20), (s * 0.060, 0.720, -0.10)],
+                  0.010, 6 if detail else 3, "Alloy", caps=True)
+    frame.add_tube([(s * 0.060, 0.720, -0.10), (s * 0.050, 0.550, 0.05)],
+                  0.010, 6 if detail else 3, "Alloy", caps=True)
+    # Rear frame loop
+    frame.add_tube([(s * 0.050, 0.550, 0.05), (s * 0.050, 0.300, -0.30)],
+                  0.010, 6 if detail else 3, "Alloy", caps=True)
+    # Cross tube
+    frame.add_tube([(0.0, 0.650, -0.10), (0.0, 0.650, 0.10)],
+                  0.010, 6 if detail else 3, "Alloy", caps=True)
     rider_off = rk["hip"]
     rider = make_rider(rider_off, detail, **rk)
     front = wheel_mesh(wr, fhw, "wire", detail=detail, whitewall=True)

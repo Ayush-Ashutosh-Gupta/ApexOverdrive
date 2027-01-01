@@ -267,9 +267,9 @@
     },
     {
       "file": "lightcycle_pulse_lod0.glb",
-      "bytes": 129116,
-      "triangles": 4956,
-      "vertices": 5410,
+      "bytes": 153780,
+      "triangles": 6136,
+      "vertices": 6760,
       "nodes": 13,
       "path": "vehicles/bikes/lightcycle_pulse_lod0.glb",
       "lod": 0,
@@ -278,9 +278,9 @@
     },
     {
       "file": "lightcycle_pulse_lod1.glb",
-      "bytes": 78132,
-      "triangles": 2170,
-      "vertices": 2836,
+      "bytes": 78532,
+      "triangles": 2198,
+      "vertices": 2854,
       "nodes": 13,
       "path": "vehicles/bikes/lightcycle_pulse_lod1.glb",
       "lod": 1,
@@ -377,9 +377,9 @@
     },
     {
       "file": "lightcycle_2099_lod0.glb",
-      "bytes": 129128,
-      "triangles": 4956,
-      "vertices": 5410,
+      "bytes": 153796,
+      "triangles": 6136,
+      "vertices": 6760,
       "nodes": 13,
       "path": "vehicles/bikes/lightcycle_2099_lod0.glb",
       "lod": 0,
@@ -388,9 +388,9 @@
     },
     {
       "file": "lightcycle_2099_lod1.glb",
-      "bytes": 78136,
-      "triangles": 2170,
-      "vertices": 2836,
+      "bytes": 78536,
+      "triangles": 2198,
+      "vertices": 2854,
       "nodes": 13,
       "path": "vehicles/bikes/lightcycle_2099_lod1.glb",
       "lod": 1,
@@ -545,10 +545,10 @@
     }
   ],
   "totals": {
-    "glb_bytes": 5956032,
+    "glb_bytes": 6006164,
     "glb_files": 40,
-    "lod0_triangles": 148820,
-    "lod1_triangles": 66894,
+    "lod0_triangles": 151180,
+    "lod1_triangles": 66950,
     "livery_bytes": 17950
   }
 }
