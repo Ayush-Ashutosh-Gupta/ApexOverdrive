@@ -35,6 +35,8 @@ enum class GlbNodeBucket {
     BRAKE_LIGHTS,
     FRONT_FORK,
     RIDER,
+    PROPELLER,
+    GEAR,
     WHEEL_FL,
     WHEEL_FR,
     WHEEL_RL,
@@ -561,6 +563,8 @@ object GlbParser {
             matchesAny(nodeName, bindings.wheelRR) -> GlbNodeBucket.WHEEL_RR
             matchesAny(nodeName, bindings.wheelF) -> GlbNodeBucket.WHEEL_F
             matchesAny(nodeName, bindings.wheelR) -> GlbNodeBucket.WHEEL_R
+            matchesAny(nodeName, bindings.propellers) || matchesAny(nodeName, bindings.spinners) -> GlbNodeBucket.PROPELLER
+            matchesAny(nodeName, bindings.gearL) || matchesAny(nodeName, bindings.gearR) || matchesAny(nodeName, bindings.gearNose) -> GlbNodeBucket.GEAR
             matchesAny(nodeName, bindings.chassis) ||
                 matchesAny(nodeName, bindings.bodyPaint) ||
                 matchesAny(nodeName, bindings.secondaryTrim) ||

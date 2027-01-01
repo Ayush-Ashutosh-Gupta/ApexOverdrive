@@ -290,7 +290,15 @@ class VehicleManifest(
                 wheelRR = readSet("wheelRR", defaults.wheelRR),
                 wheelF = readSet("wheelF", defaults.wheelF),
                 wheelR = readSet("wheelR", defaults.wheelR),
-                exhausts = readSet("exhausts", defaults.exhausts)
+                exhausts = readSet("exhausts", defaults.exhausts),
+                propellers = readSet("propellers", defaults.propellers),
+                spinners = readSet("spinners", defaults.spinners),
+                rotors = readSet("rotors", defaults.rotors),
+                gearL = readSet("gearL", defaults.gearL),
+                gearR = readSet("gearR", defaults.gearR),
+                gearNose = readSet("gearNose", defaults.gearNose),
+                wingL = readSet("wingL", defaults.wingL),
+                wingR = readSet("wingR", defaults.wingR)
             )
         }
     }

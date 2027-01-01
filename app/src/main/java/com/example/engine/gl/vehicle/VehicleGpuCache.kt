@@ -182,7 +182,9 @@ class VehicleGpuCache(
             )
 
             when (b.bucket) {
-                GlbNodeBucket.BODY -> bodyList.add(gpuBatch)
+                GlbNodeBucket.BODY,
+                GlbNodeBucket.PROPELLER,
+                GlbNodeBucket.GEAR -> bodyList.add(gpuBatch)
                 GlbNodeBucket.BRAKE_LIGHTS -> brakeList.add(gpuBatch)
                 GlbNodeBucket.FRONT_FORK -> forkList.add(gpuBatch)
                 GlbNodeBucket.RIDER -> riderList.add(gpuBatch)

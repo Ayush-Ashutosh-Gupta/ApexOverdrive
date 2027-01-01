@@ -185,7 +185,7 @@ def _env(r):
 
 
 def _panel_size():
-    return 1200, 1200
+    return 900, 900
 
 
 def render(tris, path, mode="car", zoom=1.0, label=None):
@@ -197,6 +197,7 @@ def render(tris, path, mode="car", zoom=1.0, label=None):
     center = (lo + hi) * 0.5
     radius = float(np.linalg.norm(hi - lo) * 0.5)
     radius = max(radius, 0.1)
+    corners = np.array([[x,y,z] for x in (lo[0],hi[0]) for y in (lo[1],hi[1]) for z in (lo[2],hi[2])])
     # Three orthographic-style views: front, side, top.
     dirs = [_norm((0.0, 0.0, 1.0)), _norm((1.0, 0.0, 0.0)), _norm((0.0, 1.0, 0.0))]
 
@@ -209,7 +210,6 @@ def render(tris, path, mode="car", zoom=1.0, label=None):
     # horizontal fov for fitting
     htan = math.tan(fov * 0.5) * W / H
     fit_angle = min(math.atan(htan), fov * 0.5)
-    dist = radius / math.sin(fit_angle) * 1.03 * zoom
 
     bg_top = np.array([38.0, 44.0, 58.0])
     bg_bot = np.array([16.0, 18.0, 24.0])
@@ -221,11 +221,17 @@ def render(tris, path, mode="car", zoom=1.0, label=None):
     panels = []
 
     for d in dirs:
+        f = _norm(-d)
+        _upref = np.array([0.0,0.0,1.0]) if abs(f[1]) > 0.9 else np.array([0.0,1.0,0.0])
+        r = _norm(np.cross(f, _upref))
+        u = np.cross(r, f)
+        vecs = corners - center
+        horiz = float(np.max(np.abs(vecs @ r)))
+        vert = float(np.max(np.abs(vecs @ u)))
+        view_extent = max(horiz, vert, 0.1)
+        dist = view_extent / math.tan(fov * 0.5) / 0.85 * 1.03 * zoom
         eye = center + d * dist
         target = center.copy()
-        f = _norm(target - eye)
-        r = _norm(np.cross(f, np.array([0.0, 1.0, 0.0])))
-        u = np.cross(r, f)
         # background + analytic ground plane with contact shadow
         xs_b = np.arange(RW, dtype=np.float32) + 0.5
         ys_b = np.arange(RH, dtype=np.float32) + 0.5

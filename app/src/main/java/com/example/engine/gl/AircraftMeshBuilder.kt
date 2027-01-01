@@ -137,61 +137,65 @@ object AircraftMeshBuilder {
             )
             val cpuModel = VehicleAssetLoader.loadVehicle(context, vehicle, VehicleLod.LOD0)
             if (cpuModel.source != com.example.engine.gl.vehicle.ModelSource.GLB_ASSET) return null
-
-            // Merge all GLB batches into a single body mesh for the aircraft renderer.
-            var totalVerts = 0
-            var totalIndices = 0
-            var bi = 0
-            while (bi < cpuModel.batches.size) {
-                val b = cpuModel.batches[bi]
-                totalVerts += b.cpuMesh.vertexCount
-                totalIndices += b.cpuMesh.indexCount
-                bi++
-            }
-            if (totalVerts == 0 || totalIndices == 0) return null
-            val mergedV = FloatArray(totalVerts * MeshBuilder.FLOATS_PER_VERTEX)
-            val mergedI = ShortArray(totalIndices)
-            var vOff = 0
-            var iOff = 0
-            var vBase = 0
-            bi = 0
-            while (bi < cpuModel.batches.size) {
-                val b = cpuModel.batches[bi]
-                val m = b.cpuMesh
-                System.arraycopy(m.vertices, 0, mergedV, vOff, m.vertexCount * MeshBuilder.FLOATS_PER_VERTEX)
-                for (k in 0 until m.indexCount) {
-                    mergedI[iOff + k] = (m.indices[k].toInt() + vBase).toShort()
+            // Split batches: propeller/spinner -> prop VBO; gear -> gear VBO; rest -> body.
+            fun mergeBuckets(pred: (com.example.engine.gl.gltf.GlbNodeBucket) -> Boolean): Triple<FloatArray, ShortArray, Pair<Int,Int>>? {
+                var tv = 0; var ti = 0
+                for (b in cpuModel.batches) if (pred(b.bucket)) { tv += b.cpuMesh.vertexCount; ti += b.cpuMesh.indexCount }
+                if (tv == 0 || ti == 0) return null
+                val mv = FloatArray(tv * MeshBuilder.FLOATS_PER_VERTEX)
+                val mi = ShortArray(ti)
+                var vo = 0; var io = 0; var vb = 0
+                for (b in cpuModel.batches) if (pred(b.bucket)) {
+                    val m = b.cpuMesh
+                    System.arraycopy(m.vertices, 0, mv, vo, m.vertexCount * MeshBuilder.FLOATS_PER_VERTEX)
+                    for (k in 0 until m.indexCount) mi[io + k] = (m.indices[k].toInt() + vb).toShort()
+                    vo += m.vertexCount * MeshBuilder.FLOATS_PER_VERTEX
+                    io += m.indexCount
+                    vb += m.vertexCount
                 }
-                vOff += m.vertexCount * MeshBuilder.FLOATS_PER_VERTEX
-                iOff += m.indexCount
-                vBase += m.vertexCount
-                bi++
+                return Triple(mv, mi, Pair(tv, ti))
             }
-            val bodyMesh = CpuMeshData(mergedV, mergedI, totalVerts, totalIndices)
-            val (bV, bI) = uploadMesh(bodyMesh)
-            // No normalising: the model is drawn at its real metric size (span = catalog wingspanM).
-            val scale = 1.0f
+            val bodyM = mergeBuckets { it != com.example.engine.gl.gltf.GlbNodeBucket.PROPELLER && it != com.example.engine.gl.gltf.GlbNodeBucket.GEAR }
+            val propM = mergeBuckets { it == com.example.engine.gl.gltf.GlbNodeBucket.PROPELLER }
+            val gearM = mergeBuckets { it == com.example.engine.gl.gltf.GlbNodeBucket.GEAR }
+            if (bodyM == null) return null
+            val (bV, bI) = uploadMesh(CpuMeshData(bodyM.first, bodyM.second, bodyM.third.first, bodyM.third.second))
+            var pV = 0; var pI = 0; var pCount = 0
+            propM?.let { pm ->
+                val pair = uploadMesh(CpuMeshData(pm.first, pm.second, pm.third.first, pm.third.second))
+                pV = pair.first; pI = pair.second; pCount = pm.third.second
+            }
+            var gV = 0; var gI = 0; var gCount = 0
+            gearM?.let { gm ->
+                val pair = uploadMesh(CpuMeshData(gm.first, gm.second, gm.third.first, gm.third.second))
+                gV = pair.first; gI = pair.second; gCount = gm.third.second
+            }
+            // propMounts: nose position from aircraft dimensions
+            val propMounts = if (propM != null) listOf(PropMount(0f, 0f, aircraft.lengthM * 0.48f, 0.5f)) else emptyList()
+            // extent from body mesh
             var mnX=Float.MAX_VALUE; var mxX=-Float.MAX_VALUE
             var mnY=Float.MAX_VALUE; var mxY=-Float.MAX_VALUE
             var mnZ=Float.MAX_VALUE; var mxZ=-Float.MAX_VALUE
             var ii=0
-            while (ii < mergedV.size) {
-                val x=mergedV[ii]; val y=mergedV[ii+1]; val z=mergedV[ii+2]
+            while (ii < bodyM.first.size) {
+                val x=bodyM.first[ii]; val y=bodyM.first[ii+1]; val z=bodyM.first[ii+2]
                 if (x<mnX) mnX=x; if (x>mxX) mxX=x
                 if (y<mnY) mnY=y; if (y>mxY) mxY=y
                 if (z<mnZ) mnZ=z; if (z>mxZ) mxZ=z
                 ii += MeshBuilder.FLOATS_PER_VERTEX
             }
             val extent = max(mxX-mnX, max(mxY-mnY, mxZ-mnZ)).coerceAtLeast(0.1f)
+            // No normalising: the model is drawn at its real metric size (span = catalog wingspanM).
+            val scale = 1.0f
             GpuAircraftModel(
                 aircraftId = aircraft.id,
                 showroomScale = scale,
                 modelExtent = extent,
-                bodyVbo = bV, bodyIbo = bI, bodyIndexCount = totalIndices,
-                gearVbo = 0, gearIbo = 0, gearIndexCount = 0,
+                bodyVbo = bV, bodyIbo = bI, bodyIndexCount = bodyM.third.second,
+                gearVbo = gV, gearIbo = gI, gearIndexCount = gCount,
                 emissiveVbo = 0, emissiveIbo = 0, emissiveIndexCount = 0,
-                propVbo = 0, propIbo = 0, propIndexCount = 0,
-                propMounts = emptyList()
+                propVbo = pV, propIbo = pI, propIndexCount = pCount,
+                propMounts = propMounts
             )
         } catch (t: Throwable) {
             null

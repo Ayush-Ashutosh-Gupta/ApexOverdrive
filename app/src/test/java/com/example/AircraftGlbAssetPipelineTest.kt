@@ -1,7 +1,9 @@
 package com.example
 
 import androidx.test.core.app.ApplicationProvider
+import com.example.engine.gl.AircraftMeshBuilder
 import com.example.engine.gl.gltf.VehicleManifest
+import com.example.model.AircraftCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,4 +82,20 @@ class AircraftGlbAssetPipelineTest {
             }
         }
     }
+
+    @Test
+    fun testGlbPropellerSplit() {
+        val a01 = com.example.model.AircraftCatalog.getAircraftById("aircraft_01")
+        val m01 = com.example.engine.gl.AircraftMeshBuilder.uploadToGpuFromGlb(context, a01)
+        org.junit.Assert.assertNotNull(m01)
+        org.junit.Assert.assertTrue("aircraft_01 propIndexCount should be > 0", m01!!.propIndexCount > 0)
+        org.junit.Assert.assertTrue("aircraft_01 propMounts should sit at nose",
+            m01.propMounts.isNotEmpty() && m01.propMounts[0].offsetZ > 0f)
+
+        val a07 = com.example.model.AircraftCatalog.getAircraftById("aircraft_07")
+        val m07 = com.example.engine.gl.AircraftMeshBuilder.uploadToGpuFromGlb(context, a07)
+        org.junit.Assert.assertNotNull(m07)
+        org.junit.Assert.assertEquals("aircraft_07 propIndexCount should be 0", 0, m07!!.propIndexCount)
+    }
+
 }

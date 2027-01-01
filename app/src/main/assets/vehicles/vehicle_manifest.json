@@ -1174,7 +1174,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_01_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_01_lod1.glb",
       "variantId": "aircraft_01",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_light_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1244,7 +1244,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_02_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_02_lod1.glb",
       "variantId": "aircraft_02",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_light_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1314,7 +1314,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_03_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_03_lod1.glb",
       "variantId": "aircraft_03",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_light_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1384,7 +1384,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_04_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_04_lod1.glb",
       "variantId": "aircraft_04",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_light_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1454,7 +1454,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_05_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_05_lod1.glb",
       "variantId": "aircraft_05",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_turboprop_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1524,7 +1524,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_06_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_06_lod1.glb",
       "variantId": "aircraft_06",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_turboprop_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1594,7 +1594,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_07_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_07_lod1.glb",
       "variantId": "aircraft_07",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_bizjet_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1664,7 +1664,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_08_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_08_lod1.glb",
       "variantId": "aircraft_08",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_bizjet_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1734,7 +1734,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_09_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_09_lod1.glb",
       "variantId": "aircraft_09",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_jet_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1804,7 +1804,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_10_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_10_lod1.glb",
       "variantId": "aircraft_10",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_jet_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1874,7 +1874,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_11_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_11_lod1.glb",
       "variantId": "aircraft_11",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_jet_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -1944,7 +1944,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_12_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_12_lod1.glb",
       "variantId": "aircraft_12",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_jet_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -2014,7 +2014,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_13_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_13_lod1.glb",
       "variantId": "aircraft_13",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_airliner_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -2084,7 +2084,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_14_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_14_lod1.glb",
       "variantId": "aircraft_14",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_airliner_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -2154,7 +2154,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_15_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_15_lod1.glb",
       "variantId": "aircraft_15",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_airliner_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,
@@ -2224,7 +2224,7 @@
       "baseModelAsset": "vehicles/planes/aircraft_16_lod0.glb",
       "lod1ModelAsset": "vehicles/planes/aircraft_16_lod1.glb",
       "variantId": "aircraft_16",
-      "liveryTextureAsset": "",
+      "liveryTextureAsset": "vehicles/materials/livery_plane_cargo_1k.webp",
       "useCatalogColors": true,
       "transformCorrection": {
         "scale": 1.0,

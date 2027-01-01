@@ -60,8 +60,8 @@ def build_plane(detail, ac):
     if style in ("ULTRALIGHT",) :
         fr = length * 0.05
 
-    ring_n = 48 if detail else 24
-    seg = 24 if detail else 12
+    ring_n = 64 if detail else 24
+    seg = 32 if detail else 12
 
     nodes = []
 
@@ -104,9 +104,9 @@ def build_plane(detail, ac):
     if style not in ("OPEN_BIPLANE",):
         can = Mesh()
         # ellipsoid on top mid
-        cz = L * 0.15
-        cy = fr * 0.85
-        can.add_ellipsoid((0.0, cy, cz), (fr * 0.55, fr * 0.45, L * 0.18), seg + 2, seg, "Glass")
+        cz = L * 0.20
+        cy = fr * 0.75
+        can.add_ellipsoid((0.0, cy, cz), (fr * 0.40, fr * 0.30, L * 0.10), seg + 2, seg, "Glass")
         nodes.append({"name": "Canopy", "mesh": can})
 
     # open biplane cockpit: small glass panel
@@ -209,10 +209,8 @@ def build_plane(detail, ac):
     fin_h = fr * 2.2
     fin_chord = L * 0.12
     fin_z = -L * 0.40
-    # use obox rotated: axes right=Z? We'll make vertical plane: normal X, span Y, chord Z
-    for i in range(8 if detail else 4):
-        for j in range(4 if detail else 2):
-            fin.add_obox((0.0, fin_h*(i+0.5)/8.0, fin_z+(j-1.5)*fin_chord/4.0), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), (fin_h/16.0, fin_chord/8.0, thickness*0.3), "Paint", taper=0.9)
+    # single tapered fin panel (clean tapered surface)
+    fin.add_obox((0.0, fin_h*0.5, fin_z), ((0, 1, 0), (0, 0, 1), (1, 0, 0)), (fin_h*0.5, fin_chord*0.5, thickness*0.3), "Paint", taper=0.4)
     # twin tail for some styles
     if style in ("TWIN_TAIL_JET_TRAINER", "STEALTH_TECH_JET"):
         # two fins
@@ -243,6 +241,22 @@ def build_plane(detail, ac):
                         (fr*0.6, fr*0.05, thickness*0.3), "Carbon", taper=0.9)
             nodes.append({"name": "Winglet_L" if side<0 else "Winglet_R", "mesh": wm})
 
+    # --- Cabin windows + doors (airliners/cargo/turboprops) ---
+    if style in ("REGIONAL_TURBOPROP", "TWIN_TURBOPROP", "REGIONAL_AIRLINER", "WIDEBODY_TWINJET", "QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"):
+        wy = fr * 0.25
+        for side in (-1.0, 1.0):
+            for i in range(6 if detail else 3):
+                wz = L * (-0.15 + i * 0.12)
+                w = Mesh()
+                w.add_obox((side * (fr * 1.02), wy, wz), ((0,0,1),(1,0,0),(0,1,0)), (L*0.015, fr*0.08, fr*0.06), "Glass")
+                nodes.append({"name": "Cabin_Window", "mesh": w})
+        # doors
+        for side in (-1.0, 1.0):
+            for dz in (-L*0.25, L*0.25):
+                dd = Mesh()
+                dd.add_obox((side * (fr * 1.02), wy - fr*0.1, dz), ((0,0,1),(1,0,0),(0,1,0)), (L*0.02, fr*0.18, fr*0.35), "Paint")
+                nodes.append({"name": "Cabin_Door", "mesh": dd})
+
     # --- Engines ---
     nengines = neng
     if prop and neng == 1:
@@ -252,11 +266,11 @@ def build_plane(detail, ac):
         eng.add_cylinder((0.0, 0.0, L * 0.42), (0.0, 0.0, L * 0.52), fr * 0.35, fr * 0.30, seg, "Carbon", caps=True)
         # spinner
         spn = Mesh()
-        spn.add_ellipsoid((0.0, 0.0, L * 0.55), (fr * 0.18, fr * 0.18, fr * 0.22), seg, seg // 2, "Alloy", dome=False)
+        spn.add_ellipsoid((0.0, 0.0, L * 0.55), (fr * 0.28, fr * 0.28, fr * 0.32), seg, seg // 2, "Alloy", dome=False)
         nodes.append({"name": "Spinner", "mesh": spn})
         # propeller disc (small)
         disc = Mesh()
-        disc.add_cylinder((0.0, 0.0, L * 0.56), (0.0, 0.0, L * 0.58), S * 0.06, S * 0.06, seg, "Alloy", caps=True)
+        disc.add_cylinder((0.0, 0.0, L * 0.56), (0.0, 0.0, L * 0.58), S * 0.12, S * 0.12, seg, "Alloy", caps=True)
         nodes.append({"name": "Engine_Nose", "mesh": eng})
         nodes.append({"name": "Propeller", "mesh": disc})
         # three blades
@@ -264,7 +278,7 @@ def build_plane(detail, ac):
             ang = 2 * math.pi * b / 3
             bm = Mesh()
             ca, sa = math.cos(ang), math.sin(ang)
-            bm.add_obox((0.0, 0.0, L * 0.62), ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (S * 0.008, S * 0.06, S * 0.28), "Carbon", taper=0.6)
+            bm.add_obox((0.0, 0.0, L * 0.62), ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (S * 0.02, S * 0.12, S * 0.35), "Carbon", taper=0.6)
             nodes.append({"name": f"Propeller_Blade_{b}", "mesh": bm})
     else:
         # jet engines
@@ -272,7 +286,7 @@ def build_plane(detail, ac):
             # rear fuselage mounted
             for side in ([-0.35, 0.35] if nengines >= 2 else [0.0]):
                 em = Mesh()
-                em.add_cylinder((side * fr * 0.6, -fr * 0.15, -L * 0.25), (side * fr * 0.6, -fr * 0.15, -L * 0.45), fr * 0.22, fr * 0.20, seg, "Carbon", caps=True)
+                em.add_cylinder((side * fr * 0.6, -fr * 0.15, -L * 0.25), (side * fr * 0.6, -fr * 0.15, -L * 0.45), fr * 0.28, fr * 0.24, seg, "Carbon", caps=True)
                 nodes.append({"name": ("Engine_Rear_L" if side < 0 else "Engine_Rear_R") if side != 0 else "Engine_Rear", "mesh": em})
         else:
             # under-wing pods
@@ -283,10 +297,10 @@ def build_plane(detail, ac):
                     em = Mesh()
                     x = side * (S * 0.28 + (si * S * 0.12))
                     z = wing_z + (0.0 if nengines <= 2 else (si * 0.0))
-                    em.add_cylinder((x, wing_y - fr * 0.6, z), (x, wing_y - fr * 0.6, z + L * 0.02), fr * 0.20, fr * 0.18, seg, "Carbon", caps=True)
+                    em.add_cylinder((x, wing_y - fr * 0.6, z), (x, wing_y - fr * 0.6, z + L * 0.06), fr * 0.28, fr * 0.24, seg, "Carbon", caps=True)
                     # intake
                     cap = Mesh()
-                    cap.add_cylinder((x, wing_y - fr * 0.6, z + L * 0.02), (x, wing_y - fr * 0.6, z + L * 0.06), fr * 0.16, fr * 0.14, seg, "Alloy", caps=True)
+                    cap.add_cylinder((x, wing_y - fr * 0.6, z + L * 0.06), (x, wing_y - fr * 0.6, z + L * 0.10), fr * 0.22, fr * 0.18, seg, "Alloy", caps=True)
                     nodes.append({"name": ("Engine_L" if side < 0 else "Engine_R") + str(si+1), "mesh": em})
 
     # high-wing cargo: 4 engines under high wing
