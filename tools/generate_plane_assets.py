@@ -263,22 +263,24 @@ def build_plane(detail, ac):
         # nose propeller
         eng = Mesh()
         # engine cowling cylinder along Z at nose
-        eng.add_cylinder((0.0, 0.0, L * 0.42), (0.0, 0.0, L * 0.52), fr * 0.35, fr * 0.30, seg, "Carbon", caps=True)
+        eng.add_cylinder((0.0, 0.0, L * 0.38), (0.0, 0.0, L * 0.46), fr * 0.35, fr * 0.30, seg, "Carbon", caps=True)
         # spinner
         spn = Mesh()
-        spn.add_ellipsoid((0.0, 0.0, L * 0.55), (fr * 0.28, fr * 0.28, fr * 0.32), seg, seg // 2, "Alloy", dome=False)
+        spn.add_ellipsoid((0.0, 0.40, L * 0.47), (fr * 0.28, fr * 0.28, fr * 0.32), seg, seg // 2, "Alloy", dome=False)
         nodes.append({"name": "Spinner", "mesh": spn})
         # propeller disc (small)
         disc = Mesh()
-        disc.add_cylinder((0.0, 0.0, L * 0.56), (0.0, 0.0, L * 0.58), S * 0.12, S * 0.12, seg, "Alloy", caps=True)
+        disc.add_cylinder((0.0, 0.40, L * 0.475), (0.0, 0.40, L * 0.485), S * 0.05, S * 0.05, seg, "Alloy", caps=True)
         nodes.append({"name": "Engine_Nose", "mesh": eng})
         nodes.append({"name": "Propeller", "mesh": disc})
-        # three blades
+        # three blades, lying in the disc plane
+        disc_radius = S * 0.05
         for b in range(3):
             ang = 2 * math.pi * b / 3
             bm = Mesh()
             ca, sa = math.cos(ang), math.sin(ang)
-            bm.add_obox((0.0, 0.0, L * 0.62), ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (S * 0.02, S * 0.12, S * 0.35), "Carbon", taper=0.6)
+            center = (ca * disc_radius * 0.5, 0.40 + sa * disc_radius * 0.5, L * 0.48)
+            bm.add_obox(center, ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (disc_radius * 0.5, S * 0.005, L * 0.005), "Carbon", taper=1.0)
             nodes.append({"name": f"Propeller_Blade_{b}", "mesh": bm})
     else:
         # jet engines
@@ -302,6 +304,22 @@ def build_plane(detail, ac):
                     cap = Mesh()
                     cap.add_cylinder((x, wing_y - fr * 0.6, z + L * 0.06), (x, wing_y - fr * 0.6, z + L * 0.10), fr * 0.22, fr * 0.18, seg, "Alloy", caps=True)
                     nodes.append({"name": ("Engine_L" if side < 0 else "Engine_R") + str(si+1), "mesh": em})
+                    if prop:
+                        pr = fr * 0.25
+                        py = wing_y - fr * 0.6 + pr
+                        spn = Mesh()
+                        spn.add_ellipsoid((x, py, z + L * 0.09), (pr * 0.45, pr * 0.45, pr * 0.5), seg, seg // 2, "Alloy", dome=False)
+                        nodes.append({"name": "Spinner", "mesh": spn})
+                        disc = Mesh()
+                        disc.add_cylinder((x, py, z + L * 0.095), (x, py, z + L * 0.105), pr, pr, seg, "Alloy", caps=True)
+                        nodes.append({"name": "Propeller", "mesh": disc})
+                        for b in range(3):
+                            ang = 2 * math.pi * b / 3
+                            bm = Mesh()
+                            ca, sa = math.cos(ang), math.sin(ang)
+                            center = (x + ca * pr * 0.5, py + sa * pr * 0.5, z + L * 0.10)
+                            bm.add_obox(center, ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (pr * 0.5, pr * 0.005, L * 0.005), "Carbon", taper=1.0)
+                            nodes.append({"name": f"Propeller_Blade_{b}", "mesh": bm})
 
     # high-wing cargo: 4 engines under high wing
     if style == "HIGH_WING_CARGO_LIFTER":
@@ -311,12 +329,14 @@ def build_plane(detail, ac):
     # --- Landing gear ---
     # nose gear
     ng = Mesh()
-    ng.add_cylinder((0.0, 0.0, L * 0.35), (0.0, fr * 0.5, L * 0.35), fr * 0.06, fr * 0.06, seg // 2, "Carbon", caps=True)
+    ng.add_cylinder((0.0, 0.0, L * 0.45), (0.0, fr * 1.8, L * 0.45), fr * 0.06, fr * 0.06, seg // 2, "Carbon", caps=True)
     nodes.append({"name": "Gear_Nose", "mesh": ng})
-    # main gear
+    # main gear under wing
     for side in (-1.0, 1.0):
         mg = Mesh()
-        mg.add_cylinder((side * fr * 0.9, 0.0, -L * 0.05), (side * fr * 0.9, fr * 0.5, -L * 0.05), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
+        gx = side * S * 0.28
+        gz = 0.0
+        mg.add_cylinder((gx, 0.0, gz), (gx, fr * 1.8, gz), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
         nodes.append({"name": ("Gear_L" if side < 0 else "Gear_R"), "mesh": mg})
 
     # --- Fuselage node ---
@@ -332,7 +352,8 @@ def build_plane(detail, ac):
     gear_nodes = [n for n in nodes if n["name"].startswith("Gear_")]
     gear_min = min((v[0][1] for n in gear_nodes for v in n["mesh"].verts), default=0.0)
     non_gear_nodes = [n for n in nodes if not n["name"].startswith("Gear_")]
-    non_gear_min = min((v[0][1] for n in non_gear_nodes for v in n["mesh"].verts), default=gear_min)
+    airframe_nodes = [n for n in non_gear_nodes if not (n["name"].startswith("Propeller") or n["name"]=="Spinner")]
+    non_gear_min = min((v[0][1] for n in airframe_nodes for v in n["mesh"].verts), default=gear_min)
     lift = gear_min - non_gear_min
     if lift > 0.0:
         for n in non_gear_nodes:
