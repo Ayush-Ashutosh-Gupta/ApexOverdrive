@@ -153,11 +153,8 @@ class RacingGlRenderer(
         qualityManager?.configureInitialFromHardware(glRendererName)
         lockedChunkDrawDist = qualityManager?.currentSettings?.maxChunkDrawDistMeters ?: 300f
         // Roadside detail is baked once per race load to match the detected hardware tier.
-        val trackDetailLevel = when (qualityManager?.currentProfile ?: QualityProfile.BALANCED) {
-            QualityProfile.PERFORMANCE -> 0
-            QualityProfile.BALANCED -> 1
-            QualityProfile.QUALITY -> 2
-        }
+        val trackDetailLevel = qualityManager?.currentSettings?.trackDetailLevel
+            ?: AdaptiveQualityManager().trackDetailLevelFor(QualityProfile.BALANCED)
 
         // Build & upload static 3D track chunks
         val builtTrack = TrackMeshBuilder.buildTrackGeometry(

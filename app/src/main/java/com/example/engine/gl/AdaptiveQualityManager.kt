@@ -21,7 +21,8 @@ data class QualitySettings(
     val maxActiveParticles: Int,
     val particleEmitIntervalSec: Float,
     val shadowAllVehicles: Boolean,
-    val specularScale: Float
+    val specularScale: Float,
+    val trackDetailLevel: Int
 ) {
     companion object {
         val FOR_PERFORMANCE = QualitySettings(
@@ -32,7 +33,8 @@ data class QualitySettings(
             maxActiveParticles = 64,
             particleEmitIntervalSec = 0.050f,
             shadowAllVehicles = false,
-            specularScale = 0.55f
+            specularScale = 0.55f,
+            trackDetailLevel = 0
         )
 
         val FOR_BALANCED = QualitySettings(
@@ -43,7 +45,8 @@ data class QualitySettings(
             maxActiveParticles = 120,
             particleEmitIntervalSec = 0.032f,
             shadowAllVehicles = true,
-            specularScale = 0.88f
+            specularScale = 0.88f,
+            trackDetailLevel = 1
         )
 
         val FOR_QUALITY = QualitySettings(
@@ -54,7 +57,8 @@ data class QualitySettings(
             maxActiveParticles = 180,
             particleEmitIntervalSec = 0.025f,
             shadowAllVehicles = true,
-            specularScale = 1.0f
+            specularScale = 1.0f,
+            trackDetailLevel = 2
         )
 
         fun forProfile(profile: QualityProfile): QualitySettings = when (profile) {
@@ -189,6 +193,13 @@ class AdaptiveQualityManager(
     private fun applyProfile(profile: QualityProfile) {
         currentProfile = profile
         currentSettings = QualitySettings.forProfile(profile)
+    }
+
+    /** Maps the active hardware quality profile to the baked track scenery detail tier. */
+    fun trackDetailLevelFor(profile: QualityProfile): Int = when (profile) {
+        QualityProfile.PERFORMANCE -> 0
+        QualityProfile.BALANCED -> 1
+        QualityProfile.QUALITY -> 2
     }
 
     companion object {

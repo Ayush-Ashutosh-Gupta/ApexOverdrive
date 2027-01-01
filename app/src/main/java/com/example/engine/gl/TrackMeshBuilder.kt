@@ -34,6 +34,9 @@ class BuiltTrackGeometry(
  */
 object TrackMeshBuilder {
 
+    /** Keep the start grid and gantry area clear of roadside props. */
+    private const val START_STRAIGHT_CLEAR_SAMPLES = 12
+
     // 4x4 Texture Atlas tile helper (with 0.008 inset to prevent mipmap bleed)
     private fun tileUV(col: Int, row: Int): FloatArray {
         val pad = 0.008f
@@ -403,9 +406,10 @@ object TrackMeshBuilder {
                     )
                 }
 
-                // Expand chunk bounds generously for roadside scenery height/width
-                expandBounds(px0 - rx0 * 80f, py0 + 78f, pz0 - rz0 * 80f)
-                expandBounds(px0 + rx0 * 80f, py0 - 16f, pz0 + rz0 * 80f)
+                // Conservative chunk bounds cover every prop, landmark and terrain skirt so
+                // frustum and distance culling never pop a visible roadside object.
+                expandBounds(px0 - rx0 * 120f, py0 + 95f, pz0 - rz0 * 120f)
+                expandBounds(px0 + rx0 * 120f, py0 - 35f, pz0 + rz0 * 120f)
             }
 
             val cx = (minBx + maxBx) * 0.5f
@@ -727,24 +731,25 @@ object TrackMeshBuilder {
         val pz = spline.posZ[s]
         val rx = spline.rightX[s]
         val rz = spline.rightZ[s]
-        var d = desired
-        for (pass in 0 until 3) {
+        var d = desired.coerceIn(0f, 160f)
+        // Check against every track sample, not only samples just ahead, so props on
+        // inside corners, hairpins and overlapping loops never land on another road section.
+        for (pass in 0 until 6) {
             var deficit = 0f
-            for (off in 1..30) {
-                val j = (s + off) % n
-                val qx = px + rx * (side * d)
-                val qz = pz + rz * (side * d)
+            val qx = px + rx * (side * d)
+            val qz = pz + rz * (side * d)
+            for (j in 0 until n) {
                 val dx = qx - spline.posX[j]
                 val dz = qz - spline.posZ[j]
                 val dist = sqrt(dx * dx + dz * dz)
-                val need = spline.halfWidth[j] + 5.5f + clearance
+                val need = spline.halfWidth[j] + clearance
                 if (dist < need) {
                     val def = need - dist
                     if (def > deficit) deficit = def
                 }
             }
             if (deficit <= 0.05f) break
-            d += deficit + 0.5f
+            d = (d + deficit + 0.5f).coerceAtMost(160f)
         }
         return d
     }
@@ -920,6 +925,7 @@ object TrackMeshBuilder {
      */
     private fun emitRoadsideDressing(
         mb: MeshBuilder,
+        spline: TrackSpline3D,
         s: Int,
         detailLevel: Int,
         px: Float, py: Float, pz: Float,
@@ -929,6 +935,7 @@ object TrackMeshBuilder {
         outerOffset: Float,
         hcR: Float, hcG: Float, hcB: Float
     ) {
+        if (s < START_STRAIGHT_CLEAR_SAMPLES) return
         val uvSteel = TILE_STEEL
         val uvSolid = TILE_SOLID
         val uvBanner = TILE_FINISH
@@ -936,7 +943,7 @@ object TrackMeshBuilder {
         val markerStep = if (detailLevel == 0) 18 else 12
         if (s % markerStep == 0) {
             val side = if ((s / markerStep) % 2 == 0) 1f else -1f
-            val dist = outerOffset + 0.42f
+            val dist = safeLateralDistance(spline, s, side, outerOffset + 0.42f, 0.9f)
             val bx = px + rx * (side * dist) + ux * 0.55f
             val by = py + ry * (side * dist) + uy * 0.55f
             val bz = pz + rz * (side * dist) + uz * 0.55f
@@ -959,7 +966,7 @@ object TrackMeshBuilder {
         val adStep = if (detailLevel == 2) 8 else 12
         if (detailLevel >= 1 && s % adStep == 0) {
             val side = if ((s / adStep) % 2 == 0) -1f else 1f
-            val dist = outerOffset + 0.34f
+            val dist = safeLateralDistance(spline, s, side, outerOffset + 0.34f, 2.6f)
             val bx = px + rx * (side * dist) + ux * 1.05f
             val by = py + ry * (side * dist) + uy * 1.05f
             val bz = pz + rz * (side * dist) + uz * 1.05f
@@ -986,7 +993,7 @@ object TrackMeshBuilder {
         // Tyre stacks and cable reels tucked behind the barrier on high quality
         if (s % 10 == 2) {
             val side = if ((s / 10) % 2 == 0) 1f else -1f
-            val dist = outerOffset + 1.55f
+            val dist = safeLateralDistance(spline, s, side, outerOffset + 1.55f, 1.0f)
             val bx = px + rx * (side * dist) + ux * 0.25f
             val by = py + ry * (side * dist) + uy * 0.25f
             val bz = pz + rz * (side * dist) + uz * 0.25f
@@ -1012,7 +1019,7 @@ object TrackMeshBuilder {
         // Marshal post with flag every 24 samples
         if (s % 24 == 6) {
             val side = if ((s / 24) % 2 == 0) -1f else 1f
-            val dist = outerOffset + 2.4f
+            val dist = safeLateralDistance(spline, s, side, outerOffset + 2.4f, 1.0f)
             val bx = px + rx * (side * dist) + ux * 1.4f
             val by = py + ry * (side * dist) + uy * 1.4f
             val bz = pz + rz * (side * dist) + uz * 1.4f
@@ -1207,6 +1214,7 @@ object TrackMeshBuilder {
         gc1R: Float, gc1G: Float, gc1B: Float
     ) {
         if (inTunnel) return
+        if (s < START_STRAIGHT_CLEAR_SAMPLES) return
 
         // Grandstands on designated start/pit straight sectors
         val grandstandStep = when (detailLevel) { 0 -> 18; 1 -> 10; else -> 6 }
@@ -1280,7 +1288,7 @@ object TrackMeshBuilder {
         val poleStep = when (detailLevel) { 0 -> 10; 1 -> 7; else -> 5 }
         if (!inBridge && (isNight || scenery == SceneryType.CITY_SKYSCRAPERS || scenery == SceneryType.SUNSET_PALMS) && s % poleStep == 0) {
             val side = if ((s / poleStep) % 2 == 0) -1f else 1f
-            val dist = outerOffset + 0.65f
+            val dist = safeLateralDistance(spline, s, side, outerOffset + 0.65f, 1.0f)
             val poleX = px + rx * (side * dist)
             val poleY = py + ry * (side * dist)
             val poleZ = pz + rz * (side * dist)
@@ -1299,7 +1307,7 @@ object TrackMeshBuilder {
         }
 
         if (!inBridge) emitRoadsideDressing(
-            mb, s, detailLevel,
+            mb, spline, s, detailLevel,
             px, py, pz, rx, ry, rz, ux, uy, uz, fx, fy, fz,
             outerOffset, hcR, hcG, hcB
         )
@@ -1353,7 +1361,7 @@ object TrackMeshBuilder {
                     uvB[0], uvB[1], uvB[2], uvB[3]
                 )
                 if (s % 8 == 0) {
-                    val signDist = outerOffset + 3.8f
+                    val signDist = safeLateralDistance(spline, s, side, outerOffset + 3.8f, 2.6f)
                     val sx = px + rx * (side * signDist)
                     val sy = py + ry * (side * signDist)
                     val sz = pz + rz * (side * signDist)
