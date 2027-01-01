@@ -182,7 +182,7 @@ class StuntPhysicsEngine(
         } else {
             ControlShaping.shapeAxis(
                 raw = rawSteer,
-                sensitivity = steeringSensitivity,
+                sensitivity = steeringSensitivity * ControlShaping.speedSensitivityScale(speedKmh),
                 responseCurve = steeringResponseCurve,
                 deadzone = 0.02f
             )
@@ -307,7 +307,7 @@ class StuntPhysicsEngine(
         val speedNorm = (speedKmh / maxBaseSpeed).coerceIn(0f, 1f)
         val lowSpeedScale = ((speedKmh - 1f) / 20f).coerceIn(0.30f, 1.0f)
         val highSpeedAuthority = 1f / (1f + max(0f, speedKmh - 115f) / 210f)
-        val steerForce = -steer * profile.corneringAgility * 17.5f * lowSpeedScale * highSpeedAuthority
+        val steerForce = -steer * profile.corneringAgility * 18.5f * lowSpeedScale * highSpeedAuthority
         val bankingPull = sin(surfaceScratch.bankRad) * 9.5f
         val centeringGrip = if (abs(steer) < 0.06f) 13.8f else 9.6f
         lateralVelMs += (steerForce + bankingPull) * dt
@@ -317,7 +317,7 @@ class StuntPhysicsEngine(
         }
 
         // Drift onset at high lateral speed + brake/max steer
-        val wantDrift = speedKmh > 105f && (abs(steer) > 0.74f || (brake && abs(steer) > 0.35f))
+        val wantDrift = speedKmh > 105f && (abs(steer) > 0.62f || (brake && abs(steer) > 0.28f))
         if (wantDrift) {
             isDrifting = true
             val targetSlip = steer * 21f

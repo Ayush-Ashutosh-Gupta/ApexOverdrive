@@ -38,6 +38,20 @@ class ThreadSafeRaceInput {
     @Volatile var brake: Boolean = false
     @Volatile var nitro: Boolean = false
 
+    // Independent pointer-driven setters: gas and boost can be held together and
+    // releasing one channel never clears the other while its finger stays down.
+    fun setGasHeld(held: Boolean) {
+        throttle = held
+    }
+
+    fun setBoostHeld(held: Boolean) {
+        nitro = held
+    }
+
+    fun setBrakeHeld(held: Boolean) {
+        brake = held
+    }
+
     fun clearAll() {
         steerLeft = false
         steerRight = false

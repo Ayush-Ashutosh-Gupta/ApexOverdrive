@@ -672,16 +672,19 @@ class TiltSensorManager(context: Context) : SensorEventListener {
             filterInitialized = true
         } else {
             // Adaptive de-jitter: strong smoothing for small sensor noise around a held
-            // angle, faster response for deliberate tilts.
+            // angle, faster response for deliberate tilts. Single-event gyro spikes are
+            // rejected before they reach the filter.
             val rollJitter = abs(deltaRoll - smoothedRollDeg)
             val pitchJitter = abs(deltaPitch - smoothedPitchDeg)
+            val rejectRoll = dtSec > 0f && rollJitter > SPIKE_REJECT_DEG
+            val rejectPitch = dtSec > 0f && pitchJitter > SPIKE_REJECT_DEG
             if (dtSec > 0f) {
                 val tauRoll = if (rollJitter < JITTER_BAND_DEG) SMOOTH_TAU_HOLD_SEC else SMOOTH_TAU_SEC
                 val tauPitch = if (pitchJitter < JITTER_BAND_DEG) SMOOTH_TAU_HOLD_SEC else SMOOTH_TAU_SEC
-                val alphaRoll = (1f - exp(-dtSec / tauRoll)).coerceIn(0.03f, 0.95f)
-                val alphaPitch = (1f - exp(-dtSec / tauPitch)).coerceIn(0.03f, 0.95f)
-                smoothedRollDeg += (deltaRoll - smoothedRollDeg) * alphaRoll
-                smoothedPitchDeg += (deltaPitch - smoothedPitchDeg) * alphaPitch
+                val alphaRoll = (1f - exp(-dtSec / tauRoll)).coerceIn(0.03f, 0.90f)
+                val alphaPitch = (1f - exp(-dtSec / tauPitch)).coerceIn(0.03f, 0.90f)
+                if (!rejectRoll) smoothedRollDeg += (deltaRoll - smoothedRollDeg) * alphaRoll
+                if (!rejectPitch) smoothedPitchDeg += (deltaPitch - smoothedPitchDeg) * alphaPitch
             } else {
                 val alpha = smoothingAlpha.coerceIn(0.05f, 1.0f)
                 smoothedRollDeg += (deltaRoll - smoothedRollDeg) * alpha
@@ -774,10 +777,11 @@ class TiltSensorManager(context: Context) : SensorEventListener {
 
         const val DEFAULT_DEADZONE_DEG = 1.0f
         const val FULL_DEFLECTION_DEG = 25.0f
-        const val SMOOTH_TAU_SEC = 0.040f
-        const val SMOOTH_TAU_HOLD_SEC = 0.120f
-        const val JITTER_BAND_DEG = 0.35f
-        const val MAX_OUTPUT_RATE_PER_SEC = 7.0f
+        const val SMOOTH_TAU_SEC = 0.045f
+        const val SMOOTH_TAU_HOLD_SEC = 0.150f
+        const val JITTER_BAND_DEG = 0.50f
+        const val MAX_OUTPUT_RATE_PER_SEC = 6.0f
+        private const val SPIKE_REJECT_DEG = 55f
 
         private const val DEFAULT_COMPAT_ALPHA = 0.28f
         private const val LIVE_SIGNAL_TIMEOUT_MS = 1000L

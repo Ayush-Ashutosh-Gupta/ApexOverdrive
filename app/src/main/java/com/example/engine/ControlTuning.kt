@@ -9,7 +9,8 @@ import kotlin.math.exp
  *
  * Ensures:
  * - Precision around neutral center (adjustable non-linear response curve)
- * - Immediate bite with smooth ramp-up (never snaps instantaneously from 0 -> 100% lock)
+ * - Smooth ramp-up from 0 to full lock (never snaps instantaneously)
+ * - Steering authority that drops smoothly as speed rises so fast cars stay planted
  * - Natural, crisp self-centering return when input is released
  */
 object ControlShaping {
@@ -37,8 +38,42 @@ object ControlShaping {
     }
 
     /**
-     * Smoothly updates a physical steering rack angle toward [targetInput] in [-1f, 1f]
-     * with fast turn-in, faster counter-steer reversal, and crisp self-centering return.
+     * Speed-dependent steering sensitivity multiplier.
+     * Returns ~1.0 at low speed and falls smoothly toward [highSpeedFloor] at top speed.
+     * This removes high-speed twitch without weakening low-speed manoeuvring.
+     */
+    fun speedSensitivityScale(
+        speedKmh: Float,
+        fullSpeedKmh: Float = 300f,
+        highSpeedFloor: Float = 0.78f
+    ): Float {
+        if (speedKmh.isNaN() || speedKmh <= 0f) return 1f
+        val speedNorm = (speedKmh / fullSpeedKmh.coerceAtLeast(60f)).coerceIn(0f, 1.35f)
+        val eased = speedNorm * speedNorm * (3f - 2f * speedNorm)
+        val floor = highSpeedFloor.coerceIn(0.35f, 1f)
+        return 1f - (1f - floor) * eased
+    }
+
+    /**
+     * Convenience steering shaping that combines [shapeAxis] with [speedSensitivityScale].
+     * Used by racing, stunt and flight control callers.
+     */
+    fun shapeSteering(
+        raw: Float,
+        sensitivity: Float,
+        responseCurve: Float,
+        deadzone: Float,
+        speedKmh: Float
+    ): Float {
+        val speedScaledSensitivity = sensitivity.coerceIn(0.4f, 2.5f) * speedSensitivityScale(speedKmh)
+        return shapeAxis(raw, speedScaledSensitivity, responseCurve, deadzone)
+    }
+
+    /**
+     * Smoothly updates a physical steering rack angle toward [targetInput] in [-1f, 1f].
+     * - Turn-in ramps smoothly and gets calmer as speed rises.
+     * - Counter-steer reversal is faster than turn-in so slides are easy to catch.
+     * - Releasing input returns the rack to centre cleanly without a hard snap.
      */
     fun stepSteeringRack(
         current: Float,
@@ -50,20 +85,21 @@ object ControlShaping {
     ): Float {
         val safeDt = dt.coerceIn(0.001f, 0.05f)
         val target = targetInput.coerceIn(-1f, 1f)
-        val highSpeedFilter = (1f - (speedKmh / 360f).coerceIn(0f, 0.36f))
+        val speedNorm = (speedKmh / 300f).coerceIn(0f, 1.25f)
+        val highSpeedCalm = 1f - speedNorm * speedNorm.coerceAtMost(1f) * 0.18f
 
-        val baseRate = when {
-            // Releasing steering: snappy, natural self-centering back to 0
-            abs(target) < 0.03f -> 18.5f
-            // Active counter-steer across center: crisp directional reversal
+        val rate = when {
+            // Releasing steering: crisp self-centering, slightly gentler at speed
+            abs(target) < 0.03f -> 20.0f - 2.0f * speedNorm
+            // Active counter-steer across center: immediate reversal
             current * target < -0.02f -> 24.0f
-            // Continuous analog wheel/tilt already moves smoothly; near-1:1 direct connection
-            isAnalogDirect -> 28.0f
-            // Discrete buttons: immediate initial bite + smooth progression to full lock
-            else -> 14.5f * turnInSpeedFactor.coerceIn(0.78f, 1.3f) * (0.82f + 0.18f * highSpeedFilter)
+            // Analog wheel/tilt already moves smoothly; quick direct connection
+            isAnalogDirect -> 26.0f * (0.80f + 0.20f * highSpeedCalm)
+            // Discrete buttons: smooth turn-in with speed-dependent authority
+            else -> 17.0f * turnInSpeedFactor.coerceIn(0.78f, 1.3f) * highSpeedCalm
         }
 
-        val alpha = 1f - exp(-baseRate * safeDt)
+        val alpha = 1f - exp(-rate.coerceAtLeast(4f) * safeDt)
         val next = current + (target - current) * alpha
         return if (abs(target) < 0.02f && abs(next) < 0.015f) 0f else next.coerceIn(-1f, 1f)
     }

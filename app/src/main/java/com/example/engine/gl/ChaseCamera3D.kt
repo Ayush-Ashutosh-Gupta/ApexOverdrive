@@ -37,6 +37,13 @@ class ChaseCamera3D {
     private var smoothedFollowDist: Float = 6.2f
     private var smoothedCamHeight: Float = 2.35f
     private var smoothedLookSlopeY: Float = 0f
+    private var smoothedCarY: Float = 0f
+    private var smoothedPosX: Float = 0f
+    private var smoothedPosY: Float = 0f
+    private var smoothedPosZ: Float = 0f
+    private var smoothedTargetX: Float = 0f
+    private var smoothedTargetY: Float = 0f
+    private var smoothedTargetZ: Float = 0f
     private var initialized: Boolean = false
 
     private val playerSample = SplineSample()
@@ -68,6 +75,9 @@ class ChaseCamera3D {
         targetY = carY + playerSample.tanY * 15f + 0.92f
         targetZ = carZ + playerSample.tanZ * 15f
 
+        smoothedCarY = carY
+        smoothedPosX = posX; smoothedPosY = posY; smoothedPosZ = posZ
+        smoothedTargetX = targetX; smoothedTargetY = targetY; smoothedTargetZ = targetZ
         upX = 0f; upY = 1f; upZ = 0f
         fovDeg = 56f
         initialized = true
@@ -126,24 +136,28 @@ class ChaseCamera3D {
             targetHeadingRad = roadHorizonRad
         }
 
-        val dampHead = 1f - exp(-(8.5f + 5.0f * followGain) * delta)
-        val dampLat = 1f - exp(-(10.5f + 5.0f * followGain) * delta)
-        val dampSteer = 1f - exp(-9.0f * delta)
-        val dampBank = 1f - exp(-6.5f * delta)
-        val dampDist = 1f - exp(-6.0f * delta)
-        val dampHeight = 1f - exp(-8.5f * delta)
+        val dampHead = 1f - exp(-(6.5f + 4.2f * followGain) * (1f - 0.28f * speedNorm.coerceAtMost(1f)) * delta)
+        val dampLat = 1f - exp(-(8.0f + 4.0f * followGain) * delta)
+        val dampSteer = 1f - exp(-7.0f * delta)
+        val dampBank = 1f - exp(-5.5f * delta)
+        val dampDist = 1f - exp(-4.8f * delta)
+        val dampHeight = 1f - exp(-7.0f * delta)
+        val dampPos = 1f - exp(-(46f + 8f * followGain) * delta)
+        val dampTarget = 1f - exp(-(14f + 4f * followGain) * delta)
 
         val headingDiff = PhysicsEngine.wrapAngleRad(targetHeadingRad - smoothedHeadingRad)
         smoothedHeadingRad = PhysicsEngine.wrapAngleRad(smoothedHeadingRad + headingDiff * dampHead)
 
-        val desiredCamLat = carLatMeters * (0.80f + 0.13f * followGain).coerceIn(0.80f, 1.0f)
+        val desiredCamLat = carLatMeters * (0.76f + 0.13f * followGain).coerceIn(0.76f, 1.0f)
         smoothedCamLatMeters += (desiredCamLat - smoothedCamLatMeters) * dampLat
-        val maxLatLag = 1.05f
-        if (carLatMeters - smoothedCamLatMeters > maxLatLag) {
-            smoothedCamLatMeters = carLatMeters - maxLatLag
-        } else if (smoothedCamLatMeters - carLatMeters > maxLatLag) {
-            smoothedCamLatMeters = carLatMeters + maxLatLag
+        // Soft lag limit (no hard snap): pull smoothly if the camera falls too far behind
+        val maxLatLag = 1.35f
+        val latLag = carLatMeters - smoothedCamLatMeters
+        if (abs(latLag) > maxLatLag) {
+            val excess = abs(latLag) - maxLatLag
+            smoothedCamLatMeters += (if (latLag > 0f) 1f else -1f) * excess * dampLat
         }
+        smoothedCarY += (carY - smoothedCarY) * dampHeight
 
         smoothedSteerBias += (snapshot.steerInput - smoothedSteerBias) * dampSteer
         smoothedBank += (playerSample.bankRad - smoothedBank) * dampBank
@@ -174,11 +188,13 @@ class ChaseCamera3D {
             posX = chaseX + (gantryX - chaseX) * blendTail
             posY = chaseY + (gantryY - chaseY) * blendTail
             posZ = chaseZ + (gantryZ - chaseZ) * blendTail
+            smoothedPosX = posX; smoothedPosY = posY; smoothedPosZ = posZ
 
             val lookAheadCd = 8f + (1f - blendTail) * 7f
             targetX = carX + playerSample.tanX * lookAheadCd
             targetY = carY + smoothedLookSlopeY * lookAheadCd + 0.92f
             targetZ = carZ + playerSample.tanZ * lookAheadCd
+            smoothedTargetX = targetX; smoothedTargetY = targetY; smoothedTargetZ = targetZ
             upX = 0f; upY = 1f; upZ = 0f
             fovDeg = 55f + (1f - blendTail) * 1f
             return
@@ -200,9 +216,15 @@ class ChaseCamera3D {
         val camAnchorX = playerSample.posX + playerSample.rightX * smoothedCamLatMeters
         val camAnchorZ = playerSample.posZ + playerSample.rightZ * smoothedCamLatMeters
 
-        posX = camAnchorX - fwdX * backMeters
-        posY = (camSample.posY + (carY - playerSample.posY) * 0.45f) + smoothedCamHeight
-        posZ = camAnchorZ - fwdZ * backMeters
+        val desiredPosX = camAnchorX - fwdX * backMeters
+        val desiredPosY = camSample.posY + (smoothedCarY - playerSample.posY) * 0.45f + smoothedCamHeight
+        val desiredPosZ = camAnchorZ - fwdZ * backMeters
+        smoothedPosX += (desiredPosX - smoothedPosX) * dampPos
+        smoothedPosY += (desiredPosY - smoothedPosY) * dampPos
+        smoothedPosZ += (desiredPosZ - smoothedPosZ) * dampPos
+        posX = smoothedPosX
+        posY = smoothedPosY
+        posZ = smoothedPosZ
 
         // Controlled impact camera shake
         if (snapshot.cameraShake > 0.01f) {
@@ -214,9 +236,15 @@ class ChaseCamera3D {
         // Look ahead of the vehicle along chase tangent for clear road & corner visibility
         val lookCenterX = carX * 0.65f + camAnchorX * 0.35f
         val lookCenterZ = carZ * 0.65f + camAnchorZ * 0.35f
-        targetX = lookCenterX + fwdX * 15.5f
-        targetY = carY + smoothedLookSlopeY * 15.5f + 0.94f
-        targetZ = lookCenterZ + fwdZ * 15.5f
+        val desiredTargetX = lookCenterX + fwdX * 15.5f
+        val desiredTargetY = smoothedCarY + smoothedLookSlopeY * 15.5f + 0.94f
+        val desiredTargetZ = lookCenterZ + fwdZ * 15.5f
+        smoothedTargetX += (desiredTargetX - smoothedTargetX) * dampTarget
+        smoothedTargetY += (desiredTargetY - smoothedTargetY) * dampTarget
+        smoothedTargetZ += (desiredTargetZ - smoothedTargetZ) * dampTarget
+        targetX = smoothedTargetX
+        targetY = smoothedTargetY
+        targetZ = smoothedTargetZ
 
         val camRoll = -smoothedBank * 0.20f + (smoothedSteerBias * 0.014f * speedNorm)
         val rawUpX = playerSample.upX * 0.24f + playerSample.rightX * (-camRoll)
