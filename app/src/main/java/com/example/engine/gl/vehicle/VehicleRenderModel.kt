@@ -23,7 +23,8 @@ class VehicleRenderBatchCpu(
     val textureCacheKey: String? = null,
     val pivotX: Float = 0f,
     val pivotY: Float = 0f,
-    val pivotZ: Float = 0f
+    val pivotZ: Float = 0f,
+    val propIndex: Int = -1
 ) {
     val estimatedCpuBytes: Long
         get() = cpuMesh.vertices.size.toLong() * 4L +

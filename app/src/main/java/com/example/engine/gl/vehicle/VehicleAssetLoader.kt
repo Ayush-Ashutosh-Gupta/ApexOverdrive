@@ -148,7 +148,8 @@ object VehicleAssetLoader {
                 textureCacheKey = texKey,
                 pivotX = batch.pivotX,
                 pivotY = batch.pivotY,
-                pivotZ = batch.pivotZ
+                pivotZ = batch.pivotZ,
+                propIndex = batch.propIndex
             )
         }
 

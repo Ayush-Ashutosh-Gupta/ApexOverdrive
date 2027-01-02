@@ -63,7 +63,7 @@ def build_plane(detail, ac):
         fr = length / 22.0
 
     if style in ("TWIN_TURBOPROP", "REGIONAL_TURBOPROP"):
-        ring_n = 38 if detail else 18
+        ring_n = 32 if detail else 16
     elif style in ("REGIONAL_AIRLINER", "WIDEBODY_TWINJET", "QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"):
         ring_n = 48 if detail else 20
     elif style in ("SWEPT_BIZJET", "STEALTH_TECH_JET", "LONG_RANGE_BIZJET"):
@@ -168,7 +168,7 @@ def build_plane(detail, ac):
     biplane = (style == "OPEN_BIPLANE")
     wing_levels = [wing_y] if not biplane else [wing_y + fr * 0.8, wing_y - fr * 0.2]
 
-    nspan = 14 if detail else 7
+    nspan = 12 if detail else 6
     nchord = 5 if detail else 3
     ring_n = 12 if detail else 6
     nstations = nspan

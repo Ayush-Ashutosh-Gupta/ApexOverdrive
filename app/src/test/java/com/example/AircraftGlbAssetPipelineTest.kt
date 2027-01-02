@@ -98,4 +98,26 @@ class AircraftGlbAssetPipelineTest {
         org.junit.Assert.assertEquals("aircraft_07 propIndexCount should be 0", 0, m07!!.propIndexCount)
     }
 
+    @Test
+    fun testAllAircraftLoadFromGlbWithoutFallback() {
+        for (i in 1..16) {
+            val id = "aircraft_%02d".format(i)
+            val aircraft = com.example.model.AircraftCatalog.getAircraftById(id)
+            val model = com.example.engine.gl.AircraftMeshBuilder.uploadToGpuFromGlb(context, aircraft)
+            org.junit.Assert.assertNotNull("$id should load from GLB", model)
+            org.junit.Assert.assertTrue("$id should have body geometry", model!!.bodyIndexCount > 0)
+            org.junit.Assert.assertTrue("$id should have gear geometry", model.gearIndexCount > 0)
+            if (i <= 6) {
+                org.junit.Assert.assertTrue("$id should have prop geometry", model.propIndexCount > 0)
+                org.junit.Assert.assertTrue("$id should have nose prop mount",
+                    model.propMounts.isNotEmpty() && model.propMounts.all { it.offsetZ > 0f })
+                val expectedMounts = if (i <= 4) 1 else 2
+                org.junit.Assert.assertEquals("$id prop mount count", expectedMounts, model.propMounts.size)
+            } else {
+                org.junit.Assert.assertEquals("$id should have no prop geometry", 0, model.propIndexCount)
+                org.junit.Assert.assertTrue("$id should have no prop mounts", model.propMounts.isEmpty())
+            }
+        }
+    }
+
 }

@@ -119,7 +119,11 @@ class FlightGlRenderer(
         worldGpu = uploadMesh(worldData.worldMesh)
         ringGpu = uploadMesh(worldData.ringMesh)
         // Strictly 1 aircraft model uploaded at a time
-        aircraftGpu = (context?.let { AircraftMeshBuilder.uploadToGpuFromGlb(it, aircraft) }) ?: AircraftMeshBuilder.uploadToGpu(aircraft)
+        aircraftGpu = context?.let { AircraftMeshBuilder.uploadToGpuFromGlb(it, aircraft) }
+        if (aircraftGpu == null) {
+            android.util.Log.e("ApexAircraft", "GLB load failed for ${aircraft.id}; using procedural fallback")
+            aircraftGpu = AircraftMeshBuilder.uploadToGpu(aircraft)
+        }
 
         lastFrameNanos = System.nanoTime()
         lastSimRunTime = -1f

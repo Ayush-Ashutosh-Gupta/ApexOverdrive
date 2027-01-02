@@ -185,7 +185,10 @@ private class ShowroomGlRenderer(
             if (targetAircraft.id != activeAircraftId) {
                 activeAircraftModel?.release()
                 activeAircraftModel = AircraftMeshBuilder.uploadToGpuFromGlb(appContext, targetAircraft)
-                    ?: AircraftMeshBuilder.uploadToGpu(targetAircraft)
+                if (activeAircraftModel == null) {
+                    android.util.Log.e("ApexAircraft", "GLB load failed for ${targetAircraft.id}; using procedural fallback")
+                    activeAircraftModel = AircraftMeshBuilder.uploadToGpu(targetAircraft)
+                }
                 activeAircraftId = targetAircraft.id
                 uploadTurntableDisc(
                     targetAircraft.accentColor.red,

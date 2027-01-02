@@ -53,7 +53,8 @@ class GlbMeshBatch(
     val baseColorFactor: FloatArray,
     val pivotX: Float = 0f,
     val pivotY: Float = 0f,
-    val pivotZ: Float = 0f
+    val pivotZ: Float = 0f,
+    val propIndex: Int = -1
 )
 
 class ParsedGlbVehicle(
@@ -192,9 +193,9 @@ object GlbParser {
         var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
         var minZ = Float.MAX_VALUE; var maxZ = -Float.MAX_VALUE
 
-        data class Key(val bucket: GlbNodeBucket, val imageIdx: Int)
+        data class Key(val bucket: GlbNodeBucket, val imageIdx: Int, val propIndex: Int = -1)
 
-        class PartAccumulator(val bucket: GlbNodeBucket, val imageIdx: Int) {
+        class PartAccumulator(val bucket: GlbNodeBucket, val imageIdx: Int, val propIndex: Int = -1) {
             var builder = MeshBuilder(initialVertices = 512, initialIndices = 1024)
             val completed = ArrayList<CpuMeshData>()
             var pivotX = 0f
@@ -219,8 +220,8 @@ object GlbParser {
         }
 
         val accumulators = LinkedHashMap<Key, PartAccumulator>()
-        fun getAcc(bucket: GlbNodeBucket, imageIdx: Int): PartAccumulator {
-            return accumulators.getOrPut(Key(bucket, imageIdx)) { PartAccumulator(bucket, imageIdx) }
+        fun getAcc(bucket: GlbNodeBucket, imageIdx: Int, propIndex: Int = -1): PartAccumulator {
+            return accumulators.getOrPut(Key(bucket, imageIdx, propIndex)) { PartAccumulator(bucket, imageIdx, propIndex) }
         }
 
         var frontForkPivotY = 0.68f
@@ -232,6 +233,7 @@ object GlbParser {
 
         val wheelCenters = HashMap<GlbNodeBucket, FloatArray>()
         val wheelRadii = HashMap<GlbNodeBucket, Float>()
+        var currentPropIndex = -1
 
         fun visitNode(nodeIdx: Int, parentWorld: FloatArray, inheritedBucket: GlbNodeBucket?, inheritedTint: GlbTintSlot?) {
             val node = doc.nodes.optJSONObject(nodeIdx) ?: return
@@ -243,6 +245,15 @@ object GlbParser {
             val matchedBucket = classifyBucket(nodeName, entry.nodeBindings) ?: inheritedBucket
             val bucket = matchedBucket ?: GlbNodeBucket.BODY
             val tintSlot = classifyTintSlot(nodeName, entry.nodeBindings) ?: inheritedTint ?: GlbTintSlot.NONE
+
+            var nodePropIndex = -1
+            if (bucket == GlbNodeBucket.PROPELLER) {
+                if (matchesAny(nodeName, entry.nodeBindings.spinners)) {
+                    currentPropIndex += 1
+                }
+                if (currentPropIndex < 0) currentPropIndex = 0
+                nodePropIndex = currentPropIndex
+            }
 
             // Record exhaust emitter tip positions
             if (matchesAny(nodeName, entry.nodeBindings.exhausts)) {
@@ -298,7 +309,7 @@ object GlbParser {
                         if (triIndices.size < 3) continue
 
                         val matInfo = doc.resolveMaterial(prim.optInt("material", -1))
-                        val acc = getAcc(bucket, matInfo.baseColorImageIndex)
+                        val acc = getAcc(bucket, matInfo.baseColorImageIndex, nodePropIndex)
                         if (!acc.hasPivot) {
                             acc.pivotX = worldMat[12]
                             acc.pivotY = worldMat[13]
@@ -459,7 +470,8 @@ object GlbParser {
                         baseColorFactor = floatArrayOf(1f, 1f, 1f, 1f),
                         pivotX = px,
                         pivotY = py,
-                        pivotZ = pz
+                        pivotZ = pz,
+                        propIndex = acc.propIndex
                     )
                 )
             }
