@@ -170,7 +170,18 @@ for pid in sorted(CATALOG):
     checks.append(("gear_nose_ahead", gn_ok, f"z={[round(center(n),2) for n in gearN]}"))
     gear_touch = all(abs(n['ymin']) < 1e-3 for n in gearL+gearR+gearN)
     checks.append(("gear_touch_zero", gear_touch, "ok" if gear_touch else "FAIL"))
-    # propeller
+
+    # gear bounds inside body
+    if fus_nodes:
+        f = fus_nodes[0]
+        gear_all = gearL+gearR+gearN
+        gear_inside = True
+        for n in gear_all:
+            if not (n['xmin'] >= gxmin-0.2 and n['xmax'] <= gxmax+0.2 and
+                    n['ymin'] >= -0.2 and n['ymax'] <= gymax+0.2 and
+                    n['zmin'] >= gzmin-0.3 and n['zmax'] <= gzmax+0.3):
+                gear_inside = False
+        checks.append(("gear_inside_body", len(gear_all)>0 and gear_inside, "ok" if gear_inside else "FAIL"))    # propeller
     blades = [n for n in nodes if n['name'].startswith('Propeller_Blade')]
     spinners = [n for n in nodes if n['name']=='Spinner' or n['name'].startswith('Spinner')]
     discs = [n for n in nodes if n['name']=='Propeller' or n['name'].startswith('Propeller') and not n['name'].startswith('Propeller_Blade')]
@@ -219,6 +230,30 @@ for pid in sorted(CATALOG):
                     deg_ok = False
                 all_diffs.extend(diffs)
             checks.append(("blade_120deg", deg_ok, f"diffs={[round(d,1) for d in all_diffs]}"))
+        # prop assembly bounds inside body and centered
+        if fus_nodes:
+            f = fus_nodes[0]
+            prop_all = blades+spinners+discs
+            prop_inside = True
+            prop_centered = True
+            for n in prop_all:
+                if not (n['xmin'] >= gxmin-0.2 and n['xmax'] <= gxmax+0.2 and
+                        n['ymin'] >= -0.2 and n['ymax'] <= gymax+0.2 and
+                        n['zmin'] >= gzmin-0.3 and n['zmax'] <= gzmax+0.3):
+                    prop_inside = False
+            # centered: each prop assembly centered on nearest spinner
+            spin_centers = [( (sp['xmin']+sp['xmax'])/2.0, (sp['ymin']+sp['ymax'])/2.0 ) for sp in spinners]
+            for n in prop_all:
+                if not spinners:
+                    continue
+                cx = (n['xmin']+n['xmax'])/2.0
+                cy = (n['ymin']+n['ymax'])/2.0
+                dists = [ (cx-sc[0])**2+(cy-sc[1])**2 for sc in spin_centers ]
+                if min(dists) > 0.25:
+                    prop_centered = False
+
+            checks.append(("prop_inside_body", len(prop_all)>0 and prop_inside, "ok" if prop_inside else "FAIL"))
+            checks.append(("prop_centered", len(prop_all)>0 and prop_centered, "ok" if prop_centered else "FAIL"))
     else:
         checks.append(("no_prop_nodes", len(blades)==0 and len(spinners)==0 and len(discs)==0, f"blades={len(blades)} spinners={len(spinners)} discs={len(discs)}"))
 

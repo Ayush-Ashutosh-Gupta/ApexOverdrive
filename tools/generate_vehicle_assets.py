@@ -72,14 +72,14 @@ def wheel_mesh(r, hw, style="star5", detail=True, whitewall=False, glow=False, b
     """Wheel at origin, axle along X.  Rounded superellipse tyre, lathed alloy
     barrel with chamfered lip, brake disc with caliper, tapered spokes per style."""
     m = Mesh()
-    seg = 18 if detail else 9
+    seg = 32 if detail else 12
     rim_r = r * (0.80 if style == "hubless" else 0.64)
     # tyre: superellipse section, soft shoulders, wide tread
     rt = (rim_r + r) * 0.5
     hr = (r - rim_r) * 0.5
-    sec = 10 if detail else 6
-    ex = 0.88
-    er = 0.92
+    sec = 8 if detail else 5
+    ex = 0.78
+    er = 0.86
     prof = []
     for i in range(sec):
         a = 2.0 * math.pi * i / sec
@@ -115,9 +115,17 @@ def wheel_mesh(r, hw, style="star5", detail=True, whitewall=False, glow=False, b
     lp = rim_r * 1.03
     inn = rim_r * 0.90
     lx = hw * 0.78
-    rim_prof = [(-lx, inn), (-lx, lp * 0.965), (-lx * 0.92, lp), (lx * 0.92, lp),
-                (lx, lp * 0.965), (lx, inn)]
-    m.add_revolved_closed_profile(rim_prof, seg, "Alloy")
+    rim_prof = [(-lx, inn), (-lx * 0.92, lp * 0.97), (-lx * 0.55, lp * 0.90), (lx * 0.55, lp * 0.90),
+                (lx * 0.92, lp * 0.97), (lx, inn)]
+    m.add_revolved_closed_profile(rim_prof, 16 if detail else 8, "Alloy")
+    # shallow tread grooves (2 rings along width)
+    if detail:
+        for gx in (-0.22, 0.22):
+            pts = []
+            for i in range(12):
+                a = 2.0 * math.pi * i / 12
+                pts.append((gx * hw, math.cos(a) * r * 0.970, math.sin(a) * r * 0.970))
+            m.add_tube(pts, 0.006, 4, "Rubber", closed=True, caps=False)
     st = _WHEEL_STYLES.get(style, _WHEEL_STYLES["star5"])
     # brake disc, colour-matched caliper and hub with centre cap
     segd = 12 if detail else 6
@@ -131,6 +139,16 @@ def wheel_mesh(r, hw, style="star5", detail=True, whitewall=False, glow=False, b
                    (0.032, 0.090, 0.045), "Accent", taper=0.82)
     hub_r = rim_r * 0.21
     hub_n = 10 if detail else 6
+    # hub cap
+    m.add_cylinder((-hw * 0.86, 0.0, 0.0), (-hw * 0.74, 0.0, 0.0), hub_r * 0.95, hub_r * 0.85, 12 if detail else 6, "Alloy", caps=True)
+    # lug detail
+    if detail:
+        for k in range(5):
+            ang = 2.0 * math.pi * k / 5
+            lx2 = -hw * 0.80
+            m.add_cylinder((lx2, math.cos(ang) * hub_r * 0.7, math.sin(ang) * hub_r * 0.7),
+                           (lx2 + 0.02, math.cos(ang) * hub_r * 0.7, math.sin(ang) * hub_r * 0.7),
+                           0.012, 0.010, 6, "Chrome", caps=True)
     m.add_cylinder((-hw * 0.74, 0.0, 0.0), (hw * 0.74, 0.0, 0.0), hub_r, hub_r, hub_n, "Alloy", caps=True)
     for side in (-1.0, 1.0):
         m.add_cylinder((side * hw * 0.74, 0.0, 0.0), (side * hw * 0.86, 0.0, 0.0),
@@ -2237,6 +2255,9 @@ def main() -> None:
 
     for e in entries:
         is_car = e["category"] == "CAR"
+        is_bike = e["category"] == "BIKE"
+        if not (is_car or is_bike):
+            continue
         if args.only == "cars" and not is_car:
             continue
         if args.only == "bikes" and is_car:
@@ -2273,6 +2294,8 @@ def main() -> None:
 
     if args.only is None:
         for e in entries:
+            if e["category"] not in ("CAR", "BIKE"):
+                continue
             livery_path = ASSET_ROOT / e["liveryTextureAsset"]
             style_rgb = {
                 "SUPERCAR": (225, 45, 55), "HYPERCAR": (40, 190, 230), "COUPE": (70, 100, 150),

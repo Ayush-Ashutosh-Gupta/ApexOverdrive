@@ -89,7 +89,7 @@ def _accessor(gltf, blob, idx):
     return arr
 
 
-def glb_tris(path, paint_override=None, accent_override=None):
+def glb_tris(path, paint_override=None, accent_override=None, focus=None):
     """Return list of (tri_pos[3,3], tri_nrm[3,3], base_rgb, gloss, spec, metallic, emissive_rgb, matname)."""
     gltf, blob = _read_glb(path)
     mats = []
@@ -116,6 +116,8 @@ def glb_tris(path, paint_override=None, accent_override=None):
     out = []
     for node in gltf.get("nodes", []):
         if "mesh" not in node:
+            continue
+        if focus is not None and focus.lower() not in str(node.get("name", "")).lower():
             continue
         scale = node.get("scale", [1, 1, 1])
         trans = np.array(node.get("translation", [0, 0, 0]), dtype=np.float64)
@@ -199,7 +201,7 @@ def render(tris, path, mode="car", zoom=1.0, label=None):
     radius = max(radius, 0.1)
     corners = np.array([[x,y,z] for x in (lo[0],hi[0]) for y in (lo[1],hi[1]) for z in (lo[2],hi[2])])
     # Three orthographic-style views: front, side, top.
-    dirs = [_norm((0.0, 0.0, 1.0)), _norm((1.0, 0.0, 0.0)), _norm((0.0, 1.0, 0.0))]
+    dirs = [_norm((0.0, 0.0, 1.0)), _norm((1.0, 0.0, 0.0)), _norm((0.0, 1.0, 0.0)), _norm((0.7, -0.6, 0.7))]
 
     ground_y = float(lo[1])
     W, H = _panel_size()
@@ -373,6 +375,7 @@ def main():
     ap.add_argument("--only", default=None)
     ap.add_argument("--glb", type=Path, default=None)
     ap.add_argument("--zoom", type=float, default=1.0)
+    ap.add_argument("--focus", default=None)
     ap.add_argument("--color", default=None)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -399,7 +402,7 @@ def main():
         cat = catalog.get(e["vehicleId"])
         rgb = cat[0] if cat else STYLE_COLOR.get(e["style"], (210, 60, 60))
         acc = cat[1] if cat else None
-        tris = glb_tris(root / e["baseModelAsset"], rgb, acc)
+        tris = glb_tris(root / e["baseModelAsset"], rgb, acc, focus=args.focus)
         stem = Path(e["baseModelAsset"]).stem.replace("_lod0", "")
         render(tris, args.out / (stem + ".png"), args.mode or ("car" if is_car else "bike"), args.zoom)
         print("rendered", stem, len(tris), "tris")
