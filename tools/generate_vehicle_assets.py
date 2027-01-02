@@ -74,19 +74,18 @@ def wheel_mesh(r, hw, style="star5", detail=True, whitewall=False, glow=False, b
     m = Mesh()
     seg = 32 if detail else 12
     rim_r = r * (0.80 if style == "hubless" else 0.64)
-    # tyre: superellipse section, soft shoulders, wide tread
-    rt = (rim_r + r) * 0.5
-    hr = (r - rim_r) * 0.5
-    sec = 8 if detail else 5
-    ex = 0.78
-    er = 0.86
-    prof = []
-    for i in range(sec):
-        a = 2.0 * math.pi * i / sec
-        ca, sa = math.cos(a), math.sin(a)
-        prof.append((hw * 0.94 * math.copysign(abs(ca) ** ex, ca),
-                     rt + hr * math.copysign(abs(sa) ** er, sa)))
-    m.add_revolved_closed_profile(prof, seg, "Rubber")
+    # tyre: lathe profile (radius, half-width) -> (axial x, radial r). Max radius <= r.
+    prof = [
+        (0.92 * hw, r),
+        (1.00 * hw, r),
+        (1.00 * hw, 0.93 * r),
+        (0.95 * hw, 0.86 * r),
+        (-0.95 * hw, 0.86 * r),
+        (-1.00 * hw, 0.93 * r),
+        (-1.00 * hw, r),
+        (-0.92 * hw, r),
+    ]
+    m.add_revolved_closed_profile(prof, seg, "Rubber", closed_profile=True)
     if whitewall:
         wr = lerp(rim_r, r, 0.44)
         for side in (-1.0, 1.0):
@@ -118,18 +117,11 @@ def wheel_mesh(r, hw, style="star5", detail=True, whitewall=False, glow=False, b
     rim_prof = [(-lx, inn), (-lx * 0.92, lp * 0.97), (-lx * 0.55, lp * 0.90), (lx * 0.55, lp * 0.90),
                 (lx * 0.92, lp * 0.97), (lx, inn)]
     m.add_revolved_closed_profile(rim_prof, 16 if detail else 8, "Alloy")
-    # shallow tread grooves (2 rings along width)
-    if detail:
-        for gx in (-0.22, 0.22):
-            pts = []
-            for i in range(12):
-                a = 2.0 * math.pi * i / 12
-                pts.append((gx * hw, math.cos(a) * r * 0.970, math.sin(a) * r * 0.970))
-            m.add_tube(pts, 0.006, 4, "Rubber", closed=True, caps=False)
+    # (tread grooves removed: open tubes added boundary edges)
     st = _WHEEL_STYLES.get(style, _WHEEL_STYLES["star5"])
     # brake disc, colour-matched caliper and hub with centre cap
     segd = 12 if detail else 6
-    disc_r = rim_r * 0.64
+    disc_r = r * 0.62
     m.add_cylinder((-0.018, 0.0, 0.0), (0.018, 0.0, 0.0), disc_r, disc_r, segd, "BrakeDisc", caps=True)
     if detail:
         ca = 2.45
@@ -163,11 +155,11 @@ def wheel_mesh(r, hw, style="star5", detail=True, whitewall=False, glow=False, b
     if not detail:
         n = max(2, n // 2)
     r0 = hub_r * 0.92
-    r1 = rim_r * 1.005
+    r1 = rim_r * 0.85
     rc = (r0 + r1) * 0.5
     half_len = (r1 - r0) * 0.5
     sw = st["w"]
-    sp_half = hw * 0.115
+    sp_half = hw * 0.25
     angles = []
     if st["pair"]:
         for k in range(n):
@@ -1989,6 +1981,7 @@ def write_glb(path: Path, nodes: list[dict]) -> dict:
             node_scale = 0.0
             for p, _n, _t in mesh.verts:
                 node_scale = max(node_scale, abs(p[0]), abs(p[1]), abs(p[2]))
+
             if node_scale < 1e-4:
                 node_scale = 1.0
             gl_node["scale"] = [node_scale, node_scale, node_scale]

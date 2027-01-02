@@ -66,7 +66,7 @@ def wing_loft(mesh, side, span_half, level_y, sweep, chord, thickness, nspan, ri
             ring.append((spanpos, yy, zz))
         rings.append(ring)
         centers.append((spanpos, y, z))
-    mesh.add_surface(rings, "Paint", centers, None, closed_u=True, cap_start=False, cap_end=tip_cap)
+    mesh.add_surface(rings, "Paint", centers, None, closed_u=True, cap_start=True, cap_end=tip_cap)
 
 
 def fin_loft(mesh, fin_h, fin_chord, fin_z, n, ring_n, sweep=0.0):
@@ -87,7 +87,7 @@ def fin_loft(mesh, fin_h, fin_chord, fin_z, n, ring_n, sweep=0.0):
             ring.append((x, y, zz))
         rings.append(ring)
         centers.append((0.0, y, z))
-    mesh.add_surface(rings, "Paint", centers, None, closed_u=True, cap_start=False, cap_end=True)
+    mesh.add_surface(rings, "Paint", centers, None, closed_u=True, cap_start=True, cap_end=True)
 
 
 def build_plane(detail, ac):
@@ -257,7 +257,7 @@ def build_plane(detail, ac):
             nodes.append({"name": nm, "mesh": wm})
             fil = Mesh()
             fil.add_ellipsoid((side * fr * 0.35, wy + fr * 0.05, wing_z), (fr * 0.34, fr * 0.16, chord * 0.26), seg // 3, seg // 4, "Paint", dome=False)
-            nodes.append({"name": ("WingRoot_L" if side < 0 else "WingRoot_R"), "mesh": fil})
+            nodes.append({"name": ("Fillet_L" if side < 0 else "Fillet_R"), "mesh": fil})
 
     # --- Horizontal stabilizer ---
     hstab_span = S * 0.26
@@ -320,8 +320,11 @@ def build_plane(detail, ac):
     if style in ("LONG_RANGE_BIZJET", "REGIONAL_AIRLINER", "WIDEBODY_TWINJET"):
         for side in (-1.0, 1.0):
             wm2 = Mesh()
-            wm2.add_obox((side * (S * 0.48), wing_y + fr * 0.6, wing_z), ((0, 1, 0), (0, 0, 1), (1, 0, 0)),
-                         (fr * 0.06, fr * 0.6, thickness * 0.3), "Carbon", taper=0.9)
+            fin_loft(wm2, fr * 0.6, fr * 0.12, wing_z, 4 if detail else 2, 8 if detail else 4, sweep=0.0)
+            shifted = []
+            for (pos, nrm, uv) in wm2.verts:
+                shifted.append(((pos[0] + side * (S * 0.48), pos[1] + wing_y, pos[2]), nrm, uv))
+            wm2.verts = shifted
             nodes.append({"name": ("Winglet_L" if side < 0 else "Winglet_R"), "mesh": wm2})
 
     # --- Cabin windows ---
@@ -498,7 +501,7 @@ def build_plane(detail, ac):
     nodes.append({"name": "Gear_Nose", "mesh": ng})
     nodes.append({"name": "Gear_Nose_Fairing", "mesh": fair})
     door = Mesh()
-    door.add_obox((0.0, clearance * 0.2, L * 0.42 + fr * 0.12), ((1, 0, 0), (0, 0, 1), (0, 1, 0)), (fr * 0.14, 0.02, clearance * 0.2), "Paint", taper=0.9)
+    door.add_ellipsoid((0.0, clearance * 0.2, L * 0.42 + fr * 0.12), (fr * 0.14, 0.018, clearance * 0.2), seg // 2, seg // 4, "Paint", dome=True)
     nodes.append({"name": "Gear_Nose_Door", "mesh": door})
     nw = Mesh()
     nw.add_cylinder((-fr * 0.08, clearance, L * 0.42), (fr * 0.08, clearance, L * 0.42), fr * 0.16, fr * 0.16, seg, "Rubber", caps=True)
@@ -516,6 +519,7 @@ def build_plane(detail, ac):
         gx = side * S * 0.28
         gz = 0.0
         mg.add_cylinder((gx, 0.0, gz), (gx, clearance, gz), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
+        mg.add_cylinder((gx, clearance * 0.55, gz), (gx, clearance * 0.62, gz), fr * 0.095, fr * 0.085, seg // 2, "Alloy", caps=True)
         fair2 = Mesh()
         fair2.add_obox((gx, clearance * 0.5, gz), ((0, 1, 0), (1, 0, 0), (0, 0, 1)), (fr * 0.12, clearance * 0.5, fr * 0.10), "Carbon", taper=0.7)
         nodes.append({"name": ("Gear_L" if side < 0 else "Gear_R"), "mesh": mg})
@@ -531,7 +535,7 @@ def build_plane(detail, ac):
             leg.add_cylinder((gx + sx * 0.5, clearance * 0.35, gz), (gx + sx, clearance, gz), fr * 0.025, fr * 0.02, seg // 2, "Carbon", caps=True)
             nodes.append({"name": ("Gear_L_Fork" if side < 0 else "Gear_R_Fork"), "mesh": leg})
         door2 = Mesh()
-        door2.add_obox((gx, clearance * 0.2, gz + fr * 0.12), ((1, 0, 0), (0, 0, 1), (0, 1, 0)), (fr * 0.16, 0.02, clearance * 0.2), "Paint", taper=0.9)
+        door2.add_ellipsoid((gx, clearance * 0.2, gz + fr * 0.12), (fr * 0.16, 0.018, clearance * 0.2), seg // 2, seg // 4, "Paint", dome=True)
         nodes.append({"name": ("Gear_L_Door" if side < 0 else "Gear_R_Door"), "mesh": door2})
 
     # --- Ground normalization ---

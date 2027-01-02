@@ -328,7 +328,7 @@ class Mesh:
         if dome:
             theta_start = 0.0
         rows = rings_n + 1
-        cols = seg + 1
+        cols = seg
         base = len(self.verts)
         for r in range(rows):
             theta = lerp(theta_start, theta_end, r / rings_n)
@@ -343,9 +343,9 @@ class Mesh:
         for r in range(rings_n):
             for c in range(seg):
                 a = base + r * cols + c
-                b = a + 1
+                b = base + r * cols + (c + 1) % cols
                 d = base + (r + 1) * cols + c
-                e = d + 1
+                e = base + (r + 1) * cols + (c + 1) % cols
                 pa, pb, pd, pe = (self.verts[i][0] for i in (a, b, d, e))
                 if r == 0 and not dome and math.cos(lerp(theta_start, theta_end, r / rings_n)) < 0:
                     # bottom pole: first row collapses to a single point
@@ -401,23 +401,25 @@ class Mesh:
         ns = len(rings)
         nc = len(rings[0])
         base = len(self.verts)
-        cols = nc + (1 if closed_u else 0)
+        cols = nc
         for s in range(ns):
             for c in range(cols):
                 ci = c % nc
-                uv = uvs[s][c] if uvs is not None and c < len(uvs[s]) else (c / max(1, nc - 1), s / max(1, ns - 1))
-                # when closed, duplicate the first column to carry a clean seam UV
-                if closed_u and c == nc and uvs is not None:
-                    uv = (1.0, uvs[s][0][1])
+                if closed_u:
+                    if uvs is not None and c < len(uvs[s]):
+                        uv = uvs[s][ci]
+                    else:
+                        uv = (c / nc, s / max(1, ns - 1))
+                else:
+                    uv = uvs[s][c] if uvs is not None and c < len(uvs[s]) else (c / max(1, nc - 1), s / max(1, ns - 1))
                 self.verts.append((self._p(rings[s][ci]), (0.0, 1.0, 0.0), uv))
         acc = [0.0] * (ns * cols * 3)
         for s in range(ns - 1):
-            c0 = mul(add(centers[s], centers[s + 1]), 0.5)
-            for c in range(cols - 1 if closed_u else cols - 1):
+            for c in range(nc if closed_u else nc - 1):
                 a = base + s * cols + c
-                b = a + 1
+                b = base + s * cols + ((c + 1) % nc)
                 d = base + (s + 1) * cols + c
-                e = d + 1
+                e = base + (s + 1) * cols + ((c + 1) % nc)
                 pa, pb, pd, pe = (self.verts[i][0] for i in (a, b, d, e))
                 fc = mul(add(add(pa, pb), add(pd, pe)), 0.25)
                 for tri in ((a, b, e), (a, e, d)):
@@ -442,21 +444,21 @@ class Mesh:
             self.verts[base + j] = (p, norm((acc[j * 3], acc[j * 3 + 1], acc[j * 3 + 2])), uv)
 
         if cap_start:
-            self._add_cap(rings[0], centers[0], centers[1] if ns > 1 else centers[0], mat)
+            ring_idx = [base + 0 * cols + c for c in range(nc)]
+            self._add_cap(ring_idx, centers[0], centers[1] if ns > 1 else centers[0], mat)
         if cap_end:
-            self._add_cap(rings[-1], centers[-1], centers[-2] if ns > 1 else centers[-1], mat)
+            ring_idx = [base + (ns - 1) * cols + c for c in range(nc)]
+            self._add_cap(ring_idx, centers[-1], centers[-2] if ns > 1 else centers[-1], mat)
 
-    def _add_cap(self, ring: list[V], center: V, inner: V, mat: str) -> None:
+    def _add_cap(self, ring_indices: list[int], center: V, inner: V, mat: str) -> None:
         # Fan cap; outward direction points away from the neighbouring section.
         outward = norm(sub(center, inner))
         cidx = len(self.verts)
         self.verts.append((self._p(center), outward, UV_WHITE))
-        for p in ring:
-            self.verts.append((self._p(p), outward, UV_WHITE))
-        nc = len(ring)
+        nc = len(ring_indices)
         for i in range(nc):
-            a = cidx + 1 + i
-            b = cidx + 1 + (i + 1) % nc
+            a = ring_indices[i]
+            b = ring_indices[(i + 1) % nc]
             pa, pb, pc = self.verts[a][0], self.verts[b][0], self.verts[cidx][0]
             n = cross(sub(pb, pa), sub(pc, pa))
             if dot(n, outward) < 0.0:
@@ -472,6 +474,7 @@ class Mesh:
         center_x: float | None = None,
         center_r: float | None = None,
         axis: str = "x",
+        closed_profile: bool = False,
     ) -> None:
         """Revolve a closed (axial, radial) 2D profile to make a torus/tyre."""
         np = len(profile)
@@ -493,26 +496,37 @@ class Mesh:
                 centers.append((0.0, cr * ca, cr * sa))
             else:
                 centers.append((cr * ca, 0.0, cr * sa))
-        # round-trip the profile columns? The profile loop wraps if we close the grid.
         base = len(self.verts)
-        cols = np + 1
+        if closed_profile:
+            cols = np
+        else:
+            cols = np + 1
         for s in range(seg):
             for c in range(cols):
-                p = rings[s][c % np]
+                ci = c % np
+                p = rings[s][ci]
                 self.verts.append((self._p(p), (0.0, 1.0, 0.0), (c / np, s / seg)))
         acc = [0.0] * (seg * cols * 3)
         for s in range(seg):
             s2 = (s + 1) % seg
             for c in range(np):
-                a = base + s * cols + c
-                b = a + 1
-                d = base + s2 * cols + c
-                e = base + s2 * cols + c + 1
+                if closed_profile:
+                    c2 = (c + 1) % np
+                    a = base + s * cols + c
+                    b = base + s * cols + c2
+                    d = base + s2 * cols + c
+                    e = base + s2 * cols + c2
+                else:
+                    a = base + s * cols + c
+                    b = a + 1
+                    d = base + s2 * cols + c
+                    e = base + s2 * cols + c + 1
                 # reference is the tube's centroid at this profile step
+                cn = (c + 1) % np
                 c_here = mul(add(centers[s], centers[s2]), 0.5)
-                p_center_profile = ((rings[s][c][0] + rings[s][(c + 1) % np][0]) * 0.5,
-                                    (rings[s][c][1] + rings[s][(c + 1) % np][1]) * 0.5,
-                                    (rings[s][c][2] + rings[s][(c + 1) % np][2]) * 0.5)
+                p_center_profile = ((rings[s][c][0] + rings[s][cn][0]) * 0.5,
+                                    (rings[s][c][1] + rings[s][cn][1]) * 0.5,
+                                    (rings[s][c][2] + rings[s][cn][2]) * 0.5)
                 ref = add(mul(c_here, 1.0), sub(p_center_profile, c_here))
                 for tri in ((a, b, e), (a, e, d)):
                     pa, pb, pc = (self.verts[j][0] for j in tri)

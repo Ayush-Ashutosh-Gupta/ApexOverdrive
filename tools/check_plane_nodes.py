@@ -50,7 +50,7 @@ def load_glb(path):
     nodes_info=[]
     for n in js['nodes']:
         if 'mesh' not in n: 
-            nodes_info.append({'name':n.get('name',''),'mesh':None,'scale':[1,1,1],'translation':[0,0,0],'vertices':[],'raw_zmin':None,'raw_zmax':None})
+            nodes_info.append({'name':n.get('name',''),'mesh':None,'scale':[1,1,1],'translation':[0,0,0],'vertices':[],'raw_zmin':None,'raw_zmax':None,'faces':[]})
             continue
         mesh = js['meshes'][n['mesh']]
         prim = mesh['primitives'][0]
@@ -61,6 +61,16 @@ def load_glb(path):
         verts_world = [(v[0]*s[0]/32767.0 + t[0], v[1]*s[1]/32767.0 + t[1], v[2]*s[2]/32767.0 + t[2]) for v in verts_raw]
         xs=[v[0] for v in verts_world]; ys=[v[1] for v in verts_world]; zs=[v[2] for v in verts_world]
         raw_zs=[v[2] for v in verts_raw]
+        # faces
+        prim = mesh['primitives'][0]
+        if 'indices' in prim:
+            idx_raw, _ = acc(prim['indices'])
+            idxs = [i[0] for i in idx_raw]
+        else:
+            idxs = list(range(len(verts_raw)))
+        faces = []
+        for i in range(0, len(idxs)-2, 3):
+            faces.append((idxs[i], idxs[i+1], idxs[i+2]))
         nodes_info.append({
             'name': n.get('name',''),
             'scale': s, 'translation': t,
@@ -70,6 +80,7 @@ def load_glb(path):
             'ymin': min(ys) if ys else 0, 'ymax': max(ys) if ys else 0,
             'zmin': min(zs) if zs else 0, 'zmax': max(zs) if zs else 0,
             'raw_zmin': min(raw_zs) if raw_zs else 0, 'raw_zmax': max(raw_zs) if raw_zs else 0,
+            'faces': faces,
         })
     return js, nodes_info
 
@@ -256,6 +267,17 @@ for pid in sorted(CATALOG):
             checks.append(("prop_centered", len(prop_all)>0 and prop_centered, "ok" if prop_centered else "FAIL"))
     else:
         checks.append(("no_prop_nodes", len(blades)==0 and len(spinners)==0 and len(discs)==0, f"blades={len(blades)} spinners={len(spinners)} discs={len(discs)}"))
+
+    # closed solid check for wings/tailplanes/fins/canards
+    solid_names = [n for n in nodes if any(k in n['name'] for k in ('Wing','HStab','Canard','Fin'))]
+    for n in solid_names:
+        edge_counts = {}
+        for tri in n['faces']:
+            for a,b in ((tri[0],tri[1]),(tri[1],tri[2]),(tri[2],tri[0])):
+                e = tuple(sorted((a,b)))
+                edge_counts[e] = edge_counts.get(e,0)+1
+        boundary = sum(1 for c in edge_counts.values() if c == 1)
+        checks.append((f"{n['name']}_closed", boundary == 0, f"boundary_edges={boundary}"))
 
     failed = [c for c in checks if not c[1]]
     status = "PASS" if not failed else "FAIL"
