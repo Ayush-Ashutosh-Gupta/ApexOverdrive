@@ -75,7 +75,7 @@ def fin_loft(mesh, fin_h, fin_chord, fin_z, n, ring_n, sweep=0.0):
     for i in range(n + 1):
         uc = i / n
         y = uc * fin_h
-        ch = fin_chord * (1.0 - 0.70 * uc)
+        ch = fin_chord * (1.0 - 0.70 * uc) ** 2
         th = ch * 0.09
         z = fin_z - sweep * uc * fin_h * 0.3
         ring = []
@@ -104,32 +104,54 @@ def build_plane(detail, ac):
         fr = length / 22.0
 
     heavy_styles = {"REGIONAL_AIRLINER", "WIDEBODY_TWINJET", "QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"}
-    if style in ("REGIONAL_AIRLINER", "WIDEBODY_TWINJET"):
-        ring_n = 32 if detail else 14
+    if style == "REGIONAL_AIRLINER":
+        ring_n = 34 if detail else 14
+        nst = 30 if detail else 14
+        nspan = 14 if detail else 8
+        ring_n_w = 16 if detail else 10
+        seg = 20 if detail else 10
+    elif style == "WIDEBODY_TWINJET":
+        ring_n = 56 if detail else 14
         nst = 28 if detail else 14
-        nspan = 16 if detail else 8
-        ring_n_w = 18 if detail else 10
-    elif style in heavy_styles:
-        ring_n = 28 if detail else 14
+        nspan = 14 if detail else 8
+        ring_n_w = 16 if detail else 10
+        seg = 14 if detail else 10
+    elif style in ("QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"):
+        ring_n = 54 if detail else 14
         nst = 24 if detail else 14
         nspan = 14 if detail else 8
         ring_n_w = 16 if detail else 10
+        seg = 14 if detail else 10
     elif style in ("TWIN_TURBOPROP", "REGIONAL_TURBOPROP"):
-        ring_n = 28 if detail else 14
-        nst = 24 if detail else 14
+        ring_n = 46 if detail else 14
+        nst = 18 if detail else 14
         nspan = 14 if detail else 8
-        ring_n_w = 16 if detail else 10
+        ring_n_w = 14 if detail else 10
+        seg = 16 if detail else 10
     elif style in ("SWEPT_BIZJET", "LONG_RANGE_BIZJET"):
-        ring_n = 40 if detail else 14
-        nst = 36 if detail else 14
-        nspan = 20 if detail else 8
-        ring_n_w = 22 if detail else 10
-    else:
-        ring_n = 36 if detail else 14
-        nst = 32 if detail else 14
+        ring_n = 38 if detail else 14
+        nst = 34 if detail else 14
         nspan = 18 if detail else 8
         ring_n_w = 20 if detail else 10
-    seg = 24 if detail else 10
+        seg = 20 if detail else 10
+    elif style in ("AEROBATIC_MONOPLANE", "HIGH_WING_STOL", "OPEN_BIPLANE", "TWIN_BOOM_UTILITY"):
+        ring_n = 36 if detail else 14
+        nst = 32 if detail else 14
+        nspan = 16 if detail else 8
+        ring_n_w = 18 if detail else 10
+        seg = 20 if detail else 10
+    elif style in ("TWIN_TAIL_JET_TRAINER", "DELTA_DEMO_JET", "FORWARD_SWEPT_PROTOTYPE", "STEALTH_TECH_JET"):
+        ring_n = 40 if detail else 14
+        nst = 34 if detail else 14
+        nspan = 16 if detail else 8
+        ring_n_w = 18 if detail else 10
+        seg = 20 if detail else 10
+    else:
+        ring_n = 36 if detail else 14
+        nst = 30 if detail else 14
+        nspan = 16 if detail else 8
+        ring_n_w = 18 if detail else 10
+        seg = 20 if detail else 10
 
     nodes = []
 
@@ -144,10 +166,10 @@ def build_plane(detail, ac):
             return fr * (0.22 + 0.78 * (t / 0.12) ** 0.75)
         if t < 0.72:
             return fr * (1.0 - 0.04 * ((t - 0.42) / 0.30) ** 2)
-        return fr * (1.0 - 0.58 * ((t - 0.72) / 0.28) ** 1.15)
+        return fr * (1.0 - 0.72 * ((t - 0.70) / 0.30) ** 1.25)
 
     def fus_hump(t):
-        return fr * 0.22 * math.exp(-((t - 0.70) / 0.11) ** 2)
+        return fr * 0.35 * math.exp(-((t - 0.68) / 0.10) ** 2)
 
     def w_fn(z):
         t = (z - tail_z) / (nose_z - tail_z)
@@ -168,7 +190,7 @@ def build_plane(detail, ac):
     if style != "OPEN_BIPLANE":
         can = Mesh()
         cz = L * 0.18
-        cy = fr * 0.78
+        cy = top_fn(cz) + (fr * 0.03 if style in ("DELTA_DEMO_JET","STEALTH_TECH_JET") else fr * 0.08)
         can.add_ellipsoid((0.0, cy, cz), (fr * 0.38, fr * 0.24, L * 0.11), seg, seg // 2, "Glass")
         pts = []
         for k in range(13):
@@ -178,7 +200,7 @@ def build_plane(detail, ac):
         nodes.append({"name": "Canopy", "mesh": can})
     else:
         can = Mesh()
-        can.add_ellipsoid((0.0, fr * 0.62, L * 0.10), (fr * 0.36, fr * 0.22, L * 0.11), seg, seg // 2, "Glass")
+        can.add_ellipsoid((0.0, top_fn(L * 0.10) + fr * 0.10, L * 0.10), (fr * 0.36, fr * 0.22, L * 0.11), seg, seg // 2, "Glass")
         nodes.append({"name": "Canopy", "mesh": can})
 
     # --- Twin booms ---
@@ -219,7 +241,7 @@ def build_plane(detail, ac):
         chord = L * 0.22
     thickness = chord * 0.13
     span_half = S * 0.5
-    dihedral = 0.05
+    dihedral = 0.08
 
     biplane = (style == "OPEN_BIPLANE")
     wing_levels = [wing_y] if not biplane else [wing_y + fr * 0.75, wing_y - fr * 0.15]
@@ -233,6 +255,9 @@ def build_plane(detail, ac):
             if biplane:
                 nm = ("Upper" if wi == 0 else "Lower") + "_" + ("Wing_L" if side < 0 else "Wing_R")
             nodes.append({"name": nm, "mesh": wm})
+            fil = Mesh()
+            fil.add_ellipsoid((side * fr * 0.35, wy + fr * 0.05, wing_z), (fr * 0.34, fr * 0.16, chord * 0.26), seg // 3, seg // 4, "Paint", dome=False)
+            nodes.append({"name": ("WingRoot_L" if side < 0 else "WingRoot_R"), "mesh": fil})
 
     # --- Horizontal stabilizer ---
     hstab_span = S * 0.26
@@ -269,11 +294,15 @@ def build_plane(detail, ac):
     if style in ("TWIN_TAIL_JET_TRAINER", "STEALTH_TECH_JET"):
         for side in (-1.0, 1.0):
             f2 = Mesh()
-            f2.add_obox((side * (S * 0.18), fr * 1.4, fin_z), ((0, 0, 1), (0, 1, 0), (1, 0, 0)), (fin_chord * 0.5, fr * 1.2, thickness * 0.35), "Paint", taper=0.35)
+            fin_loft(f2, fin_h * 0.85, fin_chord, fin_z, 6 if detail else 3, 10 if detail else 6, sweep=0.12)
+            nv = []
+            for (pos, nrm, uv) in f2.verts:
+                nv.append(((pos[0] + side * (S * 0.18), pos[1] + fr * 0.2, pos[2]), nrm, uv))
+            f2.verts = nv
             nodes.append({"name": ("Tail_Fin_L" if side < 0 else "Tail_Fin_R"), "mesh": f2})
     else:
         fin = Mesh()
-        fin.add_obox((0.0, fin_h * 0.5, fin_z), ((0, 0, 1), (0, 1, 0), (1, 0, 0)), (fin_chord * 0.5, fin_h * 0.5, thickness * 0.3), "Paint", taper=0.35)
+        fin_loft(fin, fin_h, fin_chord, fin_z, 6 if detail else 3, 10 if detail else 6, sweep=0.15)
         nodes.append({"name": "Tail_Fin", "mesh": fin})
 
     # --- Canards ---
@@ -298,16 +327,28 @@ def build_plane(detail, ac):
     # --- Cabin windows ---
     if style in ("REGIONAL_TURBOPROP", "TWIN_TURBOPROP", "REGIONAL_AIRLINER", "WIDEBODY_TWINJET", "QUAD_JET_AIRLINER", "HIGH_WING_CARGO_LIFTER"):
         wy = fr * 0.25
+        if style in ("QUAD_JET_AIRLINER","HIGH_WING_CARGO_LIFTER","TWIN_TURBOPROP","REGIONAL_TURBOPROP"):
+            _nwins = 1
+        elif style in heavy_styles:
+            _nwins = 2
+        else:
+            _nwins = 3
         for side in (-1.0, 1.0):
-            for i in range(6 if detail else 3):
+            for i in range(_nwins if detail else 2):
                 wz = L * (-0.15 + i * 0.12)
+                frame = Mesh()
+                frame.add_obox((side * (fr * 1.02), wy, wz), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), (L * 0.018, fr * 0.10, fr * 0.08), "Carbon", taper=0.92)
+                nodes.append({"name": "Cabin_Window_Frame", "mesh": frame})
                 w = Mesh()
-                w.add_obox((side * (fr * 1.02), wy, wz), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), (L * 0.015, fr * 0.08, fr * 0.06), "Glass")
+                w.add_obox((side * (fr * 1.02), wy, wz), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), (L * 0.012, fr * 0.07, fr * 0.05), "Glass")
                 nodes.append({"name": "Cabin_Window", "mesh": w})
         for side in (-1.0, 1.0):
             for dz in (-L * 0.25, L * 0.25):
+                frame = Mesh()
+                frame.add_obox((side * (fr * 1.02), wy - fr * 0.1, dz), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), (L * 0.024, fr * 0.20, fr * 0.38), "Carbon", taper=0.92)
+                nodes.append({"name": "Cabin_Door_Frame", "mesh": frame})
                 dd = Mesh()
-                dd.add_obox((side * (fr * 1.02), wy - fr * 0.1, dz), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), (L * 0.02, fr * 0.18, fr * 0.35), "Paint")
+                dd.add_obox((side * (fr * 1.02), wy - fr * 0.1, dz), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), (L * 0.018, fr * 0.17, fr * 0.34), "Paint")
                 nodes.append({"name": "Cabin_Door", "mesh": dd})
 
     # --- Engines ---
@@ -330,7 +371,33 @@ def build_plane(detail, ac):
             tang = (-sa, ca, 0.0)
             fwd = (0.0, 0.0, 1.0)
             center = (ca * disc_radius * 0.49, sa * disc_radius * 0.49, L * 0.48)
-            bm.add_obox(center, (radial, tang, fwd), (disc_radius * 0.49, S * 0.012, disc_radius * 0.05), "Carbon", taper=1.0)
+            nseg = 4 if detail else 2
+            nr = 8 if detail else 4
+            rings = []
+            centers = []
+            for i in range(nseg + 1):
+                uc = i / nseg
+                spanpos = (uc - 0.5) * disc_radius * 1.0
+                chord = disc_radius * 0.10 * (1.0 - 0.62 * uc)
+                th = disc_radius * 0.012 * (1.0 - 0.35 * uc)
+                twist = uc * 0.45
+                ring = []
+                for k in range(nr):
+                    a = 2.0 * math.pi * k / nr
+                    ca2, sa2 = math.cos(a), math.sin(a)
+                    xt = chord * 0.5 * ca2
+                    xf = th * 0.5 * sa2
+                    xt2 = xt * math.cos(twist) - xf * math.sin(twist)
+                    xf2 = xt * math.sin(twist) + xf * math.cos(twist)
+                    pt = (center[0] + radial[0] * spanpos + tang[0] * xt2 + fwd[0] * xf2,
+                          center[1] + radial[1] * spanpos + tang[1] * xt2 + fwd[1] * xf2,
+                          center[2] + radial[2] * spanpos + tang[2] * xt2 + fwd[2] * xf2)
+                    ring.append(pt)
+                rings.append(ring)
+                centers.append((center[0] + radial[0] * spanpos,
+                                center[1] + radial[1] * spanpos,
+                                center[2] + radial[2] * spanpos))
+            bm.add_surface(rings, "Carbon", centers, None, closed_u=True, cap_start=True, cap_end=True)
             nodes.append({"name": f"Propeller_Blade_{b}", "mesh": bm})
     else:
         if style in ("SWEPT_BIZJET", "LONG_RANGE_BIZJET"):
@@ -374,8 +441,37 @@ def build_plane(detail, ac):
                             ang = 2 * math.pi * b / 3
                             ca, sa = math.cos(ang), math.sin(ang)
                             bm = Mesh()
+                            radial = (ca, sa, 0.0)
+                            tang = (-sa, ca, 0.0)
+                            fwd = (0.0, 0.0, 1.0)
                             center = (x + ca * pr * 0.45, pyy + sa * pr * 0.45, z + L * 0.05)
-                            bm.add_obox(center, ((ca, sa, 0), (-sa, ca, 0), (0, 0, 1)), (pr * 0.50, pr * 0.012, pr * 0.05), "Carbon", taper=1.0)
+                            nseg = 4 if detail else 2
+                            nr = 8 if detail else 4
+                            rings = []
+                            centers = []
+                            for i in range(nseg + 1):
+                                uc = i / nseg
+                                spanpos = (uc - 0.5) * pr * 1.0
+                                chord = pr * 0.10 * (1.0 - 0.62 * uc)
+                                th = pr * 0.012 * (1.0 - 0.35 * uc)
+                                twist = uc * 0.45
+                                ring = []
+                                for k in range(nr):
+                                    a = 2.0 * math.pi * k / nr
+                                    ca2, sa2 = math.cos(a), math.sin(a)
+                                    xt = chord * 0.5 * ca2
+                                    xf = th * 0.5 * sa2
+                                    xt2 = xt * math.cos(twist) - xf * math.sin(twist)
+                                    xf2 = xt * math.sin(twist) + xf * math.cos(twist)
+                                    pt = (center[0] + radial[0] * spanpos + tang[0] * xt2 + fwd[0] * xf2,
+                                          center[1] + radial[1] * spanpos + tang[1] * xt2 + fwd[1] * xf2,
+                                          center[2] + radial[2] * spanpos + tang[2] * xt2 + fwd[2] * xf2)
+                                    ring.append(pt)
+                                rings.append(ring)
+                                centers.append((center[0] + radial[0] * spanpos,
+                                                center[1] + radial[1] * spanpos,
+                                                center[2] + radial[2] * spanpos))
+                            bm.add_surface(rings, "Carbon", centers, None, closed_u=True, cap_start=True, cap_end=True)
                             nodes.append({"name": f"Propeller_Blade_{b}", "mesh": bm})
             if neng >= 4 and per_side == 1:
                 for side in (-1.0, 1.0):
@@ -397,26 +493,46 @@ def build_plane(detail, ac):
 
     ng = Mesh()
     ng.add_cylinder((0.0, 0.0, L * 0.42), (0.0, clearance, L * 0.42), fr * 0.06, fr * 0.06, seg // 2, "Carbon", caps=True)
+    fair = Mesh()
+    fair.add_obox((0.0, clearance * 0.5, L * 0.42), ((0, 1, 0), (1, 0, 0), (0, 0, 1)), (fr * 0.10, clearance * 0.5, fr * 0.10), "Carbon", taper=0.7)
+    nodes.append({"name": "Gear_Nose", "mesh": ng})
+    nodes.append({"name": "Gear_Nose_Fairing", "mesh": fair})
+    door = Mesh()
+    door.add_obox((0.0, clearance * 0.2, L * 0.42 + fr * 0.12), ((1, 0, 0), (0, 0, 1), (0, 1, 0)), (fr * 0.14, 0.02, clearance * 0.2), "Paint", taper=0.9)
+    nodes.append({"name": "Gear_Nose_Door", "mesh": door})
     nw = Mesh()
     nw.add_cylinder((-fr * 0.08, clearance, L * 0.42), (fr * 0.08, clearance, L * 0.42), fr * 0.16, fr * 0.16, seg, "Rubber", caps=True)
     nw2 = Mesh()
     nw2.add_cylinder((-fr * 0.05, clearance, L * 0.42), (fr * 0.05, clearance, L * 0.42), fr * 0.08, fr * 0.08, seg // 2, "Alloy", caps=True)
-    nodes.append({"name": "Gear_Nose", "mesh": ng})
     nodes.append({"name": "Gear_Nose_Wheel", "mesh": nw})
     nodes.append({"name": "Gear_Nose_Hub", "mesh": nw2})
+    for sx in (-fr * 0.12, fr * 0.12):
+        leg = Mesh()
+        leg.add_cylinder((sx * 0.5, clearance * 0.35, L * 0.42), (sx, clearance, L * 0.42), fr * 0.025, fr * 0.02, seg // 2, "Carbon", caps=True)
+        nodes.append({"name": "Gear_Nose_Fork", "mesh": leg})
 
     for side in (-1.0, 1.0):
         mg = Mesh()
         gx = side * S * 0.28
         gz = 0.0
         mg.add_cylinder((gx, 0.0, gz), (gx, clearance, gz), fr * 0.07, fr * 0.07, seg // 2, "Carbon", caps=True)
+        fair2 = Mesh()
+        fair2.add_obox((gx, clearance * 0.5, gz), ((0, 1, 0), (1, 0, 0), (0, 0, 1)), (fr * 0.12, clearance * 0.5, fr * 0.10), "Carbon", taper=0.7)
+        nodes.append({"name": ("Gear_L" if side < 0 else "Gear_R"), "mesh": mg})
+        nodes.append({"name": ("Gear_L_Fairing" if side < 0 else "Gear_R_Fairing"), "mesh": fair2})
         mw = Mesh()
         mw.add_cylinder((gx - fr * 0.09, clearance, gz), (gx + fr * 0.09, clearance, gz), fr * 0.18, fr * 0.18, seg, "Rubber", caps=True)
         mh = Mesh()
         mh.add_cylinder((gx - fr * 0.06, clearance, gz), (gx + fr * 0.06, clearance, gz), fr * 0.09, fr * 0.09, seg // 2, "Alloy", caps=True)
-        nodes.append({"name": ("Gear_L" if side < 0 else "Gear_R"), "mesh": mg})
         nodes.append({"name": ("Gear_L_Wheel" if side < 0 else "Gear_R_Wheel"), "mesh": mw})
         nodes.append({"name": ("Gear_L_Hub" if side < 0 else "Gear_R_Hub"), "mesh": mh})
+        for sx in (-fr * 0.12, fr * 0.12):
+            leg = Mesh()
+            leg.add_cylinder((gx + sx * 0.5, clearance * 0.35, gz), (gx + sx, clearance, gz), fr * 0.025, fr * 0.02, seg // 2, "Carbon", caps=True)
+            nodes.append({"name": ("Gear_L_Fork" if side < 0 else "Gear_R_Fork"), "mesh": leg})
+        door2 = Mesh()
+        door2.add_obox((gx, clearance * 0.2, gz + fr * 0.12), ((1, 0, 0), (0, 0, 1), (0, 1, 0)), (fr * 0.16, 0.02, clearance * 0.2), "Paint", taper=0.9)
+        nodes.append({"name": ("Gear_L_Door" if side < 0 else "Gear_R_Door"), "mesh": door2})
 
     # --- Ground normalization ---
     gear_nodes = [n for n in nodes if n["name"].startswith("Gear_")]

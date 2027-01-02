@@ -382,7 +382,7 @@ def main():
     root = Path("app/src/main/assets")
     if args.glb is not None:
         rgb = tuple(int(args.color[i:i + 2], 16) for i in (0, 2, 4)) if args.color else None
-        tris = glb_tris(args.glb, rgb)
+        tris = glb_tris(args.glb, rgb, focus=args.focus)
         render(tris, args.out / (args.glb.stem + ".png"), args.mode or "other", args.zoom)
         print("rendered", args.glb)
         return
